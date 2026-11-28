@@ -27,7 +27,8 @@ export async function prepareGradleBuild(
   const jar = "gradle/wrapper/gradle-wrapper.jar";
   const properties = "gradle/wrapper/gradle-wrapper.properties";
   const hash = createHash("sha256");
-  const add = (value: string) => hash.update(JSON.stringify(value)).update("\n");
+  const add = (value: string) =>
+    hash.update(JSON.stringify(value)).update("\n");
   add(base);
   add(cwd);
   add(jdk.java);
@@ -105,7 +106,13 @@ export async function runGradleBuild(
   const plan = await prepareGradleBuild(root, project, task, env);
   if (plan.digest !== digest) throw new Error("gradle-plan-changed");
   bounded.throwIfAborted();
-  const owned = await startProcess(plan.file, plan.args, plan.cwd, bounded, log);
+  const owned = await startProcess(
+    plan.file,
+    plan.args,
+    plan.cwd,
+    bounded,
+    log,
+  );
   let abort: (() => void) | undefined;
   try {
     const cancelled = new Promise<never>((_, reject) => {

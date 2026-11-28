@@ -1,6 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  mkdtemp,
+  mkdir,
+  realpath,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -30,7 +37,10 @@ async function fixture() {
   await writeFile(join(home, "bin", "javac" + suffix), "");
   await writeFile(join(project, "settings.gradle.kts"), 'include(":app")');
   await writeFile(join(project, "app", "build.gradle.kts"), "");
-  await writeFile(join(project, "gradle/wrapper/gradle-wrapper.jar"), "fixture");
+  await writeFile(
+    join(project, "gradle", "wrapper", "gradle-wrapper.jar"),
+    "fixture",
+  );
   await writeFile(
     join(project, "gradle/wrapper/gradle-wrapper.properties"),
     "distributionUrl=fixture",
@@ -38,7 +48,7 @@ async function fixture() {
   return { root, project, env: { JAVA_HOME: home } };
 }
 
-test("Gradle plan binds module, wrapper, JDK and approved build inputs", async () => {
+test("Gradle plan binds module and approved inputs", async () => {
   const { root, project, env } = await fixture();
   try {
     const plan = await prepareGradleBuild(
@@ -47,7 +57,7 @@ test("Gradle plan binds module, wrapper, JDK and approved build inputs", async (
       ":app:assembleDebug",
       env,
     );
-    assert.equal(plan.cwd, project);
+    assert.equal(plan.cwd, await realpath(project));
     assert.equal(plan.args.at(-1), ":app:assembleDebug");
     assert.ok(plan.args.includes("--no-daemon"));
     assert.ok(plan.args.includes("--console=plain"));
@@ -90,7 +100,7 @@ test("Gradle plan binds module, wrapper, JDK and approved build inputs", async (
   }
 });
 
-test("missing wrapper is rejected and Windows execution fails closed", async () => {
+test("missing wrapper and Windows execution fail closed", async () => {
   const { root, project, env } = await fixture();
   try {
     await rm(join(project, "gradle/wrapper/gradle-wrapper.jar"));
@@ -116,3 +126,48 @@ test("missing wrapper is rejected and Windows execution fails closed", async () 
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test(
+  "POSIX build runner streams output and checks exit status",
+  { skip: process.platform === "win32" },
+  async () => {
+    const { root, env } = await fixture();
+    try {
+      const java = join(env.JAVA_HOME, "bin", "java");
+      await writeFile(java, '#!/bin/sh\nprintf "build output\\n"\nexit 0\n');
+      await chmod(java, 0o700);
+      const plan = await prepareGradleBuild(
+        root,
+        "android",
+        ":app:assembleDebug",
+        env,
+      );
+      const output: string[] = [];
+      await runGradleBuild(
+        root,
+        "android",
+        ":app:assembleDebug",
+        plan.digest,
+        new AbortController().signal,
+        (line) => output.push(line),
+        env,
+      );
+      assert.match(output.join(""), /build output/);
+      await writeFile(java, "#!/bin/sh\nexit 1\n");
+      await assert.rejects(
+        runGradleBuild(
+          root,
+          "android",
+          ":app:assembleDebug",
+          plan.digest,
+          new AbortController().signal,
+          () => {},
+          env,
+        ),
+        /gradle-build-failed/,
+      );
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  },
+);
