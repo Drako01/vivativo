@@ -1,0 +1,60 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { sessionPlan } from "../packages/device-bridge/src/adb-tunnel";
+import { SCRCPY_PIN } from "../packages/device-bridge/src/scrcpy-pin";
+import {
+  remoteHashMatches,
+  runScrcpyVideo,
+  serverLaunchArgs,
+} from "../packages/device-bridge/src/server-session";
+
+const identity = { serial: "emulator-5554", avd: "Demo" };
+
+test("server launch uses canonical bounded video-only arguments", () => {
+  const plan = sessionPlan(42);
+  const args = serverLaunchArgs(identity, plan);
+  assert.deepEqual(args.slice(0, 6), [
+    "-s",
+    identity.serial,
+    "shell",
+    "timeout",
+    "120",
+    "env",
+  ]);
+  assert.ok(args.includes("control=false"));
+  assert.ok(args.includes("clipboard_autosync=false"));
+  assert.throws(
+    () => serverLaunchArgs(identity, { ...plan, remoteFile: "/data/other" }),
+    /plan-invalid/,
+  );
+  assert.throws(
+    () => serverLaunchArgs(identity, { ...plan, serverArgs: ["sh"] }),
+    /plan-invalid/,
+  );
+  assert.throws(
+    () => serverLaunchArgs({ ...identity, serial: "physical-device" }, plan),
+    /plan-invalid/,
+  );
+});
+
+test("remote hash must identify the exact reviewed server path", () => {
+  const path = sessionPlan(42).remoteFile;
+  const hash = SCRCPY_PIN.serverSha256;
+  assert.equal(remoteHashMatches(hash + "  " + path, path), true);
+  assert.equal(remoteHashMatches(hash + "  /data/other", path), false);
+  assert.equal(remoteHashMatches("0".repeat(64) + "  " + path, path), false);
+  assert.equal(remoteHashMatches(hash + "  " + path + "\nextra", path), false);
+});
+
+test("unverified server bytes fail before any ADB execution", async () => {
+  await assert.rejects(
+    runScrcpyVideo(
+      "nonexistent-adb",
+      identity,
+      Buffer.alloc(1),
+      new AbortController().signal,
+      async () => assert.fail("unexpected video"),
+    ),
+    /integrity-mismatch/,
+  );
+});
