@@ -141,6 +141,10 @@ Read-only inventory of standard Android SDK image folders, with bounded director
 
 Pin scrcpy 5.0.1, its upstream source commit, published server asset size and SHA-256. Reject nonmatching local server bytes. Implement a bounded H.264 stream framer with incremental codec/session/media headers, rotation generation, configuration and key-frame flags, exact 61-bit timestamps, and malformed/truncated input rejection. Tests use synthetic packets only. F02/F03 remain in progress: actual binary verification, authenticated local transport, socket lifecycle, decoder, input and measured physical streaming remain pending.
 
+## Scoped ADB video transport
+
+Prepare a randomized scrcpy video-only session with no clipboard, audio, power or control operations. Allocate an ADB forward using tcp:0 and no-rebind, verify the serial/port/socket tuple and remove only the confirmed mapping. A loopback reader checks the forward handshake and awaits its sink before consuming more framed events. F03 remains in progress: server staging/launch, complete authentication and physical host validation are pending. ADB forwarding is not cryptographic authentication, and ownership checks cannot eliminate external mutation races.
+
 ## Release blockers
 
 - C04: Windows process tree ownership and safe batch runner.
