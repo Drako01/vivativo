@@ -10,5 +10,6 @@
   "command.toggleReload": "Alternar recarga inteligente",
   "view.services": "Servicios",
   "command.deployAndroid": "Instalar APK Android",
-  "command.generateManifest": "Generar borrador de manifiesto"
+  "command.generateManifest": "Generar borrador de manifiesto",
+  "command.listAvds": "Listar AVD instalados"
 }

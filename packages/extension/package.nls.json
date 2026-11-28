@@ -10,5 +10,6 @@
   "command.toggleReload": "Toggle Smart Reload",
   "view.services": "Services",
   "command.deployAndroid": "Deploy Android APK",
-  "command.generateManifest": "Generate Manifest Draft"
+  "command.generateManifest": "Generate Manifest Draft",
+  "command.listAvds": "List Installed AVDs"
 }

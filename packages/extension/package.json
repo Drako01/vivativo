@@ -89,6 +89,11 @@
         "command": "vivativo.generateManifest",
         "title": "%command.generateManifest%",
         "category": "Vivativo"
+      },
+      {
+        "command": "vivativo.listAvds",
+        "title": "%command.listAvds%",
+        "category": "Vivativo"
       }
     ],
     "viewsContainers": {
