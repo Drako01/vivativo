@@ -68,8 +68,7 @@ export class DecoderWire {
     const reset = this.needsKey;
     let bytes = event.bytes;
     if (event.keyFrame) {
-      if (this.config.length)
-        bytes = Buffer.concat([this.config, event.bytes]);
+      if (this.config.length) bytes = Buffer.concat([this.config, event.bytes]);
       const codec = annexBCodec(bytes) ?? this.codec;
       if (!codec) throw new Error("decoder-h264-sps-missing");
       if (this.codec && codec !== this.codec && !reset)
