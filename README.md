@@ -1,13 +1,109 @@
-# Vivativo
+<p align="center">
+  <img src="assets/brand/vivativo-mark.svg" width="112" alt="Vivativo">
+</p>
 
-**One workspace. Every service. Live.**
+<h1 align="center">Vivativo</h1>
+<p align="center"><strong>One workspace. Every service. Live.</strong></p>
+<p align="center">Your ultimate Android development companion for VS Code.</p>
+<p align="center">by <a href="https://armotusitio.com.ar">ArmoTuSitio</a></p>
 
-Universal Live Development Environment for Visual Studio Code, by Alejandro Daniel Di Stefano / ArmoTuSitio.com.ar.
+<p align="center">
+  <a href="#what-is-vivativo">Overview</a> · <a href="#current-capabilities">Status</a> · <a href="#getting-started">Development setup</a> · <a href="#security">Security</a> · <a href="docs/README_ES.md">Español</a>
+</p>
 
-Internal development version 0.1.0; not a release. Open the repository with VS Code, install Node 22 and pnpm 10.11.0, run `pnpm install`, `pnpm format`, `pnpm verify:pr`, then F5. In the Extension Development Host open `fixtures/http`, scan, review, and start. Managed execution is intentionally disabled on Windows until process-tree ownership is verified. Linux/macOS support is not yet certified. Stop before changing profile. No auto-start, no telemetry, no publication.
+![Vivativo brand banner — conceptual illustration](assets/brand/vivativo-banner.svg)
 
-The first implementation supports declarative loopback HTTP/TCP health, process execution on POSIX, read-only discovery, explicit review, service tree, selective restart and a browser fallback. Android SDK discovery is not Android Live View. See ROADMAP for pending acceptance.
+> **Unreleased development candidate.** This repository is not yet a production-ready Android IDE companion. Android live streaming, safe managed Windows execution, full database lifecycle and end-to-end pilots are acceptance gates, not currently verified capabilities.
 
-The existing repository MIT license is retained; Apache-2.0 and publisher availability require owner review.
+## What is Vivativo?
 
-Android development increment: run Select Device / Android Doctor, approve ADB inventory, pick an emulator, then Deploy Android APK and select Gradle output-metadata.json. Only an existing, explicitly selected emulator and one APK are supported. No embedded stream or automatic Gradle build yet. Never select an emulator belonging to another workspace without authorization.
+Vivativo aims to turn a VS Code workspace into a live, executable Android development environment. Rather than replacing Android SDK, Gradle, ADB, Docker or database engines, it orchestrates the tools already used by a project.
+
+The intended workflow is: open a project, review its execution plan, start authorized services in dependency order, see the Android application inside VS Code, edit code and refresh only what changed.
+
+## Current capabilities
+
+- Bounded, read-only workspace scanner for Node/Next/React and other project manifests.
+- Package manager detection and reviewable, unsaved YAML configuration drafts.
+- Strict YAML/JSON validation, dependency ordering and session-based command approval.
+- Local HTTP/TCP readiness and basic process lifecycle on POSIX; Linux/Windows integration fixtures exist.
+- Explicit selection of a running Android emulator and installation of an existing single APK using Gradle metadata.
+- Selective restart, bounded logs and reload coalescing.
+- Detection of PostgreSQL, MySQL, MariaDB, MongoDB, Redis, Valkey, SQL Server and SQLite evidence. External database TCP attachment is deliberately not authenticated readiness.
+
+The complete contract and verified status are tracked in [ROADMAP](ROADMAP.md) and [acceptance criteria](docs/ACCEPTANCE.md). No claim of real interactive Android streaming or platform-wide compatibility is made yet.
+
+## Getting started
+
+Requirements for development: Node.js 22+, pnpm 10.11.0, VS Code 1.99+, and optionally Android SDK/JDK for device work. Existing services must be explicitly authorized. Managed Windows service execution remains disabled until safe tree ownership is verified.
+
+```bash
+git clone https://github.com/Drako01/vivativo.git
+cd vivativo
+pnpm install --frozen-lockfile
+pnpm verify:pr
+```
+
+Open the repository in VS Code and press F5. In the development host, open a disposable fixture, such as `fixtures/http`. Use the Vivativo Activity Bar or command palette.
+
+1. Scan Workspace or Generate Manifest Draft.
+2. Review the proposed commands and add the actual readiness probes.
+3. Review Execution Plan and explicitly approve Start Workspace.
+4. Inspect the service state and stop only owned resources.
+
+Use Select Device / Android Doctor to select an existing emulator. Deploy Android APK accepts an explicitly chosen Gradle `output-metadata.json`. It does not build or stream the application yet.
+
+## Example manifest
+
+```yaml
+version: 1
+workspace:
+  name: HTTP fixture
+  defaultProfile: dev
+profiles:
+  dev:
+    services: [api]
+services:
+  api:
+    adapter: command
+    cwd: .
+    exec:
+      file: node
+      args: [./server.cjs]
+    health:
+      type: http
+      url: http://127.0.0.1:18765/readyz
+    watch:
+      strategy: restart
+      include: ["server.cjs"]
+```
+
+See [database management](docs/database-management.md) for engine evidence, external attachment and planned authenticated health. A database dependency is not proof of a running or healthy instance.
+
+## Product direction
+
+- Android lifecycle: SDK/JDK discovery, AVD creation, Gradle build, install and interactive Live View.
+- Smart Reload: native HMR or selective rebuild/redeploy, with data preservation.
+- Full-stack orchestration: backend, web frontend, databases, containers and migration jobs.
+- Local-first development: explicit trust, resource ownership, no mandatory account or telemetry.
+- Real pilots: Rumbelia first, followed by Virelua, RedEvent and ArmoTuSitio.
+
+## Architecture and quality
+
+The TypeScript monorepo separates contracts, scanning, orchestration, runtime adapters, Android tooling and the VS Code extension. The core does not import VS Code APIs. pnpm uses a frozen lockfile; Prettier, ESLint, strict TypeScript, unit tests, integration tests and build run in CI.
+
+Engineering and evidence are governed by [AGENTS](AGENTS.md), [CONTRIBUTING](CONTRIBUTING.md), [acceptance criteria](docs/ACCEPTANCE.md) and [ROADMAP](ROADMAP.md). Saturivo is the engineering reference; the planned quality standard includes real Extension Host tests, measured coverage, immutable-SHA evidence and VSIX/SBOM/license verification.
+
+## Security
+
+Vivativo is local-first and has no built-in telemetry. Workspace Trust and explicit plan approval are required before execution. Never implicitly execute detected scripts, kill unrelated processes, wipe an AVD or delete database volumes. Only use authorized local development resources. Redaction is best effort; do not share credentials or sensitive logs.
+
+Read the [security policy](SECURITY.md). Report vulnerabilities privately.
+
+## Brand and distribution
+
+Original vector assets, design tokens and the visual identity guide are in [assets/brand](assets/brand) and [brand documentation](docs/brand/README.md). Visual concepts are not screenshots of a verified application.
+
+The target distribution is VSIX, Visual Studio Marketplace and Open VSX. Publication is not authorized by this README. The repository currently uses [MIT](LICENSE); publisher and release approval remain pending.
+
+Developed by Alejandro Daniel Di Stefano / [ArmoTuSitio.com.ar](https://armotusitio.com.ar).

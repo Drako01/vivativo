@@ -1,0 +1,32 @@
+# Vivativo
+
+![Vivativo](../assets/brand/vivativo-banner.svg)
+
+**One workspace. Every service. Live.**
+
+El compañero de desarrollo Android para VS Code. Vivativo busca coordinar el emulador, Gradle, ADB, backend, frontend, bases de datos y herramientas existentes desde un workspace, con visualización interactiva y actualización selectiva.
+
+**Estado:** candidato interno en desarrollo. Live View Android interactivo, procesos Windows gestionados, ciclo de vida completo de bases y pilotos reales aún no están verificados. No hay publicación estable autorizada.
+
+## Empezar
+
+Requisitos: Node.js 22+, pnpm 10.11.0, VS Code 1.99+ y Android SDK/JDK si se trabaja con dispositivos.
+
+```bash
+git clone https://github.com/Drako01/vivativo.git
+cd vivativo
+pnpm install --frozen-lockfile
+pnpm verify:pr
+```
+
+Abrir el repositorio en VS Code, ejecutar F5 y abrir un fixture local. Escanear el workspace, generar y revisar el manifiesto, aprobar el plan y ejecutar Start Workspace. Para Android, seleccionar un emulador existente y un APK ya compilado mediante su metadata de Gradle. La instalación no implica que exista streaming interactivo.
+
+## Alcance y calidad
+
+El contrato completo está en [ROADMAP](../ROADMAP.md) y [criterios de aceptación](ACCEPTANCE.md). La detección de motores de base de datos y conexión TCP externa no equivale a salud autenticada; consultar [gestión de bases](database-management.md).
+
+Vivativo es local-first: no hay telemetría integrada, no se ejecutan scripts detectados automáticamente ni se eliminan datos persistentes. Se requiere Workspace Trust y aprobación explícita. Consultar [seguridad](../SECURITY.md).
+
+Los [recursos de marca](../assets/brand) y el [manual de identidad](brand/README.md) son editables y versionados. El material visual conceptual no es evidencia de ejecución.
+
+Desarrollado por Alejandro Daniel Di Stefano / [ArmoTuSitio.com.ar](https://armotusitio.com.ar). Licencia actual MIT; publicación pendiente.

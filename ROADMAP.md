@@ -101,6 +101,10 @@ Detect package manager declarations and nearest workspace lockfiles, reject conf
 
 See [database management](docs/database-management.md) for supported discovery evidence and planned native/Compose adapters. The first increment discovers engines and attaches external TCP endpoints without claiming authenticated readiness. No database is started, stopped or modified by this adapter. Engine-specific real fixtures remain pending.
 
+## Brand and product positioning
+
+Android-first positioning, vector mark, wordmark, theme variants, moodboard, design tokens, Activity Bar/Marketplace icon and bilingual README are versioned. Visual approval, actual screenshots, publisher availability, brand-use policy and publication remain pending.
+
 ## Release blockers
 
 - C04: Windows process tree ownership and safe batch runner.
