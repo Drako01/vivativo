@@ -1,5 +1,4 @@
 import * as vscode from "vscode";
-import { readFile, stat } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { scan } from "../../scanner/src/scan";
 import { proposeManifest } from "../../scanner/src/proposal";
@@ -8,6 +7,7 @@ import { review } from "../../core/src/approval";
 import { Session } from "../../core/src/session";
 import { classify, Coalescer } from "../../core/src/reload";
 import { redact } from "../../runtime/src/redact";
+import { readBoundedFile } from "../../runtime/src/bounded-file";
 import { discoverSdk } from "../../adapter-android/src/discovery";
 import {
   inventory,
@@ -51,11 +51,9 @@ async function selectRoot() {
 }
 async function load(root: string) {
   for (const name of ["vivativo.yaml", "vivativo.json"]) {
-    const path = join(root, name);
     try {
-      if ((await stat(path)).size > 256 * 1024)
-        throw new Error("config-too-large");
-      const source = await readFile(path, "utf8");
+      const contents = await readBoundedFile(root, name, 256 * 1024);
+      const source = contents.toString("utf8");
       return { source, manifest: parseManifest(source) };
     } catch (e) {
       if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
@@ -238,8 +236,13 @@ export function activate(ctx: vscode.ExtensionContext) {
       manifest = p.data.manifest;
       profile = p.selected;
       digest = p.plan.digest;
-      session = new Session(root, manifest, profile, refresh, (id, line) =>
-        output.appendLine("[" + id + "] " + line),
+      session = new Session(
+        root,
+        manifest,
+        profile,
+        refresh,
+        (id, line) => output.appendLine("[" + id + "] " + line),
+        ensureApproved,
       );
       tree.session = session;
       await session.start();
@@ -255,7 +258,10 @@ export function activate(ctx: vscode.ExtensionContext) {
     await ensureApproved();
     if (!session) return;
     const id = await vscode.window.showQuickPick([...session.states.keys()]);
-    if (id) await session.restart(id);
+    if (id && session) {
+      await ensureApproved();
+      await session.restart(id);
+    }
   });
   command("doctor", async () => {
     const folder = await selectRoot();
@@ -408,7 +414,12 @@ export function activate(ctx: vscode.ExtensionContext) {
       const watch = spec.watch;
       const queue = new Coalescer(
         async () => {
-          await ensureApproved();
+          try {
+            await ensureApproved();
+          } catch (error) {
+            clearWatch();
+            throw error;
+          }
           await active.restart(id);
         },
         (e) => output.appendLine(redact(String(e))),

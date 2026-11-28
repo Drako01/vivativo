@@ -105,6 +105,10 @@ See [database management](docs/database-management.md) for supported discovery e
 
 Android-first positioning, vector mark, wordmark, theme variants, moodboard, design tokens, Activity Bar/Marketplace icon and bilingual README are versioned. Visual approval, actual screenshots, publisher availability, brand-use policy and publication remain pending.
 
+## Execution approval integrity
+
+The approved digest includes direct relative scripts and bounded ancestor build/package/lockfile evidence, including absence of known metadata. Manifest reads are bounded and confined. The extension revalidates before launch and restart; Smart Reload pauses after an approval mismatch. This is not an OS sandbox and cannot attest all transitive executable inputs or eliminate filesystem races. B08 and H04 remain in progress pending real host validation.
+
 ## Release blockers
 
 - C04: Windows process tree ownership and safe batch runner.

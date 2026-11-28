@@ -27,6 +27,7 @@ export class Session {
     private profile: string,
     private change: () => void,
     private output: (id: string, line: string) => void,
+    private assertApproved?: () => Promise<void>,
   ) {
     this.order = dependencyOrder(manifest, profile);
     for (const id of this.order) {
@@ -43,6 +44,8 @@ export class Session {
   private async launch(id: string, spec: ServiceSpec) {
     const entry = this.states.get(id)!;
     const signal = this.aborter.signal;
+    await this.assertApproved?.();
+    signal.throwIfAborted();
     this.update(id, "starting");
     if (spec.adapter === "android-native" || spec.adapter === "docker-compose")
       throw new Error("adapter-not-implemented");
@@ -52,6 +55,8 @@ export class Session {
       if (spec.kind !== "job" && spec.health)
         await assertPortsAvailable(spec.health, signal);
       const cwd = await directory(this.root, spec.cwd);
+      await this.assertApproved?.();
+      signal.throwIfAborted();
       entry.process = await startProcess(
         spec.exec.file,
         spec.exec.args,
@@ -163,6 +168,12 @@ export class Session {
   }
   private async runRestart(id: string, spec: ServiceSpec, entry: Entry) {
     this.busy = true;
+    try {
+      await this.assertApproved?.();
+    } catch (error) {
+      this.busy = false;
+      throw error;
+    }
     try {
       this.update(id, "stopping");
       await entry.process?.stop();
