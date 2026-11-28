@@ -9,5 +9,6 @@
   "command.android": "Selecionar dispositivo / Diagnóstico Android",
   "command.toggleReload": "Alternar recarga inteligente",
   "view.services": "Serviços",
-  "command.deployAndroid": "Instalar APK Android"
+  "command.deployAndroid": "Instalar APK Android",
+  "command.generateManifest": "Gerar rascunho de manifesto"
 }

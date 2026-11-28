@@ -1,6 +1,7 @@
-import { readdir, stat, readFile } from "node:fs/promises";
+import { readdir } from "node:fs/promises";
 import { join, relative } from "node:path";
 import type { Detection } from "../../contracts/src/adapter";
+import { detectNodeProject } from "./node-project";
 const ignored = new Set([
   ".git",
   "node_modules",
@@ -54,18 +55,16 @@ export async function scan(root: string): Promise<Detection[]> {
       if (!entry.isFile()) continue;
       if (entry.name === "package.json") {
         try {
-          if ((await stat(path)).size > 128 * 1024) continue;
-          const pkg = JSON.parse(await readFile(path, "utf8"));
-          const deps = { ...pkg.dependencies, ...pkg.devDependencies };
-          const kind = deps.next ? "nextjs" : deps.react ? "react" : "node";
-          const scripts = Object.keys(pkg.scripts ?? {}).filter((k) =>
-            ["dev", "start", "build", "watch"].includes(k),
-          );
+          const project = await detectNodeProject(root, path);
           detections.push({
             path: rel,
-            kind,
-            confidence: "high",
-            detail: "scripts: " + scripts.join(", "),
+            kind: project.kind,
+            confidence: project.ambiguous ? "medium" : "high",
+            packageManager: project.packageManager,
+            scripts: project.scripts,
+            detail: project.ambiguous
+              ? "Conflicting package manager evidence; choose manually"
+              : "scripts: " + project.scripts.join(", "),
           });
         } catch {
           detections.push({

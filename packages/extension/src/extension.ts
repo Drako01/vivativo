@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import { readFile, stat } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { scan } from "../../scanner/src/scan";
+import { proposeManifest } from "../../scanner/src/proposal";
 import { parseManifest, type Manifest } from "../../contracts/src/manifest";
 import { review } from "../../core/src/approval";
 import { Session } from "../../core/src/session";
@@ -143,6 +144,18 @@ export function activate(ctx: vscode.ExtensionContext) {
     const detections = await scan(folder.uri.fsPath);
     output.appendLine(JSON.stringify(detections, null, 2));
     output.show();
+  });
+  command("generateManifest", async () => {
+    const folder = await selectRoot();
+    const source = proposeManifest(folder.name, await scan(folder.uri.fsPath));
+    const document = await vscode.workspace.openTextDocument({
+      language: "yaml",
+      content: source,
+    });
+    await vscode.window.showTextDocument(document, { preview: false });
+    void vscode.window.showInformationMessage(
+      "Review the draft, add readiness probes and save as vivativo.yaml. Nothing has been executed.",
+    );
   });
   const prepare = async () => {
     const folder = await selectRoot();
