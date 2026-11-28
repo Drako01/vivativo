@@ -145,6 +145,10 @@ Pin scrcpy 5.0.1, its upstream source commit, published server asset size and SH
 
 Prepare a randomized scrcpy video-only session with no clipboard, audio, power or control operations. Allocate an ADB forward using tcp:0 and no-rebind, verify the serial/port/socket tuple and remove only the confirmed mapping. A loopback reader checks the forward handshake and awaits its sink before consuming more framed events. F03 remains in progress: server staging/launch, complete authentication and physical host validation are pending. ADB forwarding is not cryptographic authentication, and ownership checks cannot eliminate external mutation races.
 
+## Bounded scrcpy server session
+
+Validate the selected server bytes locally and again on the selected emulator, stage them in a private temporary host directory and a session-specific device path, then start only the pinned video-only command with an explicit 120-second remote timeout. Retry initial socket connection within a bounded startup window, await the video sink and clean up only the scoped tunnel and verified remote file when the server exit is observed. Fail visibly when cleanup cannot be confirmed; no remote global termination. F02/F03 remain in progress: physical ADB/timeout behavior, real decoder and authenticated isolation are not verified.
+
 ## Release blockers
 
 - C04: Windows process tree ownership and safe batch runner.
