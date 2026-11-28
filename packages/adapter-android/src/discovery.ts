@@ -55,7 +55,11 @@ export async function discoverJdk(
 ) {
   const suffix = process.platform === "win32" ? ".exe" : "";
   const candidates = [
-    await localProperty(root, "android/gradle.properties", "org.gradle.java.home"),
+    await localProperty(
+      root,
+      "android/gradle.properties",
+      "org.gradle.java.home",
+    ),
     await localProperty(root, "gradle.properties", "org.gradle.java.home"),
     env.JAVA_HOME,
     env.JDK_HOME,
