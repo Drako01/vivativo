@@ -2,14 +2,14 @@
 
 Android development is the product's primary workflow. Vivativo must also orchestrate the infrastructure that an Android application needs, including multiple databases in the same workspace.
 
-| Engine                | Discovery evidence         | Initial adapter         |
-| --------------------- | -------------------------- | ----------------------- |
-| PostgreSQL / PostGIS  | Compose image, Node driver | External TCP attachment |
-| MySQL / MariaDB       | Compose image, Node driver | External TCP attachment |
-| MongoDB               | Compose image, Node driver | External TCP attachment |
-| Redis / Valkey        | Compose image, Node driver | External TCP attachment |
-| SQL Server            | Compose image, Node driver | External TCP attachment |
-| SQLite                | File signature, dependency | Discovery only          |
+| Engine               | Discovery evidence         | Initial adapter         |
+| -------------------- | -------------------------- | ----------------------- |
+| PostgreSQL / PostGIS | Compose image, Node driver | External TCP attachment |
+| MySQL / MariaDB      | Compose image, Node driver | External TCP attachment |
+| MongoDB              | Compose image, Node driver | External TCP attachment |
+| Redis / Valkey       | Compose image, Node driver | External TCP attachment |
+| SQL Server           | Compose image, Node driver | External TCP attachment |
+| SQLite               | File signature, dependency | Discovery only          |
 
 A dependency is not proof of a running server. TCP connectivity is not authentication or proof of database health. An attached database is external and cannot be stopped by Vivativo. A TCP-only attachment is displayed as degraded, and cannot satisfy a healthy dependency.
 

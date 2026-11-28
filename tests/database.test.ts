@@ -13,7 +13,10 @@ import { parseManifest } from "../packages/contracts/src/manifest";
 import { dependencyOrder } from "../packages/core/src/dag";
 
 test("detect database images without guessing custom registries", () => {
-  assert.equal(databaseFromImage("docker.io/library/postgres:17"), "postgresql");
+  assert.equal(
+    databaseFromImage("docker.io/library/postgres:17"),
+    "postgresql",
+  );
   assert.equal(
     databaseFromImage("mcr.microsoft.com/mssql/server:2022"),
     "sqlserver",
@@ -43,7 +46,9 @@ test("SQLite discovery checks the file signature", async () => {
     await writeFile(join(root, "fake.db"), "not a SQLite database");
     const result = await scan(root);
     assert.deepEqual(
-      result.filter((item) => item.kind === "database").map((item) => item.path),
+      result
+        .filter((item) => item.kind === "database")
+        .map((item) => item.path),
       ["real.db"],
     );
   } finally {
