@@ -1,6 +1,6 @@
 # Roadmap — master plan A01–J08
 
-No item is `verified` yet. `implemented` indicates code exists, not acceptance. No release gates passed. The bootstrap lockfile, formatting and compilation are now verified in CI. Windows lifecycle and real Android streaming remain pending. Full source specification: owner-supplied VIVATIVO_PLAN_MAESTRO_DESARROLLO.md.
+`verified` means the recorded acceptance check passed. `implemented` indicates code exists, not full acceptance. No release gates passed. The bootstrap lockfile, formatting and compilation are now verified in CI. Windows lifecycle and real Android streaming remain pending. Full source specification: owner-supplied VIVATIVO_PLAN_MAESTRO_DESARROLLO.md.
 
 | ID  | State       |
 | --- | ----------- |
@@ -87,7 +87,7 @@ No item is `verified` yet. `implemented` indicates code exists, not acceptance. 
 
 ## Android increment
 
-Read-only ADB inventory with explicit emulator selection, boot probes, single APK metadata resolution, install -r and launch are wired into a separate command; no automatic device creation, Gradle build or foreground/stream proof. System image filtering and letterbox mapping have unit tests awaiting execution. Quality workflow is defined and intentionally requires the lockfile; generate and commit it before opening the PR.
+Read-only ADB inventory with explicit emulator selection, boot probes, single APK metadata resolution, install -r and launch are wired into a separate command; no automatic device creation, Gradle build or foreground/stream proof. System image filtering and letterbox mapping passed unit tests in the foundation CI. The frozen lockfile is committed.
 
 ## Runtime safety increment
 
