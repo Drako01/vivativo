@@ -38,17 +38,17 @@ No item is `verified` yet. `implemented` indicates code exists, not acceptance. 
 | D08 | in-progress |
 | E01 | in-progress |
 | E02 | in-progress |
-| E03 | planned |
+| E03 | in-progress |
 | E04 | planned |
-| E05 | planned |
+| E05 | in-progress |
 | E06 | planned |
-| E07 | planned |
+| E07 | in-progress |
 | E08 | planned |
 | F01 | blocked |
 | F02 | planned |
 | F03 | planned |
 | F04 | planned |
-| F05 | planned |
+| F05 | in-progress |
 | F06 | planned |
 | F07 | planned |
 | F08 | planned |
@@ -61,7 +61,7 @@ No item is `verified` yet. `implemented` indicates code exists, not acceptance. 
 | G07 | in-progress |
 | G08 | in-progress |
 | H01 | in-progress |
-| H02 | planned |
+| H02 | in-progress |
 | H03 | implemented |
 | H04 | in-progress |
 | H05 | in-progress |
@@ -84,6 +84,10 @@ No item is `verified` yet. `implemented` indicates code exists, not acceptance. 
 | J06 | planned |
 | J07 | planned |
 | J08 | planned |
+
+## Android increment
+
+Read-only ADB inventory with explicit emulator selection, boot probes, single APK metadata resolution, install -r and launch are wired into a separate command; no automatic device creation, Gradle build or foreground/stream proof. System image filtering and letterbox mapping have unit tests awaiting execution. Quality workflow is defined and intentionally requires the lockfile; generate and commit it before opening the PR.
 
 ## Release blockers
 

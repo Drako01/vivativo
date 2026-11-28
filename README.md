@@ -9,3 +9,5 @@ Internal development version 0.1.0; not a release. Open the repository with VS C
 The first implementation supports declarative loopback HTTP/TCP health, process execution on POSIX, read-only discovery, explicit review, service tree, selective restart and a browser fallback. Android SDK discovery is not Android Live View. See ROADMAP for pending acceptance.
 
 The existing repository MIT license is retained; Apache-2.0 and publisher availability require owner review.
+
+Android development increment: run Select Device / Android Doctor, approve ADB inventory, pick an emulator, then Deploy Android APK and select Gradle output-metadata.json. Only an existing, explicitly selected emulator and one APK are supported. No embedded stream or automatic Gradle build yet. Never select an emulator belonging to another workspace without authorization.

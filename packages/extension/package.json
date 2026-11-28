@@ -79,6 +79,11 @@
         "command": "vivativo.toggleReload",
         "title": "%command.toggleReload%",
         "category": "Vivativo"
+      },
+      {
+        "command": "vivativo.deployAndroid",
+        "title": "%command.deployAndroid%",
+        "category": "Vivativo"
       }
     ],
     "viewsContainers": {

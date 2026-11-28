@@ -8,6 +8,8 @@ import {Session} from "../../core/src/session";
 import {classify,Coalescer} from "../../core/src/reload";
 import {redact} from "../../runtime/src/redact";
 import {discoverSdk} from "../../adapter-android/src/discovery";
+import {inventory,verifyDevice,type DeviceIdentity} from "../../adapter-android/src/adb";
+import {deployApk} from "../../adapter-android/src/deploy";
 
 let cleanup:()=>Promise<void>=async()=>{};
 class Services implements vscode.TreeDataProvider<string>{
@@ -42,6 +44,7 @@ export function activate(ctx:vscode.ExtensionContext){
  status.text="Vivativo: idle";status.command="vivativo.review";status.show();
  ctx.subscriptions.push(output,tree,status,vscode.window.registerTreeDataProvider("vivativo.services",tree));
  let session:Session|undefined,root:string|undefined,manifest:Manifest|undefined,profile:string|undefined,digest:string|undefined;
+ let selectedDevice:DeviceIdentity|undefined,deviceRoot:string|undefined;
  let watcher:vscode.FileSystemWatcher|undefined;
  let coalescers:Coalescer[]=[];
  let auto=false,busy=false;
@@ -73,7 +76,28 @@ export function activate(ctx:vscode.ExtensionContext){
  command("stop",async()=>{await stop()});
  command("restart",async()=>{await ensureApproved();if(!session) return;const id=await vscode.window.showQuickPick([...session.states.keys()]);if(id)await session.restart(id)});
  command("doctor",async()=>{const folder=await selectRoot();const sdk=await discoverSdk(folder.uri.fsPath);output.appendLine(JSON.stringify({host:process.platform,arch:process.arch,remote:vscode.env.remoteName??null,trusted:vscode.workspace.isTrusted,android:sdk??"SDK not found"},null,2));output.show()});
- command("android",async()=>{trusted();const folder=await selectRoot();const sdk=await discoverSdk(folder.uri.fsPath);output.appendLine(sdk?"ADB located: "+sdk.adb+"; device lifecycle/stream not yet enabled":"Android SDK not found");output.show()});
+ command("android",async()=>{
+  trusted();const folder=await selectRoot();const sdk=await discoverSdk(folder.uri.fsPath);if(!sdk)throw new Error("Android SDK not found");
+  if(await vscode.window.showWarningMessage("Query local ADB devices using "+sdk.adb+"?",{modal:true},"Query devices")!=="Query devices")return;
+  trusted();const devices=await inventory(sdk.adb,AbortSignal.timeout(30000));
+  const items=devices.filter(d=>d.virtual&&d.state==="device"&&d.avd).map(d=>({label:d.avd!,description:d.serial,device:{serial:d.serial,avd:d.avd!}}));
+  const chosen=await vscode.window.showQuickPick(items,{placeHolder:"Choose an emulator for this workspace"});
+  if(!chosen)return;selectedDevice=chosen.device;deviceRoot=folder.uri.fsPath;
+  output.appendLine("Selected emulator: "+chosen.device.avd+" ("+chosen.device.serial+"). Stream not connected.");output.show();
+ });
+ command("deployAndroid",async()=>{
+  trusted();const folder=await selectRoot();const identity=selectedDevice;
+  if(!identity||deviceRoot!==folder.uri.fsPath)throw new Error("Select emulator for this workspace first");
+  const sdk=await discoverSdk(folder.uri.fsPath);if(!sdk)throw new Error("Android SDK not found");
+  const metadata=await vscode.window.showOpenDialog({defaultUri:folder.uri,canSelectMany:false,filters:{"Gradle output metadata":["json"]}});
+  if(!metadata?.[0]||metadata[0].scheme!=="file")return;
+  const path=relative(folder.uri.fsPath,metadata[0].fsPath);
+  if(await vscode.window.showWarningMessage("Install APK from "+path+" on "+identity.avd+" ("+identity.serial+") using install -r and launch? Existing application data is not intentionally removed.",{modal:true},"Install and launch")!=="Install and launch")return;
+  trusted();await vscode.window.withProgress({location:vscode.ProgressLocation.Notification,title:"Vivativo Android deployment",cancellable:true},async(_,token)=>{
+   const controller=new AbortController();const subscription=token.onCancellationRequested(()=>controller.abort());
+   try{await verifyDevice(sdk.adb,identity,controller.signal);const result=await deployApk(folder.uri.fsPath,sdk.adb,identity,path,controller.signal);output.appendLine(JSON.stringify(result));output.show()}finally{subscription.dispose()}
+  });
+ });
  command("web",async()=>{await ensureApproved();const urls=Object.values(manifest?.services??{}).flatMap(s=>s.url?[s.url]:[]);const url=await vscode.window.showQuickPick(urls);if(url&&await vscode.window.showWarningMessage("Open "+url+" in browser?",{modal:true},"Open")==="Open")await vscode.env.openExternal(vscode.Uri.parse(url))});
  command("toggleReload",async()=>{
   await ensureApproved();if(auto){clearWatch();return}if(!root||!manifest||!session)return;

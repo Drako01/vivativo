@@ -8,5 +8,6 @@
   "command.web": "Open Web Preview",
   "command.android": "Select Device / Android Doctor",
   "command.toggleReload": "Toggle Smart Reload",
-  "view.services": "Services"
+  "view.services": "Services",
+  "command.deployAndroid": "Deploy Android APK"
 }

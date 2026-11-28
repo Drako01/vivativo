@@ -8,5 +8,6 @@
   "command.web": "Abrir vista web",
   "command.android": "Seleccionar dispositivo / Diagnóstico Android",
   "command.toggleReload": "Alternar recarga inteligente",
-  "view.services": "Servicios"
+  "view.services": "Servicios",
+  "command.deployAndroid": "Instalar APK Android"
 }
