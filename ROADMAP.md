@@ -13,12 +13,12 @@
 | A07 | verified    |
 | A08 | implemented |
 | B01 | implemented |
-| B02 | in-progress |
+| B02 | implemented |
 | B03 | implemented |
 | B04 | in-progress |
 | B05 | implemented |
 | B06 | in-progress |
-| B07 | planned     |
+| B07 | implemented |
 | B08 | in-progress |
 | C01 | implemented |
 | C02 | in-progress |
@@ -92,6 +92,10 @@ Read-only ADB inventory with explicit emulator selection, boot probes, single AP
 ## Runtime safety increment
 
 Reject occupied readiness ports independently of HTTP status, preserve external listeners, and wait for active operations before finalizing stop. Port inspection is advisory; it does not prove ownership after a bind race. Windows process-tree isolation remains blocked pending validation.
+
+## Scanner and manifest draft
+
+Detect package manager declarations and nearest workspace lockfiles, reject conflicting evidence, and expose a development manifest as an unsaved YAML document. The user must review commands and supply real readiness probes. No scripts are executed and no files are overwritten. Acceptance is pending CI and extension host validation.
 
 ## Release blockers
 
