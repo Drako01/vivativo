@@ -12,5 +12,6 @@
   "command.deployAndroid": "Instalar APK Android",
   "command.generateManifest": "Generar borrador de manifiesto",
   "command.listAvds": "Listar AVD instalados",
-  "command.bootAvd": "Iniciar AVD instalado"
+  "command.bootAvd": "Iniciar AVD instalado",
+  "command.androidLogcat": "Capturar logs de aplicación Android"
 }
