@@ -63,7 +63,8 @@ test("declared package manager works without lockfile", async () => {
         scripts: { dev: "node server.js" },
       }),
     );
-    const manifest = parseManifest(proposeManifest("fixture", await scan(root)));
+    const found = await scan(root);
+    const manifest = parseManifest(proposeManifest("fixture", found));
     assert.equal(manifest.services["service-1"]?.exec?.file, "yarn");
     assert.equal(manifest.services["service-1"]?.health, undefined);
   } finally {
