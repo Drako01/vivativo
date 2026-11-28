@@ -2,56 +2,148 @@ import { parseDocument } from "yaml";
 import { z } from "zod";
 
 const name = z.string().regex(/^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/);
-const command = z.object({
-  file: z.string().min(1).max(512),
-  args: z.array(z.string().max(4096)).max(128).default([]),
-}).strict();
-const localUrl = z.string().url().refine((value) => {
-  const u = new URL(value);
-  return ["http:", "https:"].includes(u.protocol) &&
-    ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname) &&
-    !u.username && !u.password;
-}, "Only loopback HTTP(S) destinations are allowed");
+const command = z
+  .object({
+    file: z.string().min(1).max(512),
+    args: z.array(z.string().max(4096)).max(128).default([]),
+  })
+  .strict();
+const localUrl = z
+  .string()
+  .url()
+  .refine((value) => {
+    const u = new URL(value);
+    return (
+      ["http:", "https:"].includes(u.protocol) &&
+      ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname) &&
+      !u.username &&
+      !u.password
+    );
+  }, "Only loopback HTTP(S) destinations are allowed");
 const probe = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("http"), url: localUrl, status: z.number().int().min(100).max(599).default(200) }).strict(),
-  z.object({ type: z.literal("tcp"), port: z.number().int().min(1).max(65535), host: z.enum(["127.0.0.1", "::1"]).default("127.0.0.1") }).strict(),
+  z
+    .object({
+      type: z.literal("http"),
+      url: localUrl,
+      status: z.number().int().min(100).max(599).default(200),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("tcp"),
+      port: z.number().int().min(1).max(65535),
+      host: z.enum(["127.0.0.1", "::1"]).default("127.0.0.1"),
+    })
+    .strict(),
 ]);
-export const serviceSchema = z.object({
-  kind: z.enum(["service","job","device"]).default("service"),
-  adapter: z.enum(["command","go","nextjs","node","web-preview","android-native","docker-compose"]),
-  cwd: z.string().default("."),
-  exec: command.optional(),
-  mode: z.enum(["managed","attach"]).default("managed"),
-  dependsOn: z.array(z.object({service:name,condition:z.enum(["started","healthy","completed"])}).strict()).max(64).default([]),
-  health: z.union([probe,z.object({all:z.array(probe).min(1).max(16)}).strict()]).optional(),
-  timeoutMs: z.number().int().min(100).max(600000).default(30000),
-  url: localUrl.optional(),
-  watch: z.object({strategy:z.enum(["native-hmr","restart","incremental-redeploy","manual-review","none"]),include:z.array(z.string()).default([]),exclude:z.array(z.string()).default([])}).strict().optional(),
-}).strict().superRefine((s,ctx)=>{
-  if (s.mode==="managed" && !s.exec && !["android-native","docker-compose"].includes(s.adapter)) ctx.addIssue({code:"custom",message:"Managed service requires exec"});
-  if (s.adapter==="web-preview" && (s.mode!=="attach" || !s.url)) ctx.addIssue({code:"custom",message:"Web preview requires attach and url"});
-  if(s.mode==="attach" && s.exec) ctx.addIssue({code:"custom",message:"Attach must not execute commands"});
-});
-export const manifestSchema = z.object({
-  version:z.literal(1),
-  workspace:z.object({name:z.string().min(1).max(128),defaultProfile:name}).strict(),
-  profiles:z.record(name,z.object({services:z.array(name).min(1).max(64)}).strict()),
-  services:z.record(name,serviceSchema),
-}).strict();
-export type Manifest=z.infer<typeof manifestSchema>;
-export type ServiceSpec=z.infer<typeof serviceSchema>;
-export type HealthSpec=NonNullable<ServiceSpec["health"]>;
-export function parseManifest(text:string):Manifest {
-  if(Buffer.byteLength(text)>256*1024) throw new Error("config-too-large");
-  const doc=parseDocument(text,{uniqueKeys:true,strict:true,customTags:[]});
-  if(doc.errors.length || doc.warnings.length) throw new Error("config-invalid");
-  const raw:unknown=doc.toJS({maxAliasCount:0});
-  const manifest=manifestSchema.parse(raw);
-  if(Object.keys(manifest.services).length>64 || Object.keys(manifest.profiles).length>32) throw new Error("config-too-large");
-  if(!Object.hasOwn(manifest.profiles,manifest.workspace.defaultProfile)) throw new Error("default-profile-missing");
-  for(const p of Object.values(manifest.profiles)) {
-    if(new Set(p.services).size!==p.services.length) throw new Error("duplicate-profile-service");
-    for(const id of p.services) if(!Object.hasOwn(manifest.services,id)) throw new Error("unknown-profile-service");
+export const serviceSchema = z
+  .object({
+    kind: z.enum(["service", "job", "device"]).default("service"),
+    adapter: z.enum([
+      "command",
+      "go",
+      "nextjs",
+      "node",
+      "web-preview",
+      "android-native",
+      "docker-compose",
+    ]),
+    cwd: z.string().default("."),
+    exec: command.optional(),
+    mode: z.enum(["managed", "attach"]).default("managed"),
+    dependsOn: z
+      .array(
+        z
+          .object({
+            service: name,
+            condition: z.enum(["started", "healthy", "completed"]),
+          })
+          .strict(),
+      )
+      .max(64)
+      .default([]),
+    health: z
+      .union([probe, z.object({ all: z.array(probe).min(1).max(16) }).strict()])
+      .optional(),
+    timeoutMs: z.number().int().min(100).max(600000).default(30000),
+    url: localUrl.optional(),
+    watch: z
+      .object({
+        strategy: z.enum([
+          "native-hmr",
+          "restart",
+          "incremental-redeploy",
+          "manual-review",
+          "none",
+        ]),
+        include: z.array(z.string()).default([]),
+        exclude: z.array(z.string()).default([]),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict()
+  .superRefine((s, ctx) => {
+    if (
+      s.mode === "managed" &&
+      !s.exec &&
+      !["android-native", "docker-compose"].includes(s.adapter)
+    )
+      ctx.addIssue({
+        code: "custom",
+        message: "Managed service requires exec",
+      });
+    if (s.adapter === "web-preview" && (s.mode !== "attach" || !s.url))
+      ctx.addIssue({
+        code: "custom",
+        message: "Web preview requires attach and url",
+      });
+    if (s.mode === "attach" && s.exec)
+      ctx.addIssue({
+        code: "custom",
+        message: "Attach must not execute commands",
+      });
+  });
+export const manifestSchema = z
+  .object({
+    version: z.literal(1),
+    workspace: z
+      .object({ name: z.string().min(1).max(128), defaultProfile: name })
+      .strict(),
+    profiles: z.record(
+      name,
+      z.object({ services: z.array(name).min(1).max(64) }).strict(),
+    ),
+    services: z.record(name, serviceSchema),
+  })
+  .strict();
+export type Manifest = z.infer<typeof manifestSchema>;
+export type ServiceSpec = z.infer<typeof serviceSchema>;
+export type HealthSpec = NonNullable<ServiceSpec["health"]>;
+export function parseManifest(text: string): Manifest {
+  if (Buffer.byteLength(text) > 256 * 1024) throw new Error("config-too-large");
+  const doc = parseDocument(text, {
+    uniqueKeys: true,
+    strict: true,
+    customTags: [],
+  });
+  if (doc.errors.length || doc.warnings.length)
+    throw new Error("config-invalid");
+  const raw: unknown = doc.toJS({ maxAliasCount: 0 });
+  const manifest = manifestSchema.parse(raw);
+  if (
+    Object.keys(manifest.services).length > 64 ||
+    Object.keys(manifest.profiles).length > 32
+  )
+    throw new Error("config-too-large");
+  if (!Object.hasOwn(manifest.profiles, manifest.workspace.defaultProfile))
+    throw new Error("default-profile-missing");
+  for (const p of Object.values(manifest.profiles)) {
+    if (new Set(p.services).size !== p.services.length)
+      throw new Error("duplicate-profile-service");
+    for (const id of p.services)
+      if (!Object.hasOwn(manifest.services, id))
+        throw new Error("unknown-profile-service");
   }
   return manifest;
 }

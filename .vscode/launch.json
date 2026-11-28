@@ -8,9 +8,7 @@
       "args": [
         "--extensionDevelopmentPath=${workspaceFolder}/packages/extension"
       ],
-      "outFiles": [
-        "${workspaceFolder}/packages/extension/dist/**/*.js"
-      ],
+      "outFiles": ["${workspaceFolder}/packages/extension/dist/**/*.js"],
       "preLaunchTask": "vivativo: build"
     }
   ]

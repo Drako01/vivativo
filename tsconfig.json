@@ -8,13 +8,7 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": [
-      "node",
-      "vscode"
-    ]
+    "types": ["node", "vscode"]
   },
-  "include": [
-    "packages/**/*.ts",
-    "tests/**/*.ts"
-  ]
+  "include": ["packages/**/*.ts", "tests/**/*.ts"]
 }

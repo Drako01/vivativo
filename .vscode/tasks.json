@@ -5,9 +5,7 @@
       "label": "vivativo: build",
       "type": "process",
       "command": "pnpm",
-      "args": [
-        "build"
-      ],
+      "args": ["build"],
       "problemMatcher": []
     }
   ]

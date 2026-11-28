@@ -8,41 +8,89 @@ export interface DeviceIdentity {
   serial: string;
   avd: string;
 }
-export async function adbCommand(adb: string, args: string[], signal: AbortSignal, timeout = 10000): Promise<string> {
+export async function adbCommand(
+  adb: string,
+  args: string[],
+  signal: AbortSignal,
+  timeout = 10000,
+): Promise<string> {
   signal.throwIfAborted();
-  const { stdout } = await execute(adb, args, { signal, timeout, windowsHide: true, maxBuffer: 256 * 1024, encoding: "utf8", shell: false });
+  const { stdout } = await execute(adb, args, {
+    signal,
+    timeout,
+    windowsHide: true,
+    maxBuffer: 256 * 1024,
+    encoding: "utf8",
+    shell: false,
+  });
   return stdout.trim();
 }
 export async function inventory(adb: string, signal: AbortSignal) {
-  const devices = parseAdbDevices(await adbCommand(adb, ["devices", "-l"], signal));
-  return Promise.all(devices.map(async (device) => {
-    if (!device.virtual || device.state !== "device") return { ...device, avd: undefined };
-    try {
-      const response = await adbCommand(adb, ["-s", device.serial, "emu", "avd", "name"], signal);
-      const avd = response.split(/\r?\n/)[0]?.trim();
-      return { ...device, avd: avd && avd !== "OK" ? avd : undefined };
-    } catch {
-      return { ...device, avd: undefined };
-    }
-  }));
+  const devices = parseAdbDevices(
+    await adbCommand(adb, ["devices", "-l"], signal),
+  );
+  return Promise.all(
+    devices.map(async (device) => {
+      if (!device.virtual || device.state !== "device")
+        return { ...device, avd: undefined };
+      try {
+        const response = await adbCommand(
+          adb,
+          ["-s", device.serial, "emu", "avd", "name"],
+          signal,
+        );
+        const avd = response.split(/\r?\n/)[0]?.trim();
+        return { ...device, avd: avd && avd !== "OK" ? avd : undefined };
+      } catch {
+        return { ...device, avd: undefined };
+      }
+    }),
+  );
 }
-export async function verifyDevice(adb: string, identity: DeviceIdentity, signal: AbortSignal) {
+export async function verifyDevice(
+  adb: string,
+  identity: DeviceIdentity,
+  signal: AbortSignal,
+) {
   const available = await inventory(adb, signal);
-  if (!available.some(d => d.virtual && d.state === "device" && d.serial === identity.serial && d.avd === identity.avd)) {
+  if (
+    !available.some(
+      (d) =>
+        d.virtual &&
+        d.state === "device" &&
+        d.serial === identity.serial &&
+        d.avd === identity.avd,
+    )
+  ) {
     throw new Error("approved-device-not-available");
   }
 }
-export async function waitBoot(adb: string, identity: DeviceIdentity, timeoutMs: number, signal: AbortSignal) {
+export async function waitBoot(
+  adb: string,
+  identity: DeviceIdentity,
+  timeoutMs: number,
+  signal: AbortSignal,
+) {
   const bounded = AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]);
   while (!bounded.aborted) {
     try {
       await verifyDevice(adb, identity, bounded);
-      const boot = await adbCommand(adb, ["-s", identity.serial, "shell", "getprop", "sys.boot_completed"], bounded);
+      const boot = await adbCommand(
+        adb,
+        ["-s", identity.serial, "shell", "getprop", "sys.boot_completed"],
+        bounded,
+      );
       if (boot === "1") {
-        const packages = await adbCommand(adb, ["-s", identity.serial, "shell", "pm", "path", "android"], bounded);
+        const packages = await adbCommand(
+          adb,
+          ["-s", identity.serial, "shell", "pm", "path", "android"],
+          bounded,
+        );
         if (packages.startsWith("package:")) return;
       }
-    } catch { if (bounded.aborted) break; }
+    } catch {
+      if (bounded.aborted) break;
+    }
     await delay(750, undefined, { signal: bounded }).catch(() => undefined);
   }
   signal.throwIfAborted();

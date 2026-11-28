@@ -1,118 +1,427 @@
 import * as vscode from "vscode";
-import {readFile,stat} from "node:fs/promises";
-import {join,relative} from "node:path";
-import {scan} from "../../scanner/src/scan";
-import {parseManifest,type Manifest} from "../../contracts/src/manifest";
-import {review} from "../../core/src/approval";
-import {Session} from "../../core/src/session";
-import {classify,Coalescer} from "../../core/src/reload";
-import {redact} from "../../runtime/src/redact";
-import {discoverSdk} from "../../adapter-android/src/discovery";
-import {inventory,verifyDevice,type DeviceIdentity} from "../../adapter-android/src/adb";
-import {deployApk} from "../../adapter-android/src/deploy";
+import { readFile, stat } from "node:fs/promises";
+import { join, relative } from "node:path";
+import { scan } from "../../scanner/src/scan";
+import { parseManifest, type Manifest } from "../../contracts/src/manifest";
+import { review } from "../../core/src/approval";
+import { Session } from "../../core/src/session";
+import { classify, Coalescer } from "../../core/src/reload";
+import { redact } from "../../runtime/src/redact";
+import { discoverSdk } from "../../adapter-android/src/discovery";
+import {
+  inventory,
+  verifyDevice,
+  type DeviceIdentity,
+} from "../../adapter-android/src/adb";
+import { deployApk } from "../../adapter-android/src/deploy";
 
-let cleanup:()=>Promise<void>=async()=>{};
-class Services implements vscode.TreeDataProvider<string>{
- private emitter=new vscode.EventEmitter<string|undefined>();
- readonly onDidChangeTreeData=this.emitter.event;
- session?:Session;
- refresh(){this.emitter.fire(undefined)}
- getChildren(){return this.session?[...this.session.states.keys()]:[]}
- getTreeItem(id:string){const item=new vscode.TreeItem(id);const e=this.session?.states.get(id);item.description=e?.phase;item.tooltip=[e?.ownership,e?.error].filter(Boolean).join(" / ");return item}
- dispose(){this.emitter.dispose()}
-}
-async function selectRoot(){
- const folders=vscode.workspace.workspaceFolders;
- if(!folders?.length)throw new Error("Open a local workspace first");
- const folder=folders.length===1?folders[0]:await vscode.window.showWorkspaceFolderPick();
- if(!folder||folder.uri.scheme!=="file"||vscode.env.remoteName)throw new Error("Local desktop workspace required");
- return folder;
-}
-async function load(root:string){
- for(const name of ["vivativo.yaml","vivativo.json"]){
-  const path=join(root,name);
-  try{if((await stat(path)).size>256*1024)throw new Error("config-too-large");const source=await readFile(path,"utf8");return {source,manifest:parseManifest(source)}}
-  catch(e){if((e as NodeJS.ErrnoException).code!=="ENOENT")throw e}
- }
- throw new Error("Create vivativo.yaml or vivativo.json first");
-}
-function trusted(){if(!vscode.workspace.isTrusted)throw new Error("Workspace Trust required")}
-export function activate(ctx:vscode.ExtensionContext){
- const output=vscode.window.createOutputChannel("Vivativo");
- const tree=new Services();
- const status=vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left);
- status.text="Vivativo: idle";status.command="vivativo.review";status.show();
- ctx.subscriptions.push(output,tree,status,vscode.window.registerTreeDataProvider("vivativo.services",tree));
- let session:Session|undefined,root:string|undefined,manifest:Manifest|undefined,profile:string|undefined,digest:string|undefined;
- let selectedDevice:DeviceIdentity|undefined,deviceRoot:string|undefined;
- let watcher:vscode.FileSystemWatcher|undefined;
- let coalescers:Coalescer[]=[];
- let auto=false,busy=false;
- const clearWatch=()=>{watcher?.dispose();watcher=undefined;coalescers.forEach(c=>c.dispose());coalescers=[];auto=false};
- const refresh=()=>{tree.refresh();const states=[...(session?.states.values()??[])];status.text="Vivativo: "+states.filter(s=>s.phase==="ready").length+"/"+states.length+" ready"};
- const ensureApproved=async()=>{trusted();if(!root||!profile||!digest)throw new Error("No active plan");const next=await load(root);if((await review(root,next.manifest,profile,next.source)).digest!==digest)throw new Error("Plan changed: stop and approve again")};
- const stop=async()=>{clearWatch();await session?.stop();session=undefined;tree.session=undefined;refresh()};
- cleanup=stop;
- const command=(name:string,handler:()=>Promise<void>)=>ctx.subscriptions.push(vscode.commands.registerCommand("vivativo."+name,async()=>{
-  try{await handler()}catch(e){const message=redact(e instanceof Error?e.message:String(e));output.appendLine(message);void vscode.window.showErrorMessage("Vivativo: "+message)}
- }));
- command("scan",async()=>{const folder=await selectRoot();const detections=await scan(folder.uri.fsPath);output.appendLine(JSON.stringify(detections,null,2));output.show()});
- const prepare=async()=>{const folder=await selectRoot();const data=await load(folder.uri.fsPath);const selected=await vscode.window.showQuickPick(Object.keys(data.manifest.profiles),{placeHolder:"Select profile"});if(!selected)return;const plan=await review(folder.uri.fsPath,data.manifest,selected,data.source);output.appendLine(redact(JSON.stringify({root:folder.uri.fsPath,profile:selected,order:plan.order,services:data.manifest.services},null,2)));output.show();return {folder,data,selected,plan}};
- command("review",async()=>{await prepare()});
- command("start",async()=>{
-  trusted();if(session||busy)throw new Error("Stop existing session first");busy=true;
-  try{const p=await prepare();if(!p)return;
-   if(p.plan.order.some(id=>{const s=p.data.manifest.services[id]!;return s.mode==="managed"&&s.kind!=="job"&&process.platform==="win32"})){
-    // Windows tree ownership is not yet validated: fail closed for managed processes.
-    throw new Error("Managed Windows lifecycle is pending safe process-tree validation");
-   }
-   const choice=await vscode.window.showWarningMessage("Execute reviewed commands in "+p.folder.name+"? Review the Vivativo output first.",{modal:true},"Approve and start");if(choice!=="Approve and start")return;
-   trusted();const check=await load(p.folder.uri.fsPath);
-   if((await review(p.folder.uri.fsPath,check.manifest,p.selected,check.source)).digest!==p.plan.digest)throw new Error("Plan changed");
-   root=p.folder.uri.fsPath;manifest=p.data.manifest;profile=p.selected;digest=p.plan.digest;
-   session=new Session(root,manifest,profile,refresh,(id,line)=>output.appendLine("["+id+"] "+line));tree.session=session;await session.start();refresh();
-  }finally{busy=false}
- });
- command("stop",async()=>{await stop()});
- command("restart",async()=>{await ensureApproved();if(!session) return;const id=await vscode.window.showQuickPick([...session.states.keys()]);if(id)await session.restart(id)});
- command("doctor",async()=>{const folder=await selectRoot();const sdk=await discoverSdk(folder.uri.fsPath);output.appendLine(JSON.stringify({host:process.platform,arch:process.arch,remote:vscode.env.remoteName??null,trusted:vscode.workspace.isTrusted,android:sdk??"SDK not found"},null,2));output.show()});
- command("android",async()=>{
-  trusted();const folder=await selectRoot();const sdk=await discoverSdk(folder.uri.fsPath);if(!sdk)throw new Error("Android SDK not found");
-  if(await vscode.window.showWarningMessage("Query local ADB devices using "+sdk.adb+"?",{modal:true},"Query devices")!=="Query devices")return;
-  trusted();const devices=await inventory(sdk.adb,AbortSignal.timeout(30000));
-  const items=devices.filter(d=>d.virtual&&d.state==="device"&&d.avd).map(d=>({label:d.avd!,description:d.serial,device:{serial:d.serial,avd:d.avd!}}));
-  const chosen=await vscode.window.showQuickPick(items,{placeHolder:"Choose an emulator for this workspace"});
-  if(!chosen)return;selectedDevice=chosen.device;deviceRoot=folder.uri.fsPath;
-  output.appendLine("Selected emulator: "+chosen.device.avd+" ("+chosen.device.serial+"). Stream not connected.");output.show();
- });
- command("deployAndroid",async()=>{
-  trusted();const folder=await selectRoot();const identity=selectedDevice;
-  if(!identity||deviceRoot!==folder.uri.fsPath)throw new Error("Select emulator for this workspace first");
-  const sdk=await discoverSdk(folder.uri.fsPath);if(!sdk)throw new Error("Android SDK not found");
-  const metadata=await vscode.window.showOpenDialog({defaultUri:folder.uri,canSelectMany:false,filters:{"Gradle output metadata":["json"]}});
-  if(!metadata?.[0]||metadata[0].scheme!=="file")return;
-  const path=relative(folder.uri.fsPath,metadata[0].fsPath);
-  if(await vscode.window.showWarningMessage("Install APK from "+path+" on "+identity.avd+" ("+identity.serial+") using install -r and launch? Existing application data is not intentionally removed.",{modal:true},"Install and launch")!=="Install and launch")return;
-  trusted();await vscode.window.withProgress({location:vscode.ProgressLocation.Notification,title:"Vivativo Android deployment",cancellable:true},async(_,token)=>{
-   const controller=new AbortController();const subscription=token.onCancellationRequested(()=>controller.abort());
-   try{await verifyDevice(sdk.adb,identity,controller.signal);const result=await deployApk(folder.uri.fsPath,sdk.adb,identity,path,controller.signal);output.appendLine(JSON.stringify(result));output.show()}finally{subscription.dispose()}
-  });
- });
- command("web",async()=>{await ensureApproved();const urls=Object.values(manifest?.services??{}).flatMap(s=>s.url?[s.url]:[]);const url=await vscode.window.showQuickPick(urls);if(url&&await vscode.window.showWarningMessage("Open "+url+" in browser?",{modal:true},"Open")==="Open")await vscode.env.openExternal(vscode.Uri.parse(url))});
- command("toggleReload",async()=>{
-  await ensureApproved();if(auto){clearWatch();return}if(!root||!manifest||!session)return;
-  const active=session,base=root;
-  watcher=vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(base,"**/*"));
-  for(const [id,spec] of Object.entries(manifest.services)){
-   if(!spec.watch||!active.states.has(id)||spec.watch.strategy!=="restart")continue;
-   const watch=spec.watch;
-   const queue=new Coalescer(async()=>{await ensureApproved();await active.restart(id)},e=>output.appendLine(redact(String(e))));
-   coalescers.push(queue);
-   const accept=(uri:vscode.Uri)=>{const path=relative(join(base,spec.cwd),uri.fsPath);if(path.startsWith(".."))return;const decision=classify(path,watch.include,watch.exclude);if(decision==="source")queue.push(path);if(decision==="review"){clearWatch();output.appendLine("Configuration change: reload paused; review required")}};
-   ctx.subscriptions.push(watcher.onDidChange(accept),watcher.onDidCreate(accept),watcher.onDidDelete(accept));
+let cleanup: () => Promise<void> = async () => {};
+class Services implements vscode.TreeDataProvider<string> {
+  private emitter = new vscode.EventEmitter<string | undefined>();
+  readonly onDidChangeTreeData = this.emitter.event;
+  session?: Session;
+  refresh() {
+    this.emitter.fire(undefined);
   }
-  auto=true;
- });
+  getChildren() {
+    return this.session ? [...this.session.states.keys()] : [];
+  }
+  getTreeItem(id: string) {
+    const item = new vscode.TreeItem(id);
+    const e = this.session?.states.get(id);
+    item.description = e?.phase;
+    item.tooltip = [e?.ownership, e?.error].filter(Boolean).join(" / ");
+    return item;
+  }
+  dispose() {
+    this.emitter.dispose();
+  }
 }
-export async function deactivate(){await cleanup()}
-
+async function selectRoot() {
+  const folders = vscode.workspace.workspaceFolders;
+  if (!folders?.length) throw new Error("Open a local workspace first");
+  const folder =
+    folders.length === 1
+      ? folders[0]
+      : await vscode.window.showWorkspaceFolderPick();
+  if (!folder || folder.uri.scheme !== "file" || vscode.env.remoteName)
+    throw new Error("Local desktop workspace required");
+  return folder;
+}
+async function load(root: string) {
+  for (const name of ["vivativo.yaml", "vivativo.json"]) {
+    const path = join(root, name);
+    try {
+      if ((await stat(path)).size > 256 * 1024)
+        throw new Error("config-too-large");
+      const source = await readFile(path, "utf8");
+      return { source, manifest: parseManifest(source) };
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
+    }
+  }
+  throw new Error("Create vivativo.yaml or vivativo.json first");
+}
+function trusted() {
+  if (!vscode.workspace.isTrusted) throw new Error("Workspace Trust required");
+}
+export function activate(ctx: vscode.ExtensionContext) {
+  const output = vscode.window.createOutputChannel("Vivativo");
+  const tree = new Services();
+  const status = vscode.window.createStatusBarItem(
+    vscode.StatusBarAlignment.Left,
+  );
+  status.text = "Vivativo: idle";
+  status.command = "vivativo.review";
+  status.show();
+  ctx.subscriptions.push(
+    output,
+    tree,
+    status,
+    vscode.window.registerTreeDataProvider("vivativo.services", tree),
+  );
+  let session: Session | undefined,
+    root: string | undefined,
+    manifest: Manifest | undefined,
+    profile: string | undefined,
+    digest: string | undefined;
+  let selectedDevice: DeviceIdentity | undefined,
+    deviceRoot: string | undefined;
+  let watcher: vscode.FileSystemWatcher | undefined;
+  let coalescers: Coalescer[] = [];
+  let auto = false,
+    busy = false;
+  const clearWatch = () => {
+    watcher?.dispose();
+    watcher = undefined;
+    coalescers.forEach((c) => c.dispose());
+    coalescers = [];
+    auto = false;
+  };
+  const refresh = () => {
+    tree.refresh();
+    const states = [...(session?.states.values() ?? [])];
+    status.text =
+      "Vivativo: " +
+      states.filter((s) => s.phase === "ready").length +
+      "/" +
+      states.length +
+      " ready";
+  };
+  const ensureApproved = async () => {
+    trusted();
+    if (!root || !profile || !digest) throw new Error("No active plan");
+    const next = await load(root);
+    if (
+      (await review(root, next.manifest, profile, next.source)).digest !==
+      digest
+    )
+      throw new Error("Plan changed: stop and approve again");
+  };
+  const stop = async () => {
+    clearWatch();
+    await session?.stop();
+    session = undefined;
+    tree.session = undefined;
+    refresh();
+  };
+  cleanup = stop;
+  const command = (name: string, handler: () => Promise<void>) =>
+    ctx.subscriptions.push(
+      vscode.commands.registerCommand("vivativo." + name, async () => {
+        try {
+          await handler();
+        } catch (e) {
+          const message = redact(e instanceof Error ? e.message : String(e));
+          output.appendLine(message);
+          void vscode.window.showErrorMessage("Vivativo: " + message);
+        }
+      }),
+    );
+  command("scan", async () => {
+    const folder = await selectRoot();
+    const detections = await scan(folder.uri.fsPath);
+    output.appendLine(JSON.stringify(detections, null, 2));
+    output.show();
+  });
+  const prepare = async () => {
+    const folder = await selectRoot();
+    const data = await load(folder.uri.fsPath);
+    const selected = await vscode.window.showQuickPick(
+      Object.keys(data.manifest.profiles),
+      { placeHolder: "Select profile" },
+    );
+    if (!selected) return;
+    const plan = await review(
+      folder.uri.fsPath,
+      data.manifest,
+      selected,
+      data.source,
+    );
+    output.appendLine(
+      redact(
+        JSON.stringify(
+          {
+            root: folder.uri.fsPath,
+            profile: selected,
+            order: plan.order,
+            services: data.manifest.services,
+          },
+          null,
+          2,
+        ),
+      ),
+    );
+    output.show();
+    return { folder, data, selected, plan };
+  };
+  command("review", async () => {
+    await prepare();
+  });
+  command("start", async () => {
+    trusted();
+    if (session || busy) throw new Error("Stop existing session first");
+    busy = true;
+    try {
+      const p = await prepare();
+      if (!p) return;
+      if (
+        p.plan.order.some((id) => {
+          const s = p.data.manifest.services[id]!;
+          return (
+            s.mode === "managed" &&
+            s.kind !== "job" &&
+            process.platform === "win32"
+          );
+        })
+      ) {
+        // Windows tree ownership is not yet validated: fail closed for managed processes.
+        throw new Error(
+          "Managed Windows lifecycle is pending safe process-tree validation",
+        );
+      }
+      const choice = await vscode.window.showWarningMessage(
+        "Execute reviewed commands in " +
+          p.folder.name +
+          "? Review the Vivativo output first.",
+        { modal: true },
+        "Approve and start",
+      );
+      if (choice !== "Approve and start") return;
+      trusted();
+      const check = await load(p.folder.uri.fsPath);
+      if (
+        (
+          await review(
+            p.folder.uri.fsPath,
+            check.manifest,
+            p.selected,
+            check.source,
+          )
+        ).digest !== p.plan.digest
+      )
+        throw new Error("Plan changed");
+      root = p.folder.uri.fsPath;
+      manifest = p.data.manifest;
+      profile = p.selected;
+      digest = p.plan.digest;
+      session = new Session(root, manifest, profile, refresh, (id, line) =>
+        output.appendLine("[" + id + "] " + line),
+      );
+      tree.session = session;
+      await session.start();
+      refresh();
+    } finally {
+      busy = false;
+    }
+  });
+  command("stop", async () => {
+    await stop();
+  });
+  command("restart", async () => {
+    await ensureApproved();
+    if (!session) return;
+    const id = await vscode.window.showQuickPick([...session.states.keys()]);
+    if (id) await session.restart(id);
+  });
+  command("doctor", async () => {
+    const folder = await selectRoot();
+    const sdk = await discoverSdk(folder.uri.fsPath);
+    output.appendLine(
+      JSON.stringify(
+        {
+          host: process.platform,
+          arch: process.arch,
+          remote: vscode.env.remoteName ?? null,
+          trusted: vscode.workspace.isTrusted,
+          android: sdk ?? "SDK not found",
+        },
+        null,
+        2,
+      ),
+    );
+    output.show();
+  });
+  command("android", async () => {
+    trusted();
+    const folder = await selectRoot();
+    const sdk = await discoverSdk(folder.uri.fsPath);
+    if (!sdk) throw new Error("Android SDK not found");
+    if (
+      (await vscode.window.showWarningMessage(
+        "Query local ADB devices using " + sdk.adb + "?",
+        { modal: true },
+        "Query devices",
+      )) !== "Query devices"
+    )
+      return;
+    trusted();
+    const devices = await inventory(sdk.adb, AbortSignal.timeout(30000));
+    const items = devices
+      .filter((d) => d.virtual && d.state === "device" && d.avd)
+      .map((d) => ({
+        label: d.avd!,
+        description: d.serial,
+        device: { serial: d.serial, avd: d.avd! },
+      }));
+    const chosen = await vscode.window.showQuickPick(items, {
+      placeHolder: "Choose an emulator for this workspace",
+    });
+    if (!chosen) return;
+    selectedDevice = chosen.device;
+    deviceRoot = folder.uri.fsPath;
+    output.appendLine(
+      "Selected emulator: " +
+        chosen.device.avd +
+        " (" +
+        chosen.device.serial +
+        "). Stream not connected.",
+    );
+    output.show();
+  });
+  command("deployAndroid", async () => {
+    trusted();
+    const folder = await selectRoot();
+    const identity = selectedDevice;
+    if (!identity || deviceRoot !== folder.uri.fsPath)
+      throw new Error("Select emulator for this workspace first");
+    const sdk = await discoverSdk(folder.uri.fsPath);
+    if (!sdk) throw new Error("Android SDK not found");
+    const metadata = await vscode.window.showOpenDialog({
+      defaultUri: folder.uri,
+      canSelectMany: false,
+      filters: { "Gradle output metadata": ["json"] },
+    });
+    if (!metadata?.[0] || metadata[0].scheme !== "file") return;
+    const path = relative(folder.uri.fsPath, metadata[0].fsPath);
+    if (
+      (await vscode.window.showWarningMessage(
+        "Install APK from " +
+          path +
+          " on " +
+          identity.avd +
+          " (" +
+          identity.serial +
+          ") using install -r and launch? Existing application data is not intentionally removed.",
+        { modal: true },
+        "Install and launch",
+      )) !== "Install and launch"
+    )
+      return;
+    trusted();
+    await vscode.window.withProgress(
+      {
+        location: vscode.ProgressLocation.Notification,
+        title: "Vivativo Android deployment",
+        cancellable: true,
+      },
+      async (_, token) => {
+        const controller = new AbortController();
+        const subscription = token.onCancellationRequested(() =>
+          controller.abort(),
+        );
+        try {
+          await verifyDevice(sdk.adb, identity, controller.signal);
+          const result = await deployApk(
+            folder.uri.fsPath,
+            sdk.adb,
+            identity,
+            path,
+            controller.signal,
+          );
+          output.appendLine(JSON.stringify(result));
+          output.show();
+        } finally {
+          subscription.dispose();
+        }
+      },
+    );
+  });
+  command("web", async () => {
+    await ensureApproved();
+    const urls = Object.values(manifest?.services ?? {}).flatMap((s) =>
+      s.url ? [s.url] : [],
+    );
+    const url = await vscode.window.showQuickPick(urls);
+    if (
+      url &&
+      (await vscode.window.showWarningMessage(
+        "Open " + url + " in browser?",
+        { modal: true },
+        "Open",
+      )) === "Open"
+    )
+      await vscode.env.openExternal(vscode.Uri.parse(url));
+  });
+  command("toggleReload", async () => {
+    await ensureApproved();
+    if (auto) {
+      clearWatch();
+      return;
+    }
+    if (!root || !manifest || !session) return;
+    const active = session,
+      base = root;
+    watcher = vscode.workspace.createFileSystemWatcher(
+      new vscode.RelativePattern(base, "**/*"),
+    );
+    for (const [id, spec] of Object.entries(manifest.services)) {
+      if (
+        !spec.watch ||
+        !active.states.has(id) ||
+        spec.watch.strategy !== "restart"
+      )
+        continue;
+      const watch = spec.watch;
+      const queue = new Coalescer(
+        async () => {
+          await ensureApproved();
+          await active.restart(id);
+        },
+        (e) => output.appendLine(redact(String(e))),
+      );
+      coalescers.push(queue);
+      const accept = (uri: vscode.Uri) => {
+        const path = relative(join(base, spec.cwd), uri.fsPath);
+        if (path.startsWith("..")) return;
+        const decision = classify(path, watch.include, watch.exclude);
+        if (decision === "source") queue.push(path);
+        if (decision === "review") {
+          clearWatch();
+          output.appendLine(
+            "Configuration change: reload paused; review required",
+          );
+        }
+      };
+      ctx.subscriptions.push(
+        watcher.onDidChange(accept),
+        watcher.onDidCreate(accept),
+        watcher.onDidDelete(accept),
+      );
+    }
+    auto = true;
+  });
+}
+export async function deactivate() {
+  await cleanup();
+}
