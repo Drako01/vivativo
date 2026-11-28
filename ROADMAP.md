@@ -1,0 +1,94 @@
+# Roadmap — master plan A01–J08
+
+No item is `verified` yet. `implemented` indicates code exists, not acceptance. No release gates passed. Lockfile generation, formatting, compilation, Windows lifecycle and real Android streaming remain pending. Full source specification: owner-supplied VIVATIVO_PLAN_MAESTRO_DESARROLLO.md.
+
+| ID | State |
+| --- | --- |
+| A01 | in-progress |
+| A02 | implemented |
+| A03 | implemented |
+| A04 | in-progress |
+| A05 | in-progress |
+| A06 | in-progress |
+| A07 | in-progress |
+| A08 | implemented |
+| B01 | implemented |
+| B02 | in-progress |
+| B03 | implemented |
+| B04 | in-progress |
+| B05 | implemented |
+| B06 | in-progress |
+| B07 | planned |
+| B08 | in-progress |
+| C01 | implemented |
+| C02 | in-progress |
+| C03 | implemented |
+| C04 | blocked |
+| C05 | in-progress |
+| C06 | in-progress |
+| C07 | planned |
+| C08 | in-progress |
+| D01 | in-progress |
+| D02 | planned |
+| D03 | planned |
+| D04 | planned |
+| D05 | planned |
+| D06 | planned |
+| D07 | planned |
+| D08 | in-progress |
+| E01 | in-progress |
+| E02 | in-progress |
+| E03 | planned |
+| E04 | planned |
+| E05 | planned |
+| E06 | planned |
+| E07 | planned |
+| E08 | planned |
+| F01 | blocked |
+| F02 | planned |
+| F03 | planned |
+| F04 | planned |
+| F05 | planned |
+| F06 | planned |
+| F07 | planned |
+| F08 | planned |
+| G01 | in-progress |
+| G02 | implemented |
+| G03 | in-progress |
+| G04 | in-progress |
+| G05 | planned |
+| G06 | planned |
+| G07 | in-progress |
+| G08 | in-progress |
+| H01 | in-progress |
+| H02 | planned |
+| H03 | implemented |
+| H04 | in-progress |
+| H05 | in-progress |
+| H06 | planned |
+| H07 | planned |
+| H08 | in-progress |
+| I01 | implemented |
+| I02 | planned |
+| I03 | planned |
+| I04 | planned |
+| I05 | planned |
+| I06 | planned |
+| I07 | planned |
+| I08 | planned |
+| J01 | planned |
+| J02 | planned |
+| J03 | planned |
+| J04 | planned |
+| J05 | planned |
+| J06 | planned |
+| J07 | planned |
+| J08 | planned |
+
+## Release blockers
+
+- A01/A07: resolve and commit pnpm lockfile, format, typecheck and execute tests.
+- C04: Windows process tree ownership and safe batch runner.
+- F01–F08: pinned scrcpy bridge, actual embedded video and input, real measurements.
+- I03–I08: all pilots, packaging, approved publishing and security evidence.
+

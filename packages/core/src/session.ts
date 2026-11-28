@@ -1,0 +1,80 @@
+import type {Manifest,ServiceSpec} from "../../contracts/src/manifest";
+import type {ServicePhase} from "../../contracts/src/events";
+import {dependencyOrder} from "./dag";
+import {startProcess,type OwnedProcess} from "../../runtime/src/process";
+import {directory} from "../../runtime/src/paths";
+import {waitHealthy,probe} from "../../runtime/src/health";
+import {LogBuffer} from "../../runtime/src/redact";
+type Entry={phase:ServicePhase;ownership:"managed"|"external";process?:OwnedProcess;error?:string};
+export class Session{
+ readonly states=new Map<string,Entry>();
+ readonly logs=new Map<string,LogBuffer>();
+ private readonly aborter=new AbortController();
+ private busy=false;
+ private stopping=false;
+ private readonly order:string[];
+ constructor(private root:string,private manifest:Manifest,private profile:string,private change:()=>void,private output:(id:string,line:string)=>void){
+  this.order=dependencyOrder(manifest,profile);
+  for(const id of this.order){this.states.set(id,{phase:"idle",ownership:"external"});this.logs.set(id,new LogBuffer())}
+ }
+ private update(id:string,phase:ServicePhase,error?:string){const e=this.states.get(id)!;e.phase=phase;e.error=error;this.change()}
+ private async launch(id:string,spec:ServiceSpec){
+  const entry=this.states.get(id)!;
+  const signal=this.aborter.signal;
+  this.update(id,"starting");
+  if(spec.adapter==="android-native"||spec.adapter==="docker-compose")throw new Error("adapter-not-implemented");
+  if(spec.mode==="managed"){
+   if(!spec.exec)throw new Error("missing-command");
+   // Existing healthy resources are not silently adopted or replaced.
+   if(spec.health && await probe(spec.health,signal))throw new Error("existing-resource-requires-adoption");
+   const cwd=await directory(this.root,spec.cwd);
+   entry.process=await startProcess(spec.exec.file,spec.exec.args,cwd,signal,line=>{
+    this.logs.get(id)?.append(line);this.output(id,line);
+   });
+   entry.ownership="managed";
+   const owned=entry.process;
+   void owned.exit.then(code=>{if(entry.process===owned&&!this.stopping&&entry.phase==="ready"&&spec.kind!=="job")this.update(id,"failed","process-exit: "+code)});
+  }
+  if(spec.kind==="job"){
+   if(!entry.process)throw new Error("job-requires-process");
+   const code=await Promise.race([entry.process.exit,new Promise<null>(resolve=>{const t=setTimeout(()=>resolve(null),spec.timeoutMs);t.unref()})]);
+   if(code!==0){await entry.process.stop();throw new Error("job-failed")}
+  }else if(spec.health||spec.url){
+   this.update(id,"waiting-ready");
+   const health=spec.health??{type:"http" as const,url:spec.url!,status:200};
+   const check=waitHealthy(health,spec.timeoutMs,signal);
+   await (entry.process?Promise.race([check,entry.process.exit.then(()=>{throw new Error("process-exit")})]):check);
+  }else if(spec.mode==="attach")throw new Error("attach-requires-probe");
+  signal.throwIfAborted();
+  this.update(id,"ready");
+ }
+ async start(){
+  if(this.busy||this.stopping)throw new Error("operation-in-progress");this.busy=true;
+  try{
+   for(const id of this.order){
+    if(this.aborter.signal.aborted)break;
+    const spec=this.manifest.services[id]!;
+    if(spec.dependsOn.some(d=>this.states.get(d.service)?.phase!=="ready")){this.update(id,"failed","dependency-failed");continue}
+    try{await this.launch(id,spec)}catch(e){await this.states.get(id)?.process?.stop();this.update(id,"failed",e instanceof Error?e.message:"unknown-error")}
+   }
+  }finally{this.busy=false}
+ }
+ async restart(id:string){
+  if(this.busy||this.stopping)throw new Error("operation-in-progress");
+  const spec=this.manifest.services[id],entry=this.states.get(id);
+  if(!spec||!entry||spec.kind!=="service"||entry.ownership!=="managed")throw new Error("restart-not-allowed");
+  this.busy=true;
+  try{this.update(id,"stopping");await entry.process?.stop();entry.process=undefined;await this.launch(id,spec)}
+  catch(e){await entry.process?.stop();this.update(id,"failed",e instanceof Error?e.message:"unknown-error");throw e}
+  finally{this.busy=false}
+ }
+ async stop(){
+  this.stopping=true;this.aborter.abort();
+  for(const id of [...this.order].reverse()){
+   const entry=this.states.get(id)!;this.update(id,"stopping");
+   if(entry.ownership==="managed")await entry.process?.stop();
+   this.update(id,"stopped");
+  }
+ }
+ get profileId(){return this.profile}
+}

@@ -1,0 +1,20 @@
+version: 1
+workspace:
+  name: HTTP fixture
+  defaultProfile: dev
+profiles:
+  dev:
+    services: [api]
+services:
+  api:
+    adapter: command
+    cwd: .
+    exec:
+      file: node
+      args: [./server.cjs]
+    health:
+      type: http
+      url: http://127.0.0.1:18765/readyz
+    watch:
+      strategy: restart
+      include: ["server.cjs"]

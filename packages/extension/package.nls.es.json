@@ -1,0 +1,12 @@
+{
+  "command.scan": "Escanear workspace",
+  "command.review": "Revisar plan de ejecución",
+  "command.start": "Iniciar workspace",
+  "command.stop": "Detener workspace",
+  "command.restart": "Reiniciar servicio",
+  "command.doctor": "Ejecutar diagnóstico",
+  "command.web": "Abrir vista web",
+  "command.android": "Seleccionar dispositivo / Diagnóstico Android",
+  "command.toggleReload": "Alternar recarga inteligente",
+  "view.services": "Servicios"
+}
