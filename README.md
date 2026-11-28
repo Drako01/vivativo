@@ -29,6 +29,7 @@ The intended workflow is: open a project, review its execution plan, start autho
 - Local HTTP/TCP readiness and basic process lifecycle on POSIX; Linux/Windows integration fixtures exist.
 - Explicit selection of a running Android emulator and installation of an existing single APK using Gradle metadata.
 - Selective restart, bounded logs and reload coalescing.
+- Explicit Gradle assemble plan review on local hosts and cancellable wrapper execution on POSIX; Windows execution remains gated.
 - Explicit, bounded Android application Logcat snapshots for a selected running emulator and application PID.
 - Detection of PostgreSQL, MySQL, MariaDB, MongoDB, Redis, Valkey, SQL Server and SQLite evidence. External database TCP attachment is deliberately not authenticated readiness.
 
@@ -52,7 +53,7 @@ Open the repository in VS Code and press F5. In the development host, open a dis
 3. Review Execution Plan and explicitly approve Start Workspace.
 4. Inspect the service state and stop only owned resources.
 
-Use Select Device / Android Doctor to select an existing emulator. Deploy Android APK accepts an explicitly chosen Gradle `output-metadata.json`. It does not build or stream the application yet.
+Use Select Device / Android Doctor to select an existing emulator. Deploy Android APK accepts an explicitly chosen Gradle `output-metadata.json`. Use Build Android with Gradle to review a separate assemble plan (POSIX execution only). Interactive streaming remains pending.
 
 ## Example manifest
 

@@ -13,5 +13,6 @@
   "command.generateManifest": "Generate Manifest Draft",
   "command.listAvds": "List Installed AVDs",
   "command.bootAvd": "Boot Installed AVD",
-  "command.androidLogcat": "Capture Android App Logs"
+  "command.androidLogcat": "Capture Android App Logs",
+  "command.buildAndroid": "Build Android with Gradle"
 }

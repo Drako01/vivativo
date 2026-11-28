@@ -41,9 +41,9 @@
 | E03 | in-progress |
 | E04 | in-progress |
 | E05 | in-progress |
-| E06 | planned     |
+| E06 | in-progress |
 | E07 | in-progress |
-| E08 | planned     |
+| E08 | in-progress |
 | F01 | blocked     |
 | F02 | planned     |
 | F03 | planned     |
@@ -128,6 +128,10 @@ Discover existing Gradle APK metadata in module and flavor output directories, i
 ## Android application Logcat
 
 Explicitly capture up to 200 recent log lines from main and crash buffers for a single running application PID on the selected emulator. Verify the device and PID before and after capture, redact output, bound time and memory, and never clear buffers. E08 remains in progress: live streaming logs, exited-process crash diagnosis and real-device acceptance are pending. PID reuse and arbitrary sensitive log text cannot be fully excluded.
+
+## Gradle build runner
+
+Review an explicit assemble task and selected Gradle project using the discovered JDK and project wrapper JAR. Bind approval to wrapper and bounded build metadata fingerprints; on POSIX, launch the wrapper main class without a shell, stream output, and request cancellation of the owned process group. No clean, install or automatic deployment is requested. Windows supports plan review only until process ownership and cancellation are verified. Wrapper hashes identify reviewed bytes but are not upstream authenticity proof; transitive build inputs, actual Gradle execution and incremental performance require pilot validation.
 
 ## Release blockers
 
