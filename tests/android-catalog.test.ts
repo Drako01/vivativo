@@ -29,10 +29,7 @@ test("catalog finds Gradle module and flavor APK metadata", async () => {
         elements: [{ outputFile: "demo.apk", filters: [{}] }],
       }),
     );
-    assert.deepEqual(
-      await catalogApks(root, new AbortController().signal),
-      [],
-    );
+    assert.deepEqual(await catalogApks(root, new AbortController().signal), []);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
