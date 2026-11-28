@@ -82,7 +82,10 @@ export async function runScrcpyVideo(
     // remote bytes unless their identity can subsequently be verified.
     pushed = true;
     await command(["push", local, plan.remoteFile], bounded, 60000);
-    const hash = await command(["shell", "sha256sum", plan.remoteFile], bounded);
+    const hash = await command(
+      ["shell", "sha256sum", plan.remoteFile],
+      bounded,
+    );
     if (!remoteHashMatches(hash, plan.remoteFile))
       throw new Error("scrcpy-remote-integrity-mismatch");
     await verifyDevice(adb, identity, bounded);
@@ -156,6 +159,7 @@ export async function runScrcpyVideo(
       }
     }
     await rm(staging, { recursive: true, force: true });
-    if (cleanupUnconfirmed) throw new Error("scrcpy-session-cleanup-unconfirmed");
+    if (cleanupUnconfirmed)
+      throw new Error("scrcpy-session-cleanup-unconfirmed");
   }
 }
