@@ -109,6 +109,10 @@ Android-first positioning, vector mark, wordmark, theme variants, moodboard, des
 
 The approved digest includes direct relative scripts and bounded ancestor build/package/lockfile evidence, including absence of known metadata. Manifest reads are bounded and confined. The extension revalidates before launch and restart; Smart Reload pauses after an approval mismatch. This is not an OS sandbox and cannot attest all transitive executable inputs or eliminate filesystem races. B08 and H04 remain in progress pending real host validation.
 
+## Android foreground evidence
+
+APK deployment now requires a matching resumed package reported by ADB after launch. Device identity is revalidated before launch and each foreground query; the selected ADB path is bound to the deployment. ADB errors no longer expose raw subprocess arguments. E07/E08 remain in progress pending real Android fixtures and Windows pilot evidence. Foreground verification is not Live View.
+
 ## Release blockers
 
 - C04: Windows process tree ownership and safe batch runner.

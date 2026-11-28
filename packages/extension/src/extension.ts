@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { realpath } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { scan } from "../../scanner/src/scan";
 import { proposeManifest } from "../../scanner/src/proposal";
@@ -85,7 +86,8 @@ export function activate(ctx: vscode.ExtensionContext) {
     profile: string | undefined,
     digest: string | undefined;
   let selectedDevice: DeviceIdentity | undefined,
-    deviceRoot: string | undefined;
+    deviceRoot: string | undefined,
+    selectedAdb: string | undefined;
   let watcher: vscode.FileSystemWatcher | undefined;
   let coalescers: Coalescer[] = [];
   let auto = false,
@@ -309,6 +311,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     if (!chosen) return;
     selectedDevice = chosen.device;
     deviceRoot = folder.uri.fsPath;
+    selectedAdb = await realpath(sdk.adb);
     output.appendLine(
       "Selected emulator: " +
         chosen.device.avd +
@@ -326,6 +329,8 @@ export function activate(ctx: vscode.ExtensionContext) {
       throw new Error("Select emulator for this workspace first");
     const sdk = await discoverSdk(folder.uri.fsPath);
     if (!sdk) throw new Error("Android SDK not found");
+    if ((await realpath(sdk.adb)) !== selectedAdb)
+      throw new Error("Android SDK changed: select the device again");
     const metadata = await vscode.window.showOpenDialog({
       defaultUri: folder.uri,
       canSelectMany: false,
@@ -360,6 +365,8 @@ export function activate(ctx: vscode.ExtensionContext) {
           controller.abort(),
         );
         try {
+          if ((await realpath(sdk.adb)) !== selectedAdb)
+            throw new Error("Android SDK changed: select the device again");
           await verifyDevice(sdk.adb, identity, controller.signal);
           const result = await deployApk(
             folder.uri.fsPath,

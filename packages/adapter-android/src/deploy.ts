@@ -1,10 +1,12 @@
 import { adbCommand, verifyDevice, waitBoot, type DeviceIdentity } from "./adb";
 import { resolveApk } from "./metadata";
+import { waitForeground } from "./foreground";
 
 export interface DeploymentResult {
   deviceReady: boolean;
   appInstalled: boolean;
   activityLaunched: boolean;
+  foregroundVerified: boolean;
   streamConnected: false;
 }
 // This function does not choose a device, build scripts, wipe data, or open a stream.
@@ -47,17 +49,33 @@ export async function deployApk(
     !/^[A-Za-z0-9_.$]+\/[A-Za-z0-9_.$]+$/.test(component)
   )
     throw new Error("activity-not-resolved");
+  await verifyDevice(adb, identity, signal);
   const launch = await adbCommand(
     adb,
     ["-s", identity.serial, "shell", "am", "start", "-W", "-n", component],
     signal,
     30000,
   );
-  if (!/^Status: ok$/m.test(launch)) throw new Error("activity-launch-failed");
+  if (!/^Status: ok\s*$/m.test(launch))
+    throw new Error("activity-launch-failed");
+  await waitForeground(
+    artifact.applicationId,
+    async (bounded) => {
+      await verifyDevice(adb, identity, bounded);
+      return adbCommand(
+        adb,
+        ["-s", identity.serial, "shell", "dumpsys", "activity", "activities"],
+        bounded,
+      );
+    },
+    15000,
+    signal,
+  );
   return {
     deviceReady: true,
     appInstalled: true,
     activityLaunched: true,
+    foregroundVerified: true,
     streamConnected: false,
   };
 }
