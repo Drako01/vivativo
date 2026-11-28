@@ -54,7 +54,7 @@ Open the repository in VS Code and press F5. In the development host, open a dis
 3. Review Execution Plan and explicitly approve Start Workspace.
 4. Inspect the service state and stop only owned resources.
 
-Use Select Device / Android Doctor to select an existing emulator. Deploy Android APK accepts an explicitly chosen Gradle `output-metadata.json`. Use Build Android with Gradle to review a separate assemble plan (POSIX execution only). Interactive streaming remains pending.
+Use Select Device / Android Doctor to select an existing emulator. Deploy Android APK accepts an explicitly chosen Gradle `output-metadata.json`. Use Build Android with Gradle to review a separate assemble plan (POSIX execution only). Interactive streaming remains pending; the scrcpy protocol is pinned and its H.264 framing is implemented with synthetic tests.
 
 ## Example manifest
 

@@ -45,8 +45,8 @@
 | E07 | in-progress |
 | E08 | in-progress |
 | F01 | blocked     |
-| F02 | planned     |
-| F03 | planned     |
+| F02 | in-progress |
+| F03 | in-progress |
 | F04 | planned     |
 | F05 | in-progress |
 | F06 | planned     |
@@ -136,6 +136,10 @@ Review an explicit assemble task and selected Gradle project using the discovere
 ## Installed Android system images
 
 Read-only inventory of standard Android SDK image folders, with bounded directory traversal, source.properties API/tag/ABI/revision checks, and nonempty system.img evidence. The command filters installed AOSP, Google APIs and Google Play images by a user-selected minimum API and ABI. No SDK package downloads, licenses, AVD creation or hardware compatibility claims. E03/E04 remain in progress pending real SDK fixtures and managed AVD creation.
+
+## Pinned scrcpy video framing
+
+Pin scrcpy 5.0.1, its upstream source commit, published server asset size and SHA-256. Reject nonmatching local server bytes. Implement a bounded H.264 stream framer with incremental codec/session/media headers, rotation generation, configuration and key-frame flags, exact 61-bit timestamps, and malformed/truncated input rejection. Tests use synthetic packets only. F02/F03 remain in progress: actual binary verification, authenticated local transport, socket lifecycle, decoder, input and measured physical streaming remain pending.
 
 ## Release blockers
 
