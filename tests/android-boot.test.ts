@@ -47,15 +47,14 @@ test("boot rejects uninstalled names and injected options", async () => {
   );
 });
 
-test("boot identifies a matching online emulator, not another AVD", async () => {
+test("boot identifies the selected online emulator", async () => {
   const identity = { serial: "emulator-5554", avd: "Pixel_7" };
   const signal = new AbortController().signal;
+  const other = { ...identity, avd: "Other" };
   await assert.rejects(
     waitForEmulator(
       identity,
-      async () => [
-        { ...identity, avd: "Other", state: "device", virtual: true },
-      ],
+      async () => [{ ...other, state: "device", virtual: true }],
       () => false,
       signal,
     ),
