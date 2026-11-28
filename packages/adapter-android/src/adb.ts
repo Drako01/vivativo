@@ -15,21 +15,30 @@ export async function adbCommand(
   timeout = 10000,
 ): Promise<string> {
   signal.throwIfAborted();
-  const { stdout } = await execute(adb, args, {
-    signal,
-    timeout,
-    windowsHide: true,
-    maxBuffer: 256 * 1024,
-    encoding: "utf8",
-    shell: false,
-  });
-  return stdout.trim();
+  try {
+    const { stdout } = await execute(adb, args, {
+      signal,
+      timeout,
+      windowsHide: true,
+      maxBuffer: 256 * 1024,
+      encoding: "utf8",
+      shell: false,
+    });
+    return stdout.trim();
+  } catch (error) {
+    signal.throwIfAborted();
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === "ENOENT") throw new Error("adb-not-found");
+    if (code === "EACCES") throw new Error("adb-permission-denied");
+    throw new Error("adb-command-failed");
+  }
 }
 export async function inventory(adb: string, signal: AbortSignal) {
   const devices = parseAdbDevices(
     await adbCommand(adb, ["devices", "-l"], signal),
   );
-  return Promise.all(
+  if (devices.length > 64) throw new Error("adb-inventory-budget-exceeded");
+  const result = await Promise.all(
     devices.map(async (device) => {
       if (!device.virtual || device.state !== "device")
         return { ...device, avd: undefined };
@@ -42,10 +51,13 @@ export async function inventory(adb: string, signal: AbortSignal) {
         const avd = response.split(/\r?\n/)[0]?.trim();
         return { ...device, avd: avd && avd !== "OK" ? avd : undefined };
       } catch {
+        signal.throwIfAborted();
         return { ...device, avd: undefined };
       }
     }),
   );
+  signal.throwIfAborted();
+  return result;
 }
 export async function verifyDevice(
   adb: string,
