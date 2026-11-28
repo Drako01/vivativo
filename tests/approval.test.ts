@@ -21,7 +21,7 @@ const source = JSON.stringify({
   },
 });
 
-test("approval binds direct scripts and parent workspace metadata", async () => {
+test("approval binds scripts and ancestor metadata", async () => {
   const root = await mkdtemp(join(tmpdir(), "vivativo-approval-"));
   try {
     await mkdir(join(root, "api"));
@@ -29,8 +29,9 @@ test("approval binds direct scripts and parent workspace metadata", async () => 
     const lock = join(root, "pnpm-lock.yaml");
     await writeFile(script, "console.log(1)");
     const manifest = parseManifest(source);
-    const digest = async () =>
-      (await review(root, manifest, "dev", source)).digest;
+    const digest = async () => {
+      return (await review(root, manifest, "dev", source)).digest;
+    };
     const first = await digest();
     assert.equal(await digest(), first);
     await writeFile(script, "console.log(2)");
@@ -52,10 +53,7 @@ test("bounded evidence rejects oversized files and directories", async () => {
     await writeFile(join(root, "large"), "12345");
     await assert.rejects(readBoundedFile(root, "large", 4));
     await assert.rejects(readBoundedFile(root, ".", 100));
-    assert.equal(
-      (await readBoundedFile(root, "large", 5)).toString(),
-      "12345",
-    );
+    assert.equal((await readBoundedFile(root, "large", 5)).toString(), "12345");
   } finally {
     await rm(root, { recursive: true, force: true });
   }

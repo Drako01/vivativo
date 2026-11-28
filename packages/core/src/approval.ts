@@ -63,8 +63,7 @@ export async function review(
     try {
       const contents = await readBoundedFile(base, path, limit);
       bytes += contents.length;
-      if (bytes > 32 * 1024 * 1024)
-        throw new Error("evidence-budget-exceeded");
+      if (bytes > 32 * 1024 * 1024) throw new Error("evidence-budget-exceeded");
       add(createHash("sha256").update(contents).digest("hex"));
     } catch (error) {
       if (required || (error as NodeJS.ErrnoException).code !== "ENOENT")
