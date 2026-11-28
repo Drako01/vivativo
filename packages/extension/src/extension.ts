@@ -24,6 +24,11 @@ import {
 } from "../../adapter-android/src/logcat";
 import { catalogApks } from "../../adapter-android/src/catalog";
 import { resolveApk } from "../../adapter-android/src/metadata";
+import {
+  prepareGradleBuild,
+  runGradleBuild,
+  validAssembleTask,
+} from "../../adapter-android/src/gradle";
 
 let cleanup: () => Promise<void> = async () => {};
 class Services implements vscode.TreeDataProvider<string> {
@@ -97,6 +102,9 @@ export function activate(ctx: vscode.ExtensionContext) {
     deviceRoot: string | undefined,
     selectedAdb: string | undefined;
   let bootBusy = false;
+  let gradleBusy = false;
+  let gradleAbort: AbortController | undefined;
+  let gradleRunning: Promise<void> | undefined;
   let watcher: vscode.FileSystemWatcher | undefined;
   let coalescers: Coalescer[] = [];
   let auto = false,
@@ -135,7 +143,11 @@ export function activate(ctx: vscode.ExtensionContext) {
     tree.session = undefined;
     refresh();
   };
-  cleanup = stop;
+  cleanup = async () => {
+    gradleAbort?.abort();
+    await gradleRunning?.catch(() => undefined);
+    await stop();
+  };
   const command = (name: string, handler: () => Promise<void>) =>
     ctx.subscriptions.push(
       vscode.commands.registerCommand("vivativo." + name, async () => {
@@ -436,6 +448,90 @@ export function activate(ctx: vscode.ExtensionContext) {
         "). Stream not connected.",
     );
     output.show();
+  });
+  command("buildAndroid", async () => {
+    trusted();
+    if (gradleBusy) throw new Error("gradle-build-in-progress");
+    gradleBusy = true;
+    try {
+      const folder = await selectRoot();
+      const selected = await vscode.window.showOpenDialog({
+        defaultUri: folder.uri,
+        canSelectFiles: false,
+        canSelectFolders: true,
+        canSelectMany: false,
+        openLabel: vscode.l10n.t("Select Gradle project"),
+      });
+      if (!selected?.[0] || selected[0].scheme !== "file") return;
+      const project = relative(folder.uri.fsPath, selected[0].fsPath) || ".";
+      const task = await vscode.window.showInputBox({
+        prompt: vscode.l10n.t("Gradle assemble task"),
+        value: ":app:assembleDebug",
+        validateInput: (value) =>
+          validAssembleTask(value)
+            ? undefined
+            : vscode.l10n.t("Enter an explicit assemble task"),
+      });
+      if (!task) return;
+      const plan = await prepareGradleBuild(folder.uri.fsPath, project, task);
+      output.appendLine(redact(JSON.stringify(plan, null, 2)));
+      output.show();
+      if (process.platform === "win32") {
+        void vscode.window.showWarningMessage(
+          vscode.l10n.t(
+            "Gradle plan reviewed. Managed Windows build cancellation is not yet verified; no build was started.",
+          ),
+        );
+        return;
+      }
+      const approve = vscode.l10n.t("Approve Gradle build");
+      if (
+        (await vscode.window.showWarningMessage(
+          vscode.l10n.t(
+            "Run {0} in {1}? Gradle executes project code and may download dependencies. Review the output and wrapper provenance.",
+            task,
+            plan.cwd,
+          ),
+          { modal: true },
+          approve,
+        )) !== approve
+      )
+        return;
+      trusted();
+      await vscode.window.withProgress(
+        {
+          location: vscode.ProgressLocation.Notification,
+          title: vscode.l10n.t("Vivativo: building Android"),
+          cancellable: true,
+        },
+        async (_, token) => {
+          const controller = new AbortController();
+          gradleAbort = controller;
+          const subscription = token.onCancellationRequested(() =>
+            controller.abort(),
+          );
+          if (token.isCancellationRequested) controller.abort();
+          try {
+            gradleRunning = runGradleBuild(
+              folder.uri.fsPath,
+              project,
+              task,
+              plan.digest,
+              controller.signal,
+              (line) => output.append(line),
+            );
+            await gradleRunning;
+            output.appendLine(vscode.l10n.t("Gradle build succeeded"));
+          } finally {
+            gradleRunning = undefined;
+            gradleAbort = undefined;
+            subscription.dispose();
+          }
+        },
+      );
+    } finally {
+      gradleBusy = false;
+    }
   });
   command("deployAndroid", async () => {
     trusted();

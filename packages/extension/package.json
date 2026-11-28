@@ -105,6 +105,11 @@
         "command": "vivativo.androidLogcat",
         "title": "%command.androidLogcat%",
         "category": "Vivativo"
+      },
+      {
+        "command": "vivativo.buildAndroid",
+        "title": "%command.buildAndroid%",
+        "category": "Vivativo"
       }
     ],
     "viewsContainers": {

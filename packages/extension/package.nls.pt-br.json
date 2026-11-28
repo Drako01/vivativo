@@ -13,5 +13,6 @@
   "command.generateManifest": "Gerar rascunho de manifesto",
   "command.listAvds": "Listar AVDs instalados",
   "command.bootAvd": "Iniciar AVD instalado",
-  "command.androidLogcat": "Capturar logs do aplicativo Android"
+  "command.androidLogcat": "Capturar logs do aplicativo Android",
+  "command.buildAndroid": "Compilar Android com Gradle"
 }
