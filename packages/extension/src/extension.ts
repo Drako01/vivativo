@@ -18,6 +18,8 @@ import {
   type DeviceIdentity,
 } from "../../adapter-android/src/adb";
 import { deployApk } from "../../adapter-android/src/deploy";
+import { catalogApks } from "../../adapter-android/src/catalog";
+import { resolveApk } from "../../adapter-android/src/metadata";
 
 let cleanup: () => Promise<void> = async () => {};
 class Services implements vscode.TreeDataProvider<string> {
@@ -441,16 +443,38 @@ export function activate(ctx: vscode.ExtensionContext) {
     if (!sdk) throw new Error("Android SDK not found");
     if ((await realpath(sdk.adb)) !== selectedAdb)
       throw new Error("Android SDK changed: select the device again");
-    const metadata = await vscode.window.showOpenDialog({
-      defaultUri: folder.uri,
-      canSelectMany: false,
-      filters: { "Gradle output metadata": ["json"] },
-    });
-    if (!metadata?.[0] || metadata[0].scheme !== "file") return;
-    const path = relative(folder.uri.fsPath, metadata[0].fsPath);
+    const candidates = await catalogApks(
+      folder.uri.fsPath,
+      AbortSignal.timeout(15000),
+    );
+    const browse = vscode.l10n.t("Browse for Gradle output metadata");
+    const choice = await vscode.window.showQuickPick([
+      ...candidates.map((candidate) => ({
+        label: candidate.applicationId + " / " + candidate.variant,
+        description: candidate.metadataPath,
+        path: candidate.metadataPath,
+      })),
+      { label: browse, description: "", path: "" },
+    ]);
+    if (!choice) return;
+    let path = choice.path;
+    if (!path) {
+      const metadata = await vscode.window.showOpenDialog({
+        defaultUri: folder.uri,
+        canSelectMany: false,
+        filters: { "Gradle output metadata": ["json"] },
+      });
+      if (!metadata?.[0] || metadata[0].scheme !== "file") return;
+      path = relative(folder.uri.fsPath, metadata[0].fsPath);
+    }
+    const artifact = await resolveApk(folder.uri.fsPath, path);
     if (
       (await vscode.window.showWarningMessage(
-        "Install APK from " +
+        "Install " +
+          artifact.applicationId +
+          " / " +
+          artifact.variant +
+          " from " +
           path +
           " on " +
           identity.avd +
@@ -478,6 +502,9 @@ export function activate(ctx: vscode.ExtensionContext) {
           if ((await realpath(sdk.adb)) !== selectedAdb)
             throw new Error("Android SDK changed: select the device again");
           await verifyDevice(sdk.adb, identity, controller.signal);
+          const current = await resolveApk(folder.uri.fsPath, path);
+          if (JSON.stringify(current) !== JSON.stringify(artifact))
+            throw new Error("apk-metadata-changed");
           const result = await deployApk(
             folder.uri.fsPath,
             sdk.adb,
