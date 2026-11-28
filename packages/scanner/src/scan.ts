@@ -1,7 +1,8 @@
-import { readdir } from "node:fs/promises";
+import { readdir, readFile, stat } from "node:fs/promises";
 import { join, relative } from "node:path";
 import type { Detection } from "../../contracts/src/adapter";
 import { detectNodeProject } from "./node-project";
+import { composeDatabases, isSQLiteFile } from "./database";
 const ignored = new Set([
   ".git",
   "node_modules",
@@ -66,6 +67,15 @@ export async function scan(root: string): Promise<Detection[]> {
               ? "Conflicting package manager evidence; choose manually"
               : "scripts: " + project.scripts.join(", "),
           });
+          for (const engine of project.databases)
+            detections.push({
+              path: rel,
+              kind: "database",
+              confidence: "medium",
+              detail: "Driver dependency; runtime not verified",
+              databaseEngine: engine,
+              databaseSource: "dependency",
+            });
         } catch {
           detections.push({
             path: rel,
@@ -85,6 +95,26 @@ export async function scan(root: string): Promise<Detection[]> {
             confidence: "high",
             detail: "Declarative evidence",
           });
+        try {
+          if (kind === "compose" && (await stat(path)).size <= 256 * 1024)
+            detections.push(
+              ...composeDatabases(await readFile(path, "utf8"), rel),
+            );
+          if (
+            /\.(?:sqlite3?|db)$/i.test(entry.name) &&
+            (await isSQLiteFile(path))
+          )
+            detections.push({
+              path: rel,
+              kind: "database",
+              confidence: "high",
+              detail: "SQLite header; no records inspected",
+              databaseEngine: "sqlite",
+              databaseSource: "sqlite-file",
+            });
+        } catch {
+          // Unreadable candidates are not evidence of a database.
+        }
       }
     }
   }

@@ -19,6 +19,8 @@ export function dependencyOrder(manifest: Manifest, profile: string): string[] {
       const target = manifest.services[dep.service];
       if (dep.condition === "completed" && target?.kind !== "job")
         throw new Error("completed-requires-job");
+      if (dep.condition === "healthy" && target?.adapter === "database")
+        throw new Error("database-authenticated-health-not-supported");
       if (dep.condition === "healthy" && !target?.health && !target?.url)
         throw new Error("healthy-requires-probe");
       visit(dep.service);

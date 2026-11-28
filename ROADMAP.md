@@ -30,8 +30,8 @@
 | C08 | in-progress |
 | D01 | in-progress |
 | D02 | planned     |
-| D03 | planned     |
-| D04 | planned     |
+| D03 | in-progress |
+| D04 | in-progress |
 | D05 | planned     |
 | D06 | planned     |
 | D07 | planned     |
@@ -80,7 +80,7 @@
 | J02 | planned     |
 | J03 | planned     |
 | J04 | planned     |
-| J05 | planned     |
+| J05 | in-progress |
 | J06 | planned     |
 | J07 | planned     |
 | J08 | planned     |
@@ -96,6 +96,10 @@ Reject occupied readiness ports independently of HTTP status, preserve external 
 ## Scanner and manifest draft
 
 Detect package manager declarations and nearest workspace lockfiles, reject conflicting evidence, and expose a development manifest as an unsaved YAML document. The user must review commands and supply real readiness probes. No scripts are executed and no files are overwritten. Acceptance is pending CI and extension host validation.
+
+## Android-first database management
+
+See [database management](docs/database-management.md) for supported discovery evidence and planned native/Compose adapters. The first increment discovers engines and attaches external TCP endpoints without claiming authenticated readiness. No database is started, stopped or modified by this adapter. Engine-specific real fixtures remain pending.
 
 ## Release blockers
 

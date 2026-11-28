@@ -105,7 +105,11 @@ export class Session {
         : check);
     } else if (spec.mode === "attach") throw new Error("attach-requires-probe");
     signal.throwIfAborted();
-    this.update(id, "ready");
+    if (spec.adapter === "database") {
+      this.update(id, "degraded", "tcp-connected-not-authenticated");
+    } else {
+      this.update(id, "ready");
+    }
   }
   async start() {
     if (this.busy || this.stopping) throw new Error("operation-in-progress");

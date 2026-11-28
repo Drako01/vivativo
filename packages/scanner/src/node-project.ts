@@ -1,6 +1,7 @@
 import { lstat, readFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { z } from "zod";
+import { databasesFromDependencies } from "./database";
 
 export type PackageManager = "pnpm" | "npm" | "yarn" | "bun";
 const lockfiles: Record<string, PackageManager> = {
@@ -64,5 +65,6 @@ export async function detectNodeProject(root: string, manifestPath: string) {
   const scripts = ["dev", "start", "build", "watch"].filter((key) =>
     Object.hasOwn(pkg.scripts, key),
   );
-  return { kind, scripts, packageManager, ambiguous };
+  const databases = databasesFromDependencies(Object.keys(deps));
+  return { kind, scripts, packageManager, ambiguous, databases };
 }

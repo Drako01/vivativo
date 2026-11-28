@@ -1,5 +1,6 @@
 import { parseDocument } from "yaml";
 import { z } from "zod";
+import { serverDatabaseSchema } from "./database";
 
 const name = z.string().regex(/^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/);
 const command = z
@@ -47,7 +48,9 @@ export const serviceSchema = z
       "web-preview",
       "android-native",
       "docker-compose",
+      "database",
     ]),
+    databaseEngine: serverDatabaseSchema.optional(),
     cwd: z.string().default("."),
     exec: command.optional(),
     mode: z.enum(["managed", "attach"]).default("managed"),
@@ -98,6 +101,27 @@ export const serviceSchema = z
         code: "custom",
         message: "Web preview requires attach and url",
       });
+    if (s.adapter === "database") {
+      if (
+        !s.databaseEngine ||
+        s.mode !== "attach" ||
+        s.kind !== "service" ||
+        !s.health ||
+        !("type" in s.health) ||
+        s.health.type !== "tcp" ||
+        s.url ||
+        s.watch
+      )
+        ctx.addIssue({
+          code: "custom",
+          message: "Database attach requires an engine and explicit TCP probe",
+        });
+    } else if (s.databaseEngine) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Database engine requires database adapter",
+      });
+    }
     if (s.mode === "attach" && s.exec)
       ctx.addIssue({
         code: "custom",
