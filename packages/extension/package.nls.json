@@ -1,0 +1,13 @@
+{
+  "command.scan": "Scan Workspace",
+  "command.review": "Review Execution Plan",
+  "command.start": "Start Workspace",
+  "command.stop": "Stop Workspace",
+  "command.restart": "Restart Service",
+  "command.doctor": "Run Doctor",
+  "command.web": "Open Web Preview",
+  "command.android": "Select Device / Android Doctor",
+  "command.toggleReload": "Toggle Smart Reload",
+  "view.services": "Services",
+  "command.deployAndroid": "Deploy Android APK"
+}

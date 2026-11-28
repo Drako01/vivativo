@@ -1,0 +1,35 @@
+{
+  "name": "vivativo-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.11.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "test:integration": "tsx --test tests/integration/*.test.ts",
+    "lint": "eslint packages tests scripts",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "verify:fast": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
+    "verify:pr": "pnpm verify:fast && pnpm test:integration && pnpm build"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.30",
+    "@types/vscode": "1.99.1",
+    "esbuild": "0.25.5",
+    "typescript": "5.8.3",
+    "tsx": "4.19.4",
+    "prettier": "3.5.3",
+    "eslint": "9.28.0",
+    "typescript-eslint": "8.33.0"
+  },
+  "dependencies": {
+    "yaml": "2.8.0",
+    "zod": "3.25.56",
+    "minimatch": "10.0.1"
+  }
+}

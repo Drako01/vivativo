@@ -1,0 +1,108 @@
+{
+  "name": "vivativo",
+  "displayName": "Vivativo",
+  "description": "One workspace. Every service. Live.",
+  "version": "0.1.0",
+  "publisher": "drako01",
+  "author": {
+    "name": "Alejandro Daniel Di Stefano",
+    "url": "https://armotusitio.com.ar"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Drako01/vivativo.git"
+  },
+  "engines": {
+    "vscode": "^1.99.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./dist/extension.js",
+  "extensionKind": [
+    "workspace"
+  ],
+  "activationEvents": [
+    "onView:vivativo.services"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Read-only project detection. Execution requires workspace trust."
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "vivativo.scan",
+        "title": "%command.scan%",
+        "category": "Vivativo"
+      },
+      {
+        "command": "vivativo.review",
+        "title": "%command.review%",
+        "category": "Vivativo"
+      },
+      {
+        "command": "vivativo.start",
+        "title": "%command.start%",
+        "category": "Vivativo"
+      },
+      {
+        "command": "vivativo.stop",
+        "title": "%command.stop%",
+        "category": "Vivativo"
+      },
+      {
+        "command": "vivativo.restart",
+        "title": "%command.restart%",
+        "category": "Vivativo"
+      },
+      {
+        "command": "vivativo.doctor",
+        "title": "%command.doctor%",
+        "category": "Vivativo"
+      },
+      {
+        "command": "vivativo.web",
+        "title": "%command.web%",
+        "category": "Vivativo"
+      },
+      {
+        "command": "vivativo.android",
+        "title": "%command.android%",
+        "category": "Vivativo"
+      },
+      {
+        "command": "vivativo.toggleReload",
+        "title": "%command.toggleReload%",
+        "category": "Vivativo"
+      },
+      {
+        "command": "vivativo.deployAndroid",
+        "title": "%command.deployAndroid%",
+        "category": "Vivativo"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "vivativo",
+          "title": "Vivativo",
+          "icon": "assets/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "vivativo": [
+        {
+          "id": "vivativo.services",
+          "name": "%view.services%"
+        }
+      ]
+    }
+  },
+  "private": true
+}
