@@ -121,6 +121,10 @@ SDK discovery checks bounded local.properties in Android and root layouts, absol
 
 Boot an explicitly selected installed AVD on a reviewed even console port. Refuse existing device identities and occupied console/ADB port pairs; verify the serial, AVD name and boot readiness. This initial launch deliberately remains external: cancellation stops waiting and never kills an emulator. Port checks are advisory, real Windows boot and managed process-tree ownership are not yet verified, and AVD creation remains pending.
 
+## Android APK catalog
+
+Discover existing Gradle APK metadata in module and flavor output directories, ignore generated intermediates and dependencies, reject split or invalid output paths, and offer explicit app/variant selection before deployment. Metadata is bounded and rechecked after user approval. APK content attestation and Gradle build execution remain pending; no claim of real Android acceptance.
+
 ## Release blockers
 
 - C04: Windows process tree ownership and safe batch runner.
