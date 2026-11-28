@@ -1,6 +1,6 @@
 # Roadmap — master plan A01–J08
 
-`verified` means the recorded acceptance check passed. `implemented` indicates code exists, not full acceptance. No release gates passed. The bootstrap lockfile, formatting and compilation are now verified in CI. Windows lifecycle and real Android streaming remain pending. Full source specification: owner-supplied VIVATIVO_PLAN_MAESTRO_DESARROLLO.md.
+`verified` means the recorded acceptance check passed. `implemented` indicates code exists, not full acceptance. No release gates passed. The bootstrap lockfile, formatting and compilation are now verified in CI. Windows lifecycle and real Android streaming remain pending. Acceptance criteria: [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md). Full source specification: owner-supplied VIVATIVO_PLAN_MAESTRO_DESARROLLO.md.
 
 | ID  | State       |
 | --- | ----------- |
