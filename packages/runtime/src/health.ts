@@ -18,6 +18,7 @@ export async function probe(
         redirect: "error",
       });
       await response.body?.cancel();
+      bounded.throwIfAborted();
       return response.status === spec.status;
     } catch {
       return false;
@@ -45,7 +46,10 @@ export async function waitHealthy(
   const bounded = AbortSignal.any([signal, AbortSignal.timeout(timeout)]);
   let interval = 100;
   while (!bounded.aborted) {
-    if (await probe(spec, bounded)) return;
+    if (await probe(spec, bounded)) {
+      bounded.throwIfAborted();
+      return;
+    }
     await delay(interval, undefined, { signal: bounded }).catch(
       () => undefined,
     );

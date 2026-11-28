@@ -1,16 +1,16 @@
 # Roadmap — master plan A01–J08
 
-No item is `verified` yet. `implemented` indicates code exists, not acceptance. No release gates passed. Lockfile generation, formatting, compilation, Windows lifecycle and real Android streaming remain pending. Full source specification: owner-supplied VIVATIVO_PLAN_MAESTRO_DESARROLLO.md.
+`verified` means the recorded acceptance check passed. `implemented` indicates code exists, not full acceptance. No release gates passed. The bootstrap lockfile, formatting and compilation are now verified in CI. Windows lifecycle and real Android streaming remain pending. Acceptance criteria: [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md). Full source specification: owner-supplied VIVATIVO_PLAN_MAESTRO_DESARROLLO.md.
 
 | ID  | State       |
 | --- | ----------- |
-| A01 | in-progress |
+| A01 | verified    |
 | A02 | implemented |
 | A03 | implemented |
 | A04 | in-progress |
 | A05 | in-progress |
 | A06 | in-progress |
-| A07 | in-progress |
+| A07 | verified    |
 | A08 | implemented |
 | B01 | implemented |
 | B02 | in-progress |
@@ -26,7 +26,7 @@ No item is `verified` yet. `implemented` indicates code exists, not acceptance. 
 | C04 | blocked     |
 | C05 | in-progress |
 | C06 | in-progress |
-| C07 | planned     |
+| C07 | in-progress |
 | C08 | in-progress |
 | D01 | in-progress |
 | D02 | planned     |
@@ -87,11 +87,14 @@ No item is `verified` yet. `implemented` indicates code exists, not acceptance. 
 
 ## Android increment
 
-Read-only ADB inventory with explicit emulator selection, boot probes, single APK metadata resolution, install -r and launch are wired into a separate command; no automatic device creation, Gradle build or foreground/stream proof. System image filtering and letterbox mapping have unit tests awaiting execution. Quality workflow is defined and intentionally requires the lockfile; generate and commit it before opening the PR.
+Read-only ADB inventory with explicit emulator selection, boot probes, single APK metadata resolution, install -r and launch are wired into a separate command; no automatic device creation, Gradle build or foreground/stream proof. System image filtering and letterbox mapping passed unit tests in the foundation CI. The frozen lockfile is committed.
+
+## Runtime safety increment
+
+Reject occupied readiness ports independently of HTTP status, preserve external listeners, and wait for active operations before finalizing stop. Port inspection is advisory; it does not prove ownership after a bind race. Windows process-tree isolation remains blocked pending validation.
 
 ## Release blockers
 
-- A01/A07: resolve and commit pnpm lockfile, format, typecheck and execute tests.
 - C04: Windows process tree ownership and safe batch runner.
 - F01–F08: pinned scrcpy bridge, actual embedded video and input, real measurements.
 - I03–I08: all pilots, packaging, approved publishing and security evidence.

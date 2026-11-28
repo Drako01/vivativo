@@ -3,7 +3,8 @@ import type { ServicePhase } from "../../contracts/src/events";
 import { dependencyOrder } from "./dag";
 import { startProcess, type OwnedProcess } from "../../runtime/src/process";
 import { directory } from "../../runtime/src/paths";
-import { waitHealthy, probe } from "../../runtime/src/health";
+import { waitHealthy } from "../../runtime/src/health";
+import { assertPortsAvailable } from "../../runtime/src/ports";
 import { LogBuffer } from "../../runtime/src/redact";
 type Entry = {
   phase: ServicePhase;
@@ -17,6 +18,8 @@ export class Session {
   private readonly aborter = new AbortController();
   private busy = false;
   private stopping = false;
+  private pendingStop?: Promise<void>;
+  private activeOperation?: Promise<void>;
   private readonly order: string[];
   constructor(
     private root: string,
@@ -45,9 +48,9 @@ export class Session {
       throw new Error("adapter-not-implemented");
     if (spec.mode === "managed") {
       if (!spec.exec) throw new Error("missing-command");
-      // Existing healthy resources are not silently adopted or replaced.
-      if (spec.health && (await probe(spec.health, signal)))
-        throw new Error("existing-resource-requires-adoption");
+      // An occupied port is a conflict even when HTTP readiness fails.
+      if (spec.kind !== "job" && spec.health)
+        await assertPortsAvailable(spec.health, signal);
       const cwd = await directory(this.root, spec.cwd);
       entry.process = await startProcess(
         spec.exec.file,
@@ -106,6 +109,11 @@ export class Session {
   }
   async start() {
     if (this.busy || this.stopping) throw new Error("operation-in-progress");
+    const operation = this.runStart();
+    this.activeOperation = operation;
+    await operation;
+  }
+  private async runStart() {
     this.busy = true;
     try {
       for (const id of this.order) {
@@ -145,6 +153,11 @@ export class Session {
       entry.ownership !== "managed"
     )
       throw new Error("restart-not-allowed");
+    const operation = this.runRestart(id, spec, entry);
+    this.activeOperation = operation;
+    await operation;
+  }
+  private async runRestart(id: string, spec: ServiceSpec, entry: Entry) {
     this.busy = true;
     try {
       this.update(id, "stopping");
@@ -163,9 +176,13 @@ export class Session {
       this.busy = false;
     }
   }
-  async stop() {
+  stop(): Promise<void> {
+    return (this.pendingStop ??= this.runStop());
+  }
+  private async runStop() {
     this.stopping = true;
     this.aborter.abort();
+    await this.activeOperation?.catch(() => undefined);
     for (const id of [...this.order].reverse()) {
       const entry = this.states.get(id)!;
       this.update(id, "stopping");
