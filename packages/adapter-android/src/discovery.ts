@@ -1,50 +1,84 @@
-import { access, readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { realpath, stat } from "node:fs/promises";
+import { isAbsolute, join } from "node:path";
 import { homedir } from "node:os";
-export async function sdkCandidates(root: string): Promise<string[]> {
-  const candidates: string[] = [];
+import { localProperty } from "./properties";
+
+function localAbsolute(path: string | undefined): path is string {
+  if (!path || !isAbsolute(path)) return false;
+  return !path.startsWith("\\\\") && !path.startsWith("//");
+}
+
+async function tool(path: string): Promise<string | undefined> {
   try {
-    const text = await readFile(
-      join(root, "android", "local.properties"),
-      "utf8",
-    );
-    const match = text.match(/^sdk\.dir\s*=\s*(.+)$/m);
-    if (match?.[1])
-      candidates.push(match[1].trim().replace(/\\([\\: ])/g, "$1"));
+    const resolved = await realpath(path);
+    return (await stat(resolved)).isFile() ? resolved : undefined;
   } catch {
-    /* optional file */
+    return undefined;
   }
-  for (const path of [
-    process.env.ANDROID_HOME,
-    process.env.ANDROID_SDK_ROOT,
+}
+
+export async function sdkCandidates(
+  root: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<string[]> {
+  const candidates = [
+    await localProperty(root, "android/local.properties", "sdk.dir"),
+    await localProperty(root, "local.properties", "sdk.dir"),
+    env.ANDROID_HOME,
+    env.ANDROID_SDK_ROOT,
     process.platform === "win32"
-      ? join(process.env.LOCALAPPDATA ?? homedir(), "Android", "Sdk")
+      ? join(env.LOCALAPPDATA ?? homedir(), "Android", "Sdk")
       : join(homedir(), "Android", "Sdk"),
     join(homedir(), "Library", "Android", "sdk"),
-  ])
-    if (path) candidates.push(path);
-  return [...new Set(candidates)];
+  ];
+  return [...new Set(candidates.filter(localAbsolute))];
 }
-export async function discoverSdk(root: string) {
-  for (const sdk of await sdkCandidates(root)) {
-    const exe = process.platform === "win32" ? ".exe" : "";
-    const adb = join(sdk, "platform-tools", "adb" + exe),
-      emulator = join(sdk, "emulator", "emulator" + exe);
-    try {
-      await access(adb);
-      let hasEmulator = true;
-      try {
-        await access(emulator);
-      } catch {
-        hasEmulator = false;
-      }
-      return { sdk, adb, emulator: hasEmulator ? emulator : undefined };
-    } catch {
-      /* next candidate */
-    }
+
+export async function discoverSdk(
+  root: string,
+  env: NodeJS.ProcessEnv = process.env,
+) {
+  const suffix = process.platform === "win32" ? ".exe" : "";
+  for (const candidate of await sdkCandidates(root, env)) {
+    const adb = await tool(join(candidate, "platform-tools", "adb" + suffix));
+    if (!adb) continue;
+    const sdk = await realpath(candidate);
+    const emulator = await tool(join(sdk, "emulator", "emulator" + suffix));
+    return { sdk, adb, emulator };
   }
   return undefined;
 }
+
+export async function discoverJdk(
+  root: string,
+  env: NodeJS.ProcessEnv = process.env,
+) {
+  const suffix = process.platform === "win32" ? ".exe" : "";
+  const candidates = [
+    await localProperty(
+      root,
+      "android/gradle.properties",
+      "org.gradle.java.home",
+    ),
+    await localProperty(root, "gradle.properties", "org.gradle.java.home"),
+    env.JAVA_HOME,
+    env.JDK_HOME,
+    process.platform === "win32" && env.ProgramFiles
+      ? join(env.ProgramFiles, "Android", "Android Studio", "jbr")
+      : undefined,
+    process.platform === "darwin"
+      ? "/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+      : undefined,
+    process.platform === "linux" ? "/opt/android-studio/jbr" : undefined,
+  ];
+  for (const candidate of candidates.filter(localAbsolute)) {
+    const java = await tool(join(candidate, "bin", "java" + suffix));
+    const javac = await tool(join(candidate, "bin", "javac" + suffix));
+    if (java && javac) return { home: await realpath(candidate), java, javac };
+  }
+  return undefined;
+}
+
 export function parseAdbDevices(text: string) {
   return text.split(/\r?\n/).flatMap((line) => {
     const m = line

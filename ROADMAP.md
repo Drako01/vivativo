@@ -113,6 +113,10 @@ The approved digest includes direct relative scripts and bounded ancestor build/
 
 APK deployment now requires a matching resumed package reported by ADB after launch. Device identity is revalidated before launch and each foreground query; the selected ADB path is bound to the deployment. ADB errors no longer expose raw subprocess arguments. E07/E08 remain in progress pending real Android fixtures and Windows pilot evidence. Foreground verification is not Live View.
 
+## Android toolchain discovery
+
+SDK discovery checks bounded local.properties in Android and root layouts, absolute environment paths and conventional installations. JDK detection checks configured Gradle Java home and installed Java/Javac files without executing them. The new explicit List Installed AVDs command queries the emulator tool without creating or booting devices. E01 and E04 remain in progress; real SDK/JDK versions, AVD creation and boot evidence are pending.
+
 ## Release blockers
 
 - C04: Windows process tree ownership and safe batch runner.

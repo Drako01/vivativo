@@ -9,7 +9,8 @@ import { Session } from "../../core/src/session";
 import { classify, Coalescer } from "../../core/src/reload";
 import { redact } from "../../runtime/src/redact";
 import { readBoundedFile } from "../../runtime/src/bounded-file";
-import { discoverSdk } from "../../adapter-android/src/discovery";
+import { discoverJdk, discoverSdk } from "../../adapter-android/src/discovery";
+import { listInstalledAvds } from "../../adapter-android/src/avds";
 import {
   inventory,
   verifyDevice,
@@ -268,6 +269,7 @@ export function activate(ctx: vscode.ExtensionContext) {
   command("doctor", async () => {
     const folder = await selectRoot();
     const sdk = await discoverSdk(folder.uri.fsPath);
+    const jdk = await discoverJdk(folder.uri.fsPath);
     output.appendLine(
       JSON.stringify(
         {
@@ -276,11 +278,31 @@ export function activate(ctx: vscode.ExtensionContext) {
           remote: vscode.env.remoteName ?? null,
           trusted: vscode.workspace.isTrusted,
           android: sdk ?? "SDK not found",
+          jdk: jdk ?? "JDK not found",
         },
         null,
         2,
       ),
     );
+    output.show();
+  });
+  command("listAvds", async () => {
+    trusted();
+    const folder = await selectRoot();
+    const sdk = await discoverSdk(folder.uri.fsPath);
+    if (!sdk?.emulator) throw new Error("Android emulator tool not found");
+    const choice = await vscode.window.showWarningMessage(
+      vscode.l10n.t("List AVDs using {0}?", sdk.emulator),
+      { modal: true },
+      vscode.l10n.t("List AVDs"),
+    );
+    if (choice !== vscode.l10n.t("List AVDs")) return;
+    trusted();
+    const avds = await listInstalledAvds(
+      sdk.emulator,
+      AbortSignal.timeout(15000),
+    );
+    output.appendLine(JSON.stringify({ installedAvds: avds }, null, 2));
     output.show();
   });
   command("android", async () => {
