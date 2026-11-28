@@ -66,6 +66,7 @@ export async function runScrcpyVideo(
   let owned: OwnedProcess | undefined;
   let pushed = false;
   let exited = false;
+  let normalExit = false;
   let launchAttempted = false;
   let cleanupUnconfirmed = false;
   const command = (args: string[], current: AbortSignal, timeout = 10000) =>
@@ -94,8 +95,9 @@ export async function runScrcpyVideo(
       bounded,
       () => {},
     );
-    void owned.exit.then(() => {
+    void owned.exit.then((code) => {
       exited = true;
+      normalExit = code === 0 && !bounded.aborted;
     });
     const startupDeadline = Date.now() + 20000;
     let received = false;
@@ -122,7 +124,7 @@ export async function runScrcpyVideo(
     // Closing the socket (in readLoopbackVideo) allows a normal server exit.
     // Never kill a remote PID or a process by its name.
     if (owned && !exited) await Promise.race([owned.exit, delay(2000)]);
-    const remoteStopped = !launchAttempted || exited;
+    const remoteStopped = !launchAttempted || normalExit;
     controller.abort();
     if (owned) {
       try {
