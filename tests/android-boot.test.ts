@@ -12,7 +12,7 @@ test("emulator console and ADB ports are an even pair", () => {
   assert.throws(() => emulatorPorts(5684), /invalid-emulator-console-port/);
 });
 
-test("boot refuses occupied ports and existing device identities", async () => {
+test("boot refuses occupied ports and devices", async () => {
   const identity = { serial: "emulator-5554", avd: "Pixel_7" };
   const free = async () => false;
   await assert.rejects(
@@ -67,7 +67,12 @@ test("boot identifies the selected online emulator", async () => {
     signal,
   );
   await assert.rejects(
-    waitForEmulator(identity, async () => [], () => true, signal),
+    waitForEmulator(
+      identity,
+      async () => [],
+      () => true,
+      signal,
+    ),
     /emulator-exited-before-boot/,
   );
 });

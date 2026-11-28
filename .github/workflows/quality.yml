@@ -21,6 +21,12 @@ jobs:
           node-version: 22
       - run: pnpm install --frozen-lockfile
       - run: pnpm verify:fast
+      - name: Show formatting diagnostics on failure
+        if: failure()
+        run: |
+          pnpm format
+          git diff --stat
+          git diff --no-ext-diff -- .
       - run: pnpm build
   integration:
     needs: quality
