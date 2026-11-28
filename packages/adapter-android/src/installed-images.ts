@@ -63,9 +63,8 @@ export async function installedSystemImages(
           )
             continue;
           await confined(root, payload);
-          const source = (await readBoundedFile(root, metadata, 65536)).toString(
-            "utf8",
-          );
+          const data = await readBoundedFile(root, metadata, 65536);
+          const source = data.toString("utf8");
           const revision = readProperty(source, "Pkg.Revision");
           if (
             readProperty(source, "AndroidVersion.ApiLevel") !==

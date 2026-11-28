@@ -53,7 +53,7 @@ test("inventory excludes incomplete or inconsistent images", async () => {
   }
 });
 
-test("empty SDK is valid and cancelled discovery rejects", async () => {
+test("empty SDK and cancelled discovery", async () => {
   const root = await mkdtemp(join(tmpdir(), "vivativo-images-"));
   try {
     assert.deepEqual(

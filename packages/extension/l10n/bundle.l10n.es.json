@@ -4,5 +4,22 @@
   "Capture app logs": "Capturar logs de la aplicación",
   "Read up to 200 recent log lines for {0} on {1}? Logs may contain sensitive data; redaction is best effort.": "¿Leer hasta 200 líneas recientes de logs de {0} en {1}? Los logs pueden contener datos sensibles; la redacción no es infalible.",
   "Vivativo: reading application logs": "Vivativo: leyendo logs de la aplicación",
-  "Application log snapshot: {0} ({1})": "Captura de logs de aplicación: {0} ({1})"
+  "Application log snapshot: {0} ({1})": "Captura de logs de aplicación: {0} ({1})",
+  "Select Gradle project": "Seleccionar proyecto Gradle",
+  "Gradle assemble task": "Tarea assemble de Gradle",
+  "Enter an explicit assemble task": "Ingresá una tarea assemble explícita",
+  "Gradle plan reviewed. Managed Windows build cancellation is not yet verified; no build was started.": "Plan Gradle revisado. La cancelación segura en Windows aún no está verificada; no se inició una compilación.",
+  "Approve Gradle build": "Aprobar compilación Gradle",
+  "Run {0} in {1}? Gradle executes project code and may download dependencies. Review the output and wrapper provenance.": "¿Ejecutar {0} en {1}? Gradle ejecuta código del proyecto y puede descargar dependencias. Revisá la salida y la procedencia del wrapper.",
+  "Vivativo: building Android": "Vivativo: compilando Android",
+  "Gradle build succeeded": "Compilación Gradle exitosa",
+  "Minimum Android API level required by project": "Nivel mínimo de API Android requerido por el proyecto",
+  "Enter an API level from 1 to 999": "Ingresá un nivel de API del 1 al 999",
+  "Choose emulator image ABI": "Seleccionar ABI de imagen del emulador",
+  "Any supported image flavor": "Cualquier variante de imagen compatible",
+  "Google Play images only": "Solo imágenes Google Play",
+  "No installed image matches the selected requirements": "Ninguna imagen instalada cumple los requisitos seleccionados",
+  "Android API {0}": "API Android {0}",
+  "Review an installed system image": "Revisar una imagen del sistema instalada",
+  "Reviewed image: {0}. No AVD was created.": "Imagen revisada: {0}. No se creó ningún AVD."
 }
