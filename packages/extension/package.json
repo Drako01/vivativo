@@ -1,7 +1,7 @@
 {
   "name": "vivativo",
   "displayName": "Vivativo",
-  "description": "One workspace. Every service. Live.",
+  "description": "Android development companion for VS Code: orchestrate workspaces, services and devices.",
   "version": "0.1.0",
   "publisher": "drako01",
   "author": {
@@ -109,5 +109,10 @@
       ]
     }
   },
-  "private": true
+  "private": true,
+  "icon": "assets/icon.png",
+  "bugs": {
+    "url": "https://github.com/Drako01/vivativo/issues"
+  },
+  "homepage": "https://armotusitio.com.ar"
 }
