@@ -11,5 +11,6 @@
   "view.services": "Servicios",
   "command.deployAndroid": "Instalar APK Android",
   "command.generateManifest": "Generar borrador de manifiesto",
-  "command.listAvds": "Listar AVD instalados"
+  "command.listAvds": "Listar AVD instalados",
+  "command.bootAvd": "Iniciar AVD instalado"
 }

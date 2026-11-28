@@ -94,6 +94,11 @@
         "command": "vivativo.listAvds",
         "title": "%command.listAvds%",
         "category": "Vivativo"
+      },
+      {
+        "command": "vivativo.bootAvd",
+        "title": "%command.bootAvd%",
+        "category": "Vivativo"
       }
     ],
     "viewsContainers": {

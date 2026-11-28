@@ -39,7 +39,7 @@
 | E01 | in-progress |
 | E02 | in-progress |
 | E03 | in-progress |
-| E04 | planned     |
+| E04 | in-progress |
 | E05 | in-progress |
 | E06 | planned     |
 | E07 | in-progress |
@@ -116,6 +116,10 @@ APK deployment now requires a matching resumed package reported by ADB after lau
 ## Android toolchain discovery
 
 SDK discovery checks bounded local.properties in Android and root layouts, absolute environment paths and conventional installations. JDK detection checks configured Gradle Java home and installed Java/Javac files without executing them. The new explicit List Installed AVDs command queries the emulator tool without creating or booting devices. E01 and E04 remain in progress; real SDK/JDK versions, AVD creation and boot evidence are pending.
+
+## Explicit AVD boot
+
+Boot an explicitly selected installed AVD on a reviewed even console port. Refuse existing device identities and occupied console/ADB port pairs; verify the serial, AVD name and boot readiness. This initial launch deliberately remains external: cancellation stops waiting and never kills an emulator. Port checks are advisory, real Windows boot and managed process-tree ownership are not yet verified, and AVD creation remains pending.
 
 ## Release blockers
 

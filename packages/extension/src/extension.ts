@@ -11,6 +11,7 @@ import { redact } from "../../runtime/src/redact";
 import { readBoundedFile } from "../../runtime/src/bounded-file";
 import { discoverJdk, discoverSdk } from "../../adapter-android/src/discovery";
 import { listInstalledAvds } from "../../adapter-android/src/avds";
+import { bootExistingAvd } from "../../adapter-android/src/boot";
 import {
   inventory,
   verifyDevice,
@@ -89,6 +90,7 @@ export function activate(ctx: vscode.ExtensionContext) {
   let selectedDevice: DeviceIdentity | undefined,
     deviceRoot: string | undefined,
     selectedAdb: string | undefined;
+  let bootBusy = false;
   let watcher: vscode.FileSystemWatcher | undefined;
   let coalescers: Coalescer[] = [];
   let auto = false,
@@ -304,6 +306,92 @@ export function activate(ctx: vscode.ExtensionContext) {
     );
     output.appendLine(JSON.stringify({ installedAvds: avds }, null, 2));
     output.show();
+  });
+  command("bootAvd", async () => {
+    trusted();
+    if (bootBusy) throw new Error("avd-boot-in-progress");
+    bootBusy = true;
+    try {
+      const folder = await selectRoot();
+      const sdk = await discoverSdk(folder.uri.fsPath);
+      if (!sdk?.emulator) throw new Error("Android emulator tool not found");
+      const emulator = sdk.emulator;
+      const inspect = vscode.l10n.t("Inspect installed AVDs");
+      if (
+        (await vscode.window.showWarningMessage(
+          vscode.l10n.t("Query local Android tools at {0}?", sdk.sdk),
+          { modal: true },
+          inspect,
+        )) !== inspect
+      )
+        return;
+      trusted();
+      const avd = await vscode.window.showQuickPick(
+        await listInstalledAvds(emulator, AbortSignal.timeout(15000)),
+        { placeHolder: vscode.l10n.t("Select an installed AVD") },
+      );
+      if (!avd) return;
+      const portText = await vscode.window.showInputBox({
+        prompt: vscode.l10n.t("Even emulator console port (5554–5682)"),
+        value: "5554",
+        validateInput: (value) =>
+          /^\d{4}$/.test(value) &&
+          Number(value) >= 5554 &&
+          Number(value) <= 5682 &&
+          Number(value) % 2 === 0
+            ? undefined
+            : vscode.l10n.t("Choose a valid even console port"),
+      });
+      if (!portText) return;
+      const launch = vscode.l10n.t("Boot AVD");
+      if (
+        (await vscode.window.showWarningMessage(
+          vscode.l10n.t(
+            "Boot {0} on port {1}? It remains an external emulator; cancellation only stops waiting.",
+            avd,
+            portText,
+          ),
+          { modal: true },
+          launch,
+        )) !== launch
+      )
+        return;
+      trusted();
+      await vscode.window.withProgress(
+        {
+          location: vscode.ProgressLocation.Notification,
+          title: vscode.l10n.t("Vivativo: booting Android emulator"),
+          cancellable: true,
+        },
+        async (_, token) => {
+          const controller = new AbortController();
+          const subscription = token.onCancellationRequested(() =>
+            controller.abort(),
+          );
+          if (token.isCancellationRequested) controller.abort();
+          try {
+            const identity = await bootExistingAvd(
+              emulator,
+              sdk.adb,
+              avd,
+              Number(portText),
+              controller.signal,
+            );
+            selectedDevice = identity;
+            deviceRoot = folder.uri.fsPath;
+            selectedAdb = await realpath(sdk.adb);
+            output.appendLine(
+              JSON.stringify({ ...identity, ownership: "external" }),
+            );
+            output.show();
+          } finally {
+            subscription.dispose();
+          }
+        },
+      );
+    } finally {
+      bootBusy = false;
+    }
   });
   command("android", async () => {
     trusted();
