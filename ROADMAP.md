@@ -133,6 +133,10 @@ Explicitly capture up to 200 recent log lines from main and crash buffers for a 
 
 Review an explicit assemble task and selected Gradle project using the discovered JDK and project wrapper JAR. Bind approval to wrapper and bounded build metadata fingerprints; on POSIX, launch the wrapper main class without a shell, stream output, and request cancellation of the owned process group. No clean, install or automatic deployment is requested. Windows supports plan review only until process ownership and cancellation are verified. Wrapper hashes identify reviewed bytes but are not upstream authenticity proof; transitive build inputs, actual Gradle execution and incremental performance require pilot validation.
 
+## Installed Android system images
+
+Read-only inventory of standard Android SDK image folders, with bounded directory traversal, source.properties API/tag/ABI/revision checks, and nonempty system.img evidence. The command filters installed AOSP, Google APIs and Google Play images by a user-selected minimum API and ABI. No SDK package downloads, licenses, AVD creation or hardware compatibility claims. E03/E04 remain in progress pending real SDK fixtures and managed AVD creation.
+
 ## Release blockers
 
 - C04: Windows process tree ownership and safe batch runner.

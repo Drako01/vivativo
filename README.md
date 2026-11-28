@@ -28,6 +28,7 @@ The intended workflow is: open a project, review its execution plan, start autho
 - Strict YAML/JSON validation, dependency ordering and session-based command approval.
 - Local HTTP/TCP readiness and basic process lifecycle on POSIX; Linux/Windows integration fixtures exist.
 - Explicit selection of a running Android emulator and installation of an existing single APK using Gradle metadata.
+- Read-only inventory and compatibility filtering of installed Android system images.
 - Selective restart, bounded logs and reload coalescing.
 - Explicit Gradle assemble plan review on local hosts and cancellable wrapper execution on POSIX; Windows execution remains gated.
 - Explicit, bounded Android application Logcat snapshots for a selected running emulator and application PID.
