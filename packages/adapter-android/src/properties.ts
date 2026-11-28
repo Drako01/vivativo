@@ -12,10 +12,12 @@ export function readProperty(source: string, key: string): string | undefined {
       .trim()
       .replace(
         /\\u([\da-fA-F]{4})|\\([\\:= #!])/g,
-        (_, unicode: string | undefined, escaped: string | undefined) =>
-          unicode ? String.fromCharCode(parseInt(unicode, 16)) : (escaped ?? ""),
+        (_, unicode: string | undefined, escaped: string | undefined) => {
+          if (unicode) return String.fromCharCode(parseInt(unicode, 16));
+          return escaped ?? "";
+        },
       );
-    if (!value || /[\u0000-\u001f]/.test(value)) return;
+    if (!value || [...value].some((char) => char.charCodeAt(0) < 32)) return;
     values.push(value);
   }
   return values.length === 1 ? values[0] : undefined;

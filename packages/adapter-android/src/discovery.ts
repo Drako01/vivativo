@@ -4,9 +4,8 @@ import { homedir } from "node:os";
 import { localProperty } from "./properties";
 
 function localAbsolute(path: string | undefined): path is string {
-  return Boolean(
-    path && isAbsolute(path) && !path.startsWith("\\\\") && !path.startsWith("//"),
-  );
+  if (!path || !isAbsolute(path)) return false;
+  return !path.startsWith("\\\\") && !path.startsWith("//");
 }
 
 async function tool(path: string): Promise<string | undefined> {
@@ -56,11 +55,7 @@ export async function discoverJdk(
 ) {
   const suffix = process.platform === "win32" ? ".exe" : "";
   const candidates = [
-    await localProperty(
-      root,
-      "android/gradle.properties",
-      "org.gradle.java.home",
-    ),
+    await localProperty(root, "android/gradle.properties", "org.gradle.java.home"),
     await localProperty(root, "gradle.properties", "org.gradle.java.home"),
     env.JAVA_HOME,
     env.JDK_HOME,
