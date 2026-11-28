@@ -34,6 +34,7 @@ export class VideoFramer {
   private codecAccepted = false;
   private generation = 0;
   private closed = false;
+  private processing = false;
   private pending?: { event: Packet; used: number };
 
   private fail(message: string): never {
@@ -44,13 +45,16 @@ export class VideoFramer {
 
   push(chunk: Uint8Array, emit: (event: VideoEvent) => void): void {
     if (this.closed) throw new Error("video-framer-closed");
+    if (this.processing) this.fail("video-framer-reentrant");
     if (chunk.byteLength > MAX_CHUNK) this.fail("video-chunk-too-large");
     let offset = 0;
     let events = 0;
     const deliver = (event: VideoEvent) => {
       if (++events > 4096) this.fail("video-event-budget-exceeded");
       emit(event);
+      if (this.closed) throw new Error("video-framer-closed");
     };
+    this.processing = true;
     try {
       while (offset < chunk.byteLength) {
         if (this.pending) {
@@ -72,7 +76,8 @@ export class VideoFramer {
           continue;
         }
         const required = this.codecAccepted ? 12 : 4;
-        const size = Math.min(required - this.used, chunk.byteLength - offset);
+        const available = chunk.byteLength - offset;
+        const size = Math.min(required - this.used, available);
         this.header.set(chunk.subarray(offset, offset + size), this.used);
         this.used += size;
         offset += size;
@@ -115,8 +120,9 @@ export class VideoFramer {
           this.fail("video-invalid-packet-length");
         const flags = this.header.readBigUInt64BE(0);
         const config = (flags & CONFIG) !== 0n;
-        if (config && flags !== CONFIG)
+        if (config && flags !== CONFIG) {
           this.fail("video-invalid-config-flags");
+        }
         this.pending = {
           used: 0,
           event: {
@@ -133,11 +139,14 @@ export class VideoFramer {
       this.closed = true;
       this.pending = undefined;
       throw error;
+    } finally {
+      this.processing = false;
     }
   }
 
   finish(): void {
     if (this.closed) throw new Error("video-framer-closed");
+    if (this.processing) this.fail("video-framer-reentrant");
     if (!this.generation || this.used || this.pending)
       this.fail("video-truncated-stream");
     this.closed = true;

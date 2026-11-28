@@ -131,3 +131,13 @@ test("scrcpy server integrity pin rejects unreviewed bytes", () => {
     /integrity-mismatch/,
   );
 });
+
+test("callbacks cannot recursively feed the same parser", () => {
+  const framer = new VideoFramer();
+  const stream = Buffer.concat([codec, session()]);
+  assert.throws(
+    () => framer.push(stream, () => framer.push(codec, () => {})),
+    /video-framer-reentrant/,
+  );
+  assert.throws(() => framer.finish(), /framer-closed/);
+});

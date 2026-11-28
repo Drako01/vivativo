@@ -11,11 +11,9 @@ export const SCRCPY_PIN = {
 } as const;
 
 export function assertPinnedServer(bytes: Uint8Array): void {
-  if (
-    bytes.byteLength !== SCRCPY_PIN.serverBytes ||
-    createHash("sha256").update(bytes).digest("hex") !==
-      SCRCPY_PIN.serverSha256
-  ) {
+  if (bytes.byteLength !== SCRCPY_PIN.serverBytes)
     throw new Error("scrcpy-server-integrity-mismatch");
-  }
+  const digest = createHash("sha256").update(bytes).digest("hex");
+  if (digest !== SCRCPY_PIN.serverSha256)
+    throw new Error("scrcpy-server-integrity-mismatch");
 }

@@ -12,5 +12,14 @@
   "Approve Gradle build": "Aprobar compilación Gradle",
   "Run {0} in {1}? Gradle executes project code and may download dependencies. Review the output and wrapper provenance.": "¿Ejecutar {0} en {1}? Gradle ejecuta código del proyecto y puede descargar dependencias. Revisá la salida y la procedencia del wrapper.",
   "Vivativo: building Android": "Vivativo: compilando Android",
-  "Gradle build succeeded": "Compilación Gradle exitosa"
+  "Gradle build succeeded": "Compilación Gradle exitosa",
+  "Minimum Android API level required by project": "Nivel mínimo de API Android requerido por el proyecto",
+  "Enter an API level from 1 to 999": "Ingresá un nivel de API del 1 al 999",
+  "Choose emulator image ABI": "Seleccionar ABI de imagen del emulador",
+  "Any supported image flavor": "Cualquier variante de imagen compatible",
+  "Google Play images only": "Solo imágenes Google Play",
+  "No installed image matches the selected requirements": "Ninguna imagen instalada cumple los requisitos seleccionados",
+  "Android API {0}": "API Android {0}",
+  "Review an installed system image": "Revisar una imagen del sistema instalada",
+  "Reviewed image: {0}. No AVD was created.": "Imagen revisada: {0}. No se creó ningún AVD."
 }

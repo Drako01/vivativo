@@ -11,6 +11,8 @@ import { redact } from "../../runtime/src/redact";
 import { readBoundedFile } from "../../runtime/src/bounded-file";
 import { discoverJdk, discoverSdk } from "../../adapter-android/src/discovery";
 import { listInstalledAvds } from "../../adapter-android/src/avds";
+import { installedSystemImages } from "../../adapter-android/src/installed-images";
+import { selectImages } from "../../adapter-android/src/images";
 import { bootExistingAvd } from "../../adapter-android/src/boot";
 import {
   inventory,
@@ -305,6 +307,57 @@ export function activate(ctx: vscode.ExtensionContext) {
       ),
     );
     output.show();
+  });
+  command("androidImages", async () => {
+    trusted();
+    const folder = await selectRoot();
+    const sdk = await discoverSdk(folder.uri.fsPath);
+    if (!sdk) throw new Error("Android SDK not found");
+    const min = await vscode.window.showInputBox({
+      prompt: vscode.l10n.t("Minimum Android API level required by project"),
+      value: "21",
+      validateInput: (value) =>
+        /^[1-9]\d{0,2}$/.test(value)
+          ? undefined
+          : vscode.l10n.t("Enter an API level from 1 to 999"),
+    });
+    if (!min) return;
+    const abi = await vscode.window.showQuickPick(
+      ["x86_64", "arm64-v8a", "x86"],
+      { placeHolder: vscode.l10n.t("Choose emulator image ABI") },
+    );
+    if (!abi) return;
+    const all = vscode.l10n.t("Any supported image flavor");
+    const play = vscode.l10n.t("Google Play images only");
+    const flavor = await vscode.window.showQuickPick([all, play]);
+    if (!flavor) return;
+    trusted();
+    const images = await installedSystemImages(
+      sdk.sdk,
+      AbortSignal.timeout(15000),
+    );
+    const compatible = selectImages(images, Number(min), abi, flavor === play);
+    output.appendLine(
+      JSON.stringify({ sdk: sdk.sdk, installed: images, compatible }, null, 2),
+    );
+    output.show();
+    if (compatible.length === 0) {
+      void vscode.window.showWarningMessage(
+        vscode.l10n.t("No installed image matches the selected requirements"),
+      );
+      return;
+    }
+    const picked = await vscode.window.showQuickPick(
+      compatible.map((image) => ({
+        label: image.packageId,
+        description: vscode.l10n.t("Android API {0}", image.api),
+      })),
+      { placeHolder: vscode.l10n.t("Review an installed system image") },
+    );
+    if (picked)
+      output.appendLine(
+        vscode.l10n.t("Reviewed image: {0}. No AVD was created.", picked.label),
+      );
   });
   command("listAvds", async () => {
     trusted();

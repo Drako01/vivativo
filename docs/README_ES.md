@@ -19,7 +19,7 @@ pnpm install --frozen-lockfile
 pnpm verify:pr
 ```
 
-Abrir el repositorio en VS Code, ejecutar F5 y abrir un fixture local. Escanear el workspace, generar y revisar el manifiesto, aprobar el plan y ejecutar Start Workspace. Para Android, seleccionar un emulador existente y un APK ya compilado mediante su metadata de Gradle. La instalación no implica que exista streaming interactivo. El comando Gradle permite revisar una tarea assemble y ejecutarla en POSIX; la ejecución en Windows sigue pendiente de validación de ownership. El comando de captura de logs Android permite consultar una instantánea acotada de una aplicación en ejecución.
+Abrir el repositorio en VS Code, ejecutar F5 y abrir un fixture local. Escanear el workspace, generar y revisar el manifiesto, aprobar el plan y ejecutar Start Workspace. Para Android, seleccionar un emulador existente y un APK ya compilado mediante su metadata de Gradle. El inventario de imágenes Android filtra las instalaciones locales por API mínima, ABI y variante Google Play, sin descargar paquetes ni crear AVDs. La instalación no implica que exista streaming interactivo. El framing H.264 de scrcpy 5.0.1 está implementado con pruebas sintéticas; aún no existe transporte ni decodificación real. El comando Gradle permite revisar una tarea assemble y ejecutarla en POSIX; la ejecución en Windows sigue pendiente de validación de ownership. El comando de captura de logs Android permite consultar una instantánea acotada de una aplicación en ejecución.
 
 ## Alcance y calidad
 

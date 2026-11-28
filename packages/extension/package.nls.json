@@ -14,5 +14,6 @@
   "command.listAvds": "List Installed AVDs",
   "command.bootAvd": "Boot Installed AVD",
   "command.androidLogcat": "Capture Android App Logs",
-  "command.buildAndroid": "Build Android with Gradle"
+  "command.buildAndroid": "Build Android with Gradle",
+  "command.androidImages": "Review Installed Android Images"
 }

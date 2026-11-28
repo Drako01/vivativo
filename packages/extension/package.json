@@ -110,6 +110,11 @@
         "command": "vivativo.buildAndroid",
         "title": "%command.buildAndroid%",
         "category": "Vivativo"
+      },
+      {
+        "command": "vivativo.androidImages",
+        "title": "%command.androidImages%",
+        "category": "Vivativo"
       }
     ],
     "viewsContainers": {
