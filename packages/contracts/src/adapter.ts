@@ -1,4 +1,5 @@
 import type { ServiceSpec } from "./manifest";
+import type { DatabaseEngine } from "./database";
 export interface Detection {
   path: string;
   kind: string;
@@ -6,6 +7,9 @@ export interface Detection {
   detail: string;
   packageManager?: "pnpm" | "npm" | "yarn" | "bun";
   scripts?: string[];
+  databaseEngine?: DatabaseEngine;
+  databaseSource?: "compose" | "dependency" | "sqlite-file";
+  databaseService?: string;
 }
 export interface RuntimeContext {
   root: string;

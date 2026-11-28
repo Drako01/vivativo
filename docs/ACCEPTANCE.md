@@ -118,3 +118,14 @@ Estos son los 80 entregables del plan maestro de Vivativo. Consultar `ROADMAP.md
 - Actualizar `ROADMAP.md` con cada entrega; diferenciar código, evidencia y validación física pendiente.
 - Mantener checks obligatorios, lockfile congelado y protecciones de rama. No publicar ni cambiar licencia sin autorización específica.
 - Las pruebas físicas de Windows, Android y los pilotos deben registrarse como pendientes de validación del titular cuando corresponda. Continuar trabajo independiente sin falsear resultados.
+
+## Database scope extension
+
+- **DB01:** Detect supported engine evidence without accessing records or credentials.
+- **DB02:** Explicit external attachment cannot terminate or modify the instance.
+- **DB03:** Authenticated readiness per engine with real disposable fixtures.
+- **DB04:** Managed isolated lifecycle with persistent data across restart and stop.
+- **DB05:** Migration jobs and read-only inspection with SecretStorage and redaction.
+- **DB06:** Multiple databases per Android workspace, non-default ports and no cross-workspace interference.
+
+DB01–DB02 are being implemented; DB03–DB06 remain pending. D03/D04 and J05 remain the original roadmap traceability IDs.
