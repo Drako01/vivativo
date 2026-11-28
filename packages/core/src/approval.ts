@@ -1,8 +1,42 @@
 import { createHash } from "node:crypto";
-import { readFile, stat, realpath } from "node:fs/promises";
-import { directory, confined } from "../../runtime/src/paths";
+import { realpath } from "node:fs/promises";
+import { dirname, join, relative } from "node:path";
+import { directory } from "../../runtime/src/paths";
+import { readBoundedFile } from "../../runtime/src/bounded-file";
 import type { Manifest } from "../../contracts/src/manifest";
 import { dependencyOrder } from "./dag";
+
+const metadata = [
+  "package.json",
+  "pnpm-lock.yaml",
+  "pnpm-workspace.yaml",
+  "package-lock.json",
+  "npm-shrinkwrap.json",
+  "yarn.lock",
+  "bun.lock",
+  "bun.lockb",
+  "go.mod",
+  "go.sum",
+  "go.work",
+  "composer.json",
+  "composer.lock",
+  "pyproject.toml",
+  "pom.xml",
+  "build.gradle",
+  "build.gradle.kts",
+  "settings.gradle",
+  "settings.gradle.kts",
+  "gradlew",
+  "gradlew.bat",
+  "compose.yaml",
+  "compose.yml",
+  "docker-compose.yaml",
+  "docker-compose.yml",
+  "start.sh",
+  "Makefile",
+];
+const limit = 4 * 1024 * 1024;
+
 export async function review(
   root: string,
   manifest: Manifest,
@@ -10,24 +44,55 @@ export async function review(
   source: string,
 ) {
   const order = dependencyOrder(manifest, profile);
-  const hash = createHash("sha256")
-    .update(await realpath(root))
-    .update(profile)
-    .update(source)
-    .update(process.platform);
+  const base = await realpath(root);
+  const hash = createHash("sha256");
+  const add = (value: string) => {
+    hash.update(JSON.stringify(value)).update("\n");
+  };
+  add(base);
+  add(profile);
+  add(source);
+  add(process.platform);
+  const seen = new Set<string>();
+  let bytes = 0;
+  const fingerprint = async (path: string, required: boolean) => {
+    if (seen.has(path)) return;
+    if (seen.size >= 4096) throw new Error("evidence-budget-exceeded");
+    seen.add(path);
+    add(path);
+    try {
+      const contents = await readBoundedFile(base, path, limit);
+      bytes += contents.length;
+      if (bytes > 32 * 1024 * 1024)
+        throw new Error("evidence-budget-exceeded");
+      add(createHash("sha256").update(contents).digest("hex"));
+    } catch (error) {
+      if (required || (error as NodeJS.ErrnoException).code !== "ENOENT")
+        throw error;
+      add("absent");
+    }
+  };
   for (const id of order) {
     const spec = manifest.services[id]!;
-    const cwd = await directory(root, spec.cwd);
-    hash.update(id).update(cwd).update(JSON.stringify(spec));
-    // Fingerprint explicit relative script arguments. Package-script transitives are not yet covered.
-    for (const arg of [spec.exec?.file ?? "", ...(spec.exec?.args ?? [])]) {
-      if (!arg.startsWith("./")) continue;
-      const file = await confined(root, spec.cwd + "/" + arg);
-      const info = await stat(file);
-      if (info.isFile()) {
-        if (info.size > 1024 * 1024) throw new Error("script-too-large");
-        hash.update(await readFile(file));
-      }
+    const cwd = await directory(base, spec.cwd);
+    add(id);
+    add(cwd);
+    add(JSON.stringify(spec));
+    if (!spec.exec) continue;
+    for (const arg of [spec.exec.file, ...spec.exec.args]) {
+      if (arg.startsWith("./") || arg.startsWith(".\\"))
+        await fingerprint(join(relative(base, cwd), arg), true);
+      else if (/^[\w.-]+\.(?:[cm]?js|ts|sh|py|ps1|cmd|bat)$/i.test(arg))
+        await fingerprint(join(relative(base, cwd), arg), false);
+    }
+    let current = cwd;
+    while (true) {
+      for (const name of metadata)
+        await fingerprint(join(relative(base, current), name), false);
+      if (current === base) break;
+      const parent = dirname(current);
+      if (parent === current) throw new Error("path-escape");
+      current = parent;
     }
   }
   return { order, digest: hash.digest("hex") };
