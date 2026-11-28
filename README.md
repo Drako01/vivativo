@@ -29,6 +29,7 @@ The intended workflow is: open a project, review its execution plan, start autho
 - Local HTTP/TCP readiness and basic process lifecycle on POSIX; Linux/Windows integration fixtures exist.
 - Explicit selection of a running Android emulator and installation of an existing single APK using Gradle metadata.
 - Selective restart, bounded logs and reload coalescing.
+- Explicit, bounded Android application Logcat snapshots for a selected running emulator and application PID.
 - Detection of PostgreSQL, MySQL, MariaDB, MongoDB, Redis, Valkey, SQL Server and SQLite evidence. External database TCP attachment is deliberately not authenticated readiness.
 
 The complete contract and verified status are tracked in [ROADMAP](ROADMAP.md) and [acceptance criteria](docs/ACCEPTANCE.md). No claim of real interactive Android streaming or platform-wide compatibility is made yet.

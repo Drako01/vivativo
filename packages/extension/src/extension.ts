@@ -18,6 +18,10 @@ import {
   type DeviceIdentity,
 } from "../../adapter-android/src/adb";
 import { deployApk } from "../../adapter-android/src/deploy";
+import {
+  readAppLogcat,
+  validApplicationId,
+} from "../../adapter-android/src/logcat";
 import { catalogApks } from "../../adapter-android/src/catalog";
 import { resolveApk } from "../../adapter-android/src/metadata";
 
@@ -519,6 +523,83 @@ export function activate(ctx: vscode.ExtensionContext) {
         }
       },
     );
+  });
+  command("androidLogcat", async () => {
+    trusted();
+    const folder = await selectRoot();
+    const identity = selectedDevice;
+    const adb = selectedAdb;
+    if (!identity || !adb || deviceRoot !== folder.uri.fsPath)
+      throw new Error("Select emulator for this workspace first");
+    const sdk = await discoverSdk(folder.uri.fsPath);
+    if (!sdk || (await realpath(sdk.adb)) !== adb)
+      throw new Error("Android SDK changed: select the device again");
+    const applicationId = await vscode.window.showInputBox({
+      prompt: vscode.l10n.t("Running Android application ID"),
+      placeHolder: "com.example.app",
+      validateInput: (value) =>
+        validApplicationId(value)
+          ? undefined
+          : vscode.l10n.t("Enter a valid Android application ID"),
+    });
+    if (!applicationId) return;
+    const capture = vscode.l10n.t("Capture app logs");
+    if (
+      (await vscode.window.showWarningMessage(
+        vscode.l10n.t(
+          "Read up to 200 recent log lines for {0} on {1}? Logs may contain sensitive data; redaction is best effort.",
+          applicationId,
+          identity.avd,
+        ),
+        { modal: true },
+        capture,
+      )) !== capture
+    )
+      return;
+    trusted();
+    if (
+      selectedDevice !== identity ||
+      deviceRoot !== folder.uri.fsPath ||
+      selectedAdb !== adb ||
+      (await realpath(sdk.adb)) !== adb
+    )
+      throw new Error("Device selection changed");
+    const lines = await vscode.window.withProgress(
+      {
+        location: vscode.ProgressLocation.Notification,
+        title: vscode.l10n.t("Vivativo: reading application logs"),
+        cancellable: true,
+      },
+      async (_, token) => {
+        const controller = new AbortController();
+        const subscription = token.onCancellationRequested(() =>
+          controller.abort(),
+        );
+        if (token.isCancellationRequested) controller.abort();
+        try {
+          return await readAppLogcat(
+            adb,
+            identity,
+            applicationId,
+            controller.signal,
+          );
+        } finally {
+          subscription.dispose();
+        }
+      },
+    );
+    trusted();
+    if (selectedDevice !== identity || selectedAdb !== adb)
+      throw new Error("Device selection changed");
+    output.appendLine(
+      vscode.l10n.t(
+        "Application log snapshot: {0} ({1})",
+        applicationId,
+        identity.avd,
+      ),
+    );
+    for (const line of lines) output.appendLine(line);
+    output.show();
   });
   command("web", async () => {
     await ensureApproved();

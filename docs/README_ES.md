@@ -19,7 +19,7 @@ pnpm install --frozen-lockfile
 pnpm verify:pr
 ```
 
-Abrir el repositorio en VS Code, ejecutar F5 y abrir un fixture local. Escanear el workspace, generar y revisar el manifiesto, aprobar el plan y ejecutar Start Workspace. Para Android, seleccionar un emulador existente y un APK ya compilado mediante su metadata de Gradle. La instalación no implica que exista streaming interactivo.
+Abrir el repositorio en VS Code, ejecutar F5 y abrir un fixture local. Escanear el workspace, generar y revisar el manifiesto, aprobar el plan y ejecutar Start Workspace. Para Android, seleccionar un emulador existente y un APK ya compilado mediante su metadata de Gradle. La instalación no implica que exista streaming interactivo. El comando de captura de logs Android permite consultar una instantánea acotada de una aplicación en ejecución.
 
 ## Alcance y calidad
 

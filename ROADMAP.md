@@ -125,6 +125,10 @@ Boot an explicitly selected installed AVD on a reviewed even console port. Refus
 
 Discover existing Gradle APK metadata in module and flavor output directories, ignore generated intermediates and dependencies, reject split or invalid output paths, and offer explicit app/variant selection before deployment. Metadata is bounded and rechecked after user approval. APK content attestation and Gradle build execution remain pending; no claim of real Android acceptance.
 
+## Android application Logcat
+
+Explicitly capture up to 200 recent log lines from main and crash buffers for a single running application PID on the selected emulator. Verify the device and PID before and after capture, redact output, bound time and memory, and never clear buffers. E08 remains in progress: live streaming logs, exited-process crash diagnosis and real-device acceptance are pending. PID reuse and arbitrary sensitive log text cannot be fully excluded.
+
 ## Release blockers
 
 - C04: Windows process tree ownership and safe batch runner.

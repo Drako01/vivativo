@@ -20,6 +20,7 @@
     "Other"
   ],
   "main": "./dist/extension.js",
+  "l10n": "./l10n",
   "extensionKind": [
     "workspace"
   ],
@@ -98,6 +99,11 @@
       {
         "command": "vivativo.bootAvd",
         "title": "%command.bootAvd%",
+        "category": "Vivativo"
+      },
+      {
+        "command": "vivativo.androidLogcat",
+        "title": "%command.androidLogcat%",
         "category": "Vivativo"
       }
     ],

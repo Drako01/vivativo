@@ -1,0 +1,8 @@
+{
+  "Running Android application ID": "ID do aplicativo Android em execução",
+  "Enter a valid Android application ID": "Informe um ID de aplicativo Android válido",
+  "Capture app logs": "Capturar logs do aplicativo",
+  "Read up to 200 recent log lines for {0} on {1}? Logs may contain sensitive data; redaction is best effort.": "Ler até 200 linhas recentes de logs de {0} em {1}? Os logs podem conter dados sensíveis; a ocultação não é infalível.",
+  "Vivativo: reading application logs": "Vivativo: lendo logs do aplicativo",
+  "Application log snapshot: {0} ({1})": "Captura de logs do aplicativo: {0} ({1})"
+}
