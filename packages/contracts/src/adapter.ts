@@ -4,6 +4,8 @@ export interface Detection {
   kind: string;
   confidence: "high" | "medium";
   detail: string;
+  packageManager?: "pnpm" | "npm" | "yarn" | "bun";
+  scripts?: string[];
 }
 export interface RuntimeContext {
   root: string;

@@ -9,5 +9,6 @@
   "command.android": "Select Device / Android Doctor",
   "command.toggleReload": "Toggle Smart Reload",
   "view.services": "Services",
-  "command.deployAndroid": "Deploy Android APK"
+  "command.deployAndroid": "Deploy Android APK",
+  "command.generateManifest": "Generate Manifest Draft"
 }
