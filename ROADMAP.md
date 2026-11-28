@@ -47,7 +47,7 @@
 | F01 | blocked     |
 | F02 | in-progress |
 | F03 | in-progress |
-| F04 | planned     |
+| F04 | in-progress |
 | F05 | in-progress |
 | F06 | planned     |
 | F07 | planned     |
@@ -65,7 +65,7 @@
 | H03 | implemented |
 | H04 | in-progress |
 | H05 | in-progress |
-| H06 | planned     |
+| H06 | in-progress |
 | H07 | planned     |
 | H08 | in-progress |
 | I01 | implemented |
@@ -148,6 +148,10 @@ Prepare a randomized scrcpy video-only session with no clipboard, audio, power o
 ## Bounded scrcpy server session
 
 Validate the selected server bytes locally and again on the selected emulator, stage them in a private temporary host directory and a session-specific device path, then start only the pinned video-only command with an explicit 120-second remote timeout. Retry initial socket connection within a bounded startup window, await the video sink and clean up only the scoped tunnel and verified remote file when the server exit is observed. Fail visibly when cleanup cannot be confirmed; no remote global termination. F02/F03 remain in progress: physical ADB/timeout behavior, real decoder and authenticated isolation are not verified.
+
+## Experimental read-only Android Live View
+
+The extension exposes an explicitly approved, local emulator preview using the exact pinned scrcpy server supplied by the user. H.264 Annex B packets are adapted to WebCodecs with SPS-derived codec identifiers, keyframe gating, bounded configuration and relative timestamps. A nonce-only CSP, strict acknowledgement messages, a bounded decoder queue and panel visibility cancellation limit the preview surface. F01 remains blocked and F04/H06 remain in progress pending real VS Code host tests, codec compatibility, visual evidence and security review. No input, clipboard or recording is enabled.
 
 ## Release blockers
 

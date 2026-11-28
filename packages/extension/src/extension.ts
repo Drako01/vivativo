@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import { realpath } from "node:fs/promises";
-import { join, relative } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 import { scan } from "../../scanner/src/scan";
 import { proposeManifest } from "../../scanner/src/proposal";
 import { parseManifest, type Manifest } from "../../contracts/src/manifest";
@@ -26,6 +26,11 @@ import {
 } from "../../adapter-android/src/logcat";
 import { catalogApks } from "../../adapter-android/src/catalog";
 import { resolveApk } from "../../adapter-android/src/metadata";
+import {
+  assertPinnedServer,
+  SCRCPY_PIN,
+} from "../../device-bridge/src/scrcpy-pin";
+import { showLivePreview } from "./live-preview";
 import {
   prepareGradleBuild,
   runGradleBuild,
@@ -104,6 +109,9 @@ export function activate(ctx: vscode.ExtensionContext) {
     deviceRoot: string | undefined,
     selectedAdb: string | undefined;
   let bootBusy = false;
+  let liveBusy = false;
+  let liveAbort: AbortController | undefined;
+  let liveRunning: Promise<void> | undefined;
   let gradleBusy = false;
   let gradleAbort: AbortController | undefined;
   let gradleRunning: Promise<void> | undefined;
@@ -146,6 +154,8 @@ export function activate(ctx: vscode.ExtensionContext) {
     refresh();
   };
   cleanup = async () => {
+    liveAbort?.abort();
+    await liveRunning?.catch(() => undefined);
     gradleAbort?.abort();
     await gradleRunning?.catch(() => undefined);
     await stop();
@@ -672,6 +682,61 @@ export function activate(ctx: vscode.ExtensionContext) {
         }
       },
     );
+  });
+  command("androidLiveView", async () => {
+    trusted();
+    if (liveBusy) throw new Error("live-preview-in-progress");
+    liveBusy = true;
+    try {
+      const folder = await selectRoot();
+      const identity = selectedDevice;
+      const adb = selectedAdb;
+      if (!identity || !adb || deviceRoot !== folder.uri.fsPath)
+        throw new Error("Select emulator for this workspace first");
+      const sdk = await discoverSdk(folder.uri.fsPath);
+      if (!sdk || (await realpath(sdk.adb)) !== adb)
+        throw new Error("Android SDK changed: select the device again");
+      const selected = await vscode.window.showOpenDialog({
+        canSelectMany: false,
+        openLabel: vscode.l10n.t("Select pinned scrcpy 5.0.1 server"),
+      });
+      const uri = selected?.[0];
+      if (!uri || uri.scheme !== "file") return;
+      const bytes = await readBoundedFile(
+        dirname(uri.fsPath),
+        basename(uri.fsPath),
+        SCRCPY_PIN.serverBytes,
+      );
+      assertPinnedServer(bytes);
+      const approve = vscode.l10n.t("Start read-only Live View");
+      if (
+        (await vscode.window.showWarningMessage(
+          vscode.l10n.t(
+            "Mirror {0} for up to two minutes? The verified scrcpy server will be staged on this emulator. The display may contain sensitive data; no recording or control is enabled.",
+            identity.avd,
+          ),
+          { modal: true },
+          approve,
+        )) !== approve
+      )
+        return;
+      trusted();
+      if (
+        selectedDevice !== identity ||
+        deviceRoot !== folder.uri.fsPath ||
+        selectedAdb !== adb ||
+        (await realpath(sdk.adb)) !== adb
+      )
+        throw new Error("Device selection changed");
+      const controller = new AbortController();
+      liveAbort = controller;
+      liveRunning = showLivePreview(adb, identity, bytes, controller);
+      await liveRunning;
+    } finally {
+      liveRunning = undefined;
+      liveAbort = undefined;
+      liveBusy = false;
+    }
   });
   command("androidLogcat", async () => {
     trusted();

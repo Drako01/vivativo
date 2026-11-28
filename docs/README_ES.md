@@ -30,3 +30,7 @@ Vivativo es local-first: no hay telemetría integrada, no se ejecutan scripts de
 Los [recursos de marca](../assets/brand) y el [manual de identidad](brand/README.md) son editables y versionados. El material visual conceptual no es evidencia de ejecución.
 
 Desarrollado por Alejandro Daniel Di Stefano / [ArmoTuSitio.com.ar](https://armotusitio.com.ar). Licencia actual MIT; publicación pendiente.
+
+## Live View experimental
+
+Seleccionar un emulador y ejecutar Open Experimental Android Live View. Elegir el servidor scrcpy 5.0.1 de la [publicación oficial](https://github.com/Genymobile/scrcpy/releases/tag/v5.0.1). Se valida su hash y se solicita autorización antes de iniciar la captura de solo lectura. No hay control táctil, audio ni grabación. La compatibilidad real con WebCodecs en VS Code aún debe verificarse.

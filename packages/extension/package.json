@@ -115,6 +115,11 @@
         "command": "vivativo.androidImages",
         "title": "%command.androidImages%",
         "category": "Vivativo"
+      },
+      {
+        "command": "vivativo.androidLiveView",
+        "title": "%command.androidLiveView%",
+        "category": "Vivativo"
       }
     ],
     "viewsContainers": {
