@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { t } from "./language";
 import {
   credentialBinding,
   databaseCredentialSchema,
@@ -35,7 +36,7 @@ function field(
     validateInput: (value) =>
       databaseCredentialSchema.shape[name].safeParse(value).success
         ? undefined
-        : vscode.l10n.t("Enter a valid value without control characters"),
+        : t("Enter a valid value without control characters"),
   });
 }
 
@@ -43,7 +44,7 @@ async function save(workspace: CredentialWorkspace): Promise<void> {
   const available = databases(await workspace.manifest());
   if (!available.size) {
     void vscode.window.showInformationMessage(
-      vscode.l10n.t("The manifest declares no database services"),
+      t("The manifest declares no database services"),
     );
     return;
   }
@@ -53,16 +54,16 @@ async function save(workspace: CredentialWorkspace): Promise<void> {
       label: id,
       description: `${binding.engine} · ${binding.host}:${binding.port}`,
       detail: stored.has(id)
-        ? vscode.l10n.t("Credential stored; saving replaces it")
-        : vscode.l10n.t("No credential stored"),
+        ? t("Credential stored; saving replaces it")
+        : t("No credential stored"),
       binding,
     })),
-    { placeHolder: vscode.l10n.t("Select a database service") },
+    { placeHolder: t("Select a database service") },
   );
   if (!picked) return;
   const username = await field(
     "username",
-    vscode.l10n.t(
+    t(
       "User name for {0} (leave empty if the engine does not use one)",
       picked.description,
     ),
@@ -70,14 +71,11 @@ async function save(workspace: CredentialWorkspace): Promise<void> {
   if (username === undefined) return;
   const password = await field(
     "password",
-    vscode.l10n.t("Password for {0}", picked.description),
+    t("Password for {0}", picked.description),
     true,
   );
   if (password === undefined) return;
-  const database = await field(
-    "database",
-    vscode.l10n.t("Database name (optional)"),
-  );
+  const database = await field("database", t("Database name (optional)"));
   if (database === undefined) return;
   workspace.trusted();
   // The endpoint shown to the user must still be the declared one.
@@ -90,12 +88,12 @@ async function save(workspace: CredentialWorkspace): Promise<void> {
     ...(database ? { database } : {}),
   });
   void vscode.window.showInformationMessage(
-    vscode.l10n.t("Credential saved in VS Code Secret Storage"),
+    t("Credential saved in VS Code Secret Storage"),
   );
 }
 
 async function confirmRemoval(message: string): Promise<boolean> {
-  const accept = vscode.l10n.t("Remove");
+  const accept = t("Remove");
   return (
     (await vscode.window.showWarningMessage(
       message,
@@ -107,13 +105,11 @@ async function confirmRemoval(message: string): Promise<boolean> {
 
 async function removeOne(workspace: CredentialWorkspace): Promise<void> {
   const service = await vscode.window.showQuickPick(workspace.vault.list(), {
-    placeHolder: vscode.l10n.t("Select a stored credential"),
+    placeHolder: t("Select a stored credential"),
   });
   if (
     service &&
-    (await confirmRemoval(
-      vscode.l10n.t("Remove the stored credential for {0}?", service),
-    ))
+    (await confirmRemoval(t("Remove the stored credential for {0}?", service)))
   )
     await workspace.vault.remove(service);
 }
@@ -121,7 +117,7 @@ async function removeOne(workspace: CredentialWorkspace): Promise<void> {
 async function removeAll(workspace: CredentialWorkspace): Promise<void> {
   if (
     await confirmRemoval(
-      vscode.l10n.t("Remove every stored credential for this workspace?"),
+      t("Remove every stored credential for this workspace?"),
     )
   )
     await workspace.vault.clear();
@@ -132,19 +128,19 @@ export async function manageDatabaseCredentials(
 ): Promise<void> {
   // Removal never depends on a readable manifest.
   const actions = [
-    { label: vscode.l10n.t("Save or replace a credential"), run: save },
+    { label: t("Save or replace a credential"), run: save },
     ...(workspace.vault.list().length
       ? [
-          { label: vscode.l10n.t("Remove one credential"), run: removeOne },
+          { label: t("Remove one credential"), run: removeOne },
           {
-            label: vscode.l10n.t("Remove all workspace credentials"),
+            label: t("Remove all workspace credentials"),
             run: removeAll,
           },
         ]
       : []),
   ];
   const action = await vscode.window.showQuickPick(actions, {
-    placeHolder: vscode.l10n.t("Manage database credentials"),
+    placeHolder: t("Manage database credentials"),
   });
   await action?.run(workspace);
 }

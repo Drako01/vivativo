@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { t } from "./language";
 import { randomBytes } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import {
@@ -43,7 +44,7 @@ export async function showLivePreview(
   signal.throwIfAborted();
   const panel = vscode.window.createWebviewPanel(
     "vivativo.androidLiveView",
-    vscode.l10n.t("Android Live View: {0}", identity.avd),
+    t("Android Live View: {0}", identity.avd),
     vscode.ViewColumn.Beside,
     { enableScripts: true, localResourceRoots: [] },
   );
@@ -136,23 +137,23 @@ export async function showLivePreview(
   try {
     const ready = wait(0);
     panel.webview.html = previewHtml(randomBytes(16).toString("hex"), {
-      waiting: vscode.l10n.t("Waiting for Android video"),
+      waiting: t("Waiting for Android video"),
       live: approveInput
-        ? vscode.l10n.t("Live video — touch enabled")
-        : vscode.l10n.t("Live video — read only"),
+        ? t("Live video — touch enabled")
+        : t("Live video — read only"),
       interactive: !!approveInput,
-      renderedFps: vscode.l10n.t("Rendered frames/s"),
-      back: vscode.l10n.t("Back"),
-      home: vscode.l10n.t("Home"),
-      overview: vscode.l10n.t("Recent apps"),
-      enter: vscode.l10n.t("Enter"),
-      delete: vscode.l10n.t("Backspace"),
-      keyboardHint: vscode.l10n.t(
+      renderedFps: t("Rendered frames/s"),
+      back: t("Back"),
+      home: t("Home"),
+      overview: t("Recent apps"),
+      enter: t("Enter"),
+      delete: t("Backspace"),
+      keyboardHint: t(
         "Focus the Android display to type, including Spanish and Portuguese accented letters, or use navigation keys. The mouse wheel scrolls. No paste or IME.",
       ),
-      unsupported: vscode.l10n.t("WebCodecs is unavailable"),
-      failed: vscode.l10n.t("Android video decoding failed"),
-      screen: vscode.l10n.t("Android emulator display"),
+      unsupported: t("WebCodecs is unavailable"),
+      failed: t("Android video decoding failed"),
+      screen: t("Android emulator display"),
     });
     await ready;
     const wire = new DecoderWire();

@@ -129,6 +129,25 @@ export async function run(): Promise<void> {
       .find((tab) => tab.label === "Vivativo Control Panel"),
   );
 
+  // The language setting works without any VS Code language pack.
+  const settings = vscode.workspace.getConfiguration("vivativo");
+  for (const [language, title] of [
+    ["es", "Vivativo · Panel de control"],
+    ["en", "Vivativo Control Panel"],
+    [undefined, "Vivativo Control Panel"],
+  ]) {
+    await settings.update(
+      "language",
+      language,
+      vscode.ConfigurationTarget.Global,
+    );
+    await until("panel title " + title, () =>
+      vscode.window.tabGroups.all
+        .flatMap((group) => group.tabs)
+        .find((tab) => tab.label === title),
+    );
+  }
+
   const report = JSON.parse(
     await document("vivativo.exportDiagnostics", "json"),
   );

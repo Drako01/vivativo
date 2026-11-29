@@ -2,6 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
+import {
+  formatMessage,
+  languageChoice,
+} from "../packages/extension/src/messages";
 
 const folder = "packages/extension";
 const json = async (name: string): Promise<Record<string, string>> =>
@@ -23,7 +27,7 @@ const placeholders = (text: string) =>
 test("every runtime message is translated with the same placeholders", async () => {
   const used = new Set<string>();
   for (const { text } of await sources())
-    for (const match of text.matchAll(/l10n\.t\(\s*("(?:[^"\\]|\\.)*")/g))
+    for (const match of text.matchAll(/\bt\(\s*("(?:[^"\\]|\\.)*")/g))
       used.add(JSON.parse(match[1]!));
   assert.ok(used.size > 100);
   for (const locale of ["es", "pt-br"]) {
@@ -40,6 +44,28 @@ test("every runtime message is translated with the same placeholders", async () 
         `${locale}: ${key}`,
       );
   }
+});
+
+test("messages go through the language the user picked", async () => {
+  // Calling VS Code directly would ignore the Vivativo language setting.
+  assert.deepEqual(
+    (await sources())
+      .filter(
+        ({ name, text }) => name !== "language.ts" && /l10n\.t\(/.test(text),
+      )
+      .map(({ name }) => name),
+    [],
+  );
+});
+
+test("a picked language formats like VS Code and falls back to English", () => {
+  const bundle = { "{0} of {1}": "{1} de {0}" };
+  assert.equal(formatMessage(bundle, "{0} of {1}", ["a", 2]), "2 de a");
+  assert.equal(formatMessage({}, "Ready {0}", [1]), "Ready 1");
+  assert.equal(formatMessage({}, "Keep {1}", ["only one"]), "Keep {1}");
+  assert.equal(languageChoice("es"), "es");
+  for (const value of ["fr", "", undefined, 1, "__proto__"])
+    assert.equal(languageChoice(value), undefined);
 });
 
 test("dialogs and pickers contain no untranslated text", async () => {

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   controlPanelHtml,
   isDetachRequest,
+  languageRequest,
   panelAction,
   type PanelLabels,
 } from "../packages/extension/src/control-panel-html";
@@ -85,6 +86,7 @@ test("no message parser accepts malformed or privileged input", () => {
     const label = JSON.stringify(value) ?? String(value);
     assert.equal(panelAction(value), undefined, label);
     assert.equal(isDetachRequest(value), false, label);
+    assert.equal(languageRequest(value), undefined, label);
     assert.equal(webPreviewMessage(value), undefined, label);
     assert.equal(parsePreviewInput(value), undefined, label);
     assert.equal(parsePreviewReply(value), undefined, label);

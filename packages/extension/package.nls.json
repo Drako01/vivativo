@@ -32,5 +32,7 @@
   "command.openControlPanel": "Open Control Panel",
   "view.launcher": "Control Panel",
   "command.androidSmartReload": "Toggle Android Smart Reload",
-  "command.androidSnapshot": "Capture Android Snapshot"
+  "command.androidSnapshot": "Capture Android Snapshot",
+  "setting.language": "Language of the Vivativo panel, dialogs and messages. Command names follow the VS Code display language. Open views change when you reopen them.",
+  "setting.language.auto": "Automatic (VS Code language)"
 }

@@ -32,5 +32,7 @@
   "command.openControlPanel": "Abrir panel de control",
   "view.launcher": "Panel de control",
   "command.androidSmartReload": "Alternar recarga inteligente Android",
-  "command.androidSnapshot": "Capturar pantalla Android"
+  "command.androidSnapshot": "Capturar pantalla Android",
+  "setting.language": "Idioma del panel, los diálogos y los mensajes de Vivativo. Los nombres de los comandos siguen el idioma de VS Code. Las vistas abiertas cambian al volver a abrirlas.",
+  "setting.language.auto": "Automático (idioma de VS Code)"
 }
