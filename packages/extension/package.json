@@ -35,6 +35,18 @@
     "virtualWorkspaces": false
   },
   "contributes": {
+    "jsonValidation": [
+      {
+        "fileMatch": "vivativo.json",
+        "url": "./schemas/vivativo.schema.json"
+      }
+    ],
+    "yamlValidation": [
+      {
+        "fileMatch": "vivativo.yaml",
+        "url": "./schemas/vivativo.schema.json"
+      }
+    ],
     "configuration": {
       "title": "Vivativo",
       "properties": {

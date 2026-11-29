@@ -79,6 +79,7 @@ try {
     "README.md",
     generated,
     "assets/icon.png",
+    "schemas/vivativo.schema.json",
     "l10n/bundle.l10n.es.json",
     "l10n/bundle.l10n.pt-br.json",
     ...(process.platform === "win32" && process.arch === "x64"

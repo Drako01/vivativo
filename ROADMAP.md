@@ -7,9 +7,9 @@
 | A01 | verified    |
 | A02 | verified    |
 | A03 | implemented |
-| A04 | in-progress |
+| A04 | verified    |
 | A05 | implemented |
-| A06 | in-progress |
+| A06 | implemented |
 | A07 | verified    |
 | A08 | implemented |
 | B01 | implemented |
@@ -19,14 +19,14 @@
 | B05 | implemented |
 | B06 | in-progress |
 | B07 | implemented |
-| B08 | in-progress |
+| B08 | implemented |
 | C01 | implemented |
 | C02 | implemented |
 | C03 | implemented |
 | C04 | implemented |
 | C05 | implemented |
-| C06 | in-progress |
-| C07 | in-progress |
+| C06 | verified    |
+| C07 | verified    |
 | C08 | implemented |
 | D01 | in-progress |
 | D02 | in-progress |
@@ -340,6 +340,10 @@ An explicitly approved external viewer runs a scrcpy client that the developer i
 ## Live View transport isolation
 
 The stream no longer uses `adb forward`: both connections go through the local ADB server to the session's socket, so Live View adds no listening port. Custom or remote ADB servers are refused. Framing, backpressure and cleanup are unchanged. F03 is implemented; authentication relies on the ADB server trust boundary, as recorded in ADR-005.
+
+## Editor schema, decision records and ownership evidence
+
+A JSON Schema generated from the runtime manifest schema validates `vivativo.json` in VS Code, and `vivativo.yaml` with a YAML extension; a test keeps it current, and valid and invalid fixtures are checked by both the runtime and the examples in the documentation. Cross-service rules are enforced by the extension, not by the editor schema. ADR-001, ADR-002 and ADR-006 describe the current design and ADR-004 records the security model. C06 and C07 are verified by integration tests on Windows and Linux that keep unrelated processes, external listeners and external Compose services alive, and report occupied ports without stopping them. A04, C06 and C07 are verified; A06 and B08 are implemented.
 
 ## Release blockers
 

@@ -191,3 +191,5 @@ Smart Reload can be paused per service and shows reload times. A failed Android 
 **Open Web Preview** shows a local web app inside VS Code, and offers the browser when the page does not allow being embedded.
 
 If the embedded view does not work for you, **Open or Close External scrcpy Viewer** runs the scrcpy client you installed.
+
+VS Code validates `vivativo.json` against the bundled schema; for `vivativo.yaml` a YAML extension such as Red Hat YAML applies it.

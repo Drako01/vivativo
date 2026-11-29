@@ -1,0 +1,353 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "version": { "type": "number", "const": 1 },
+    "workspace": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "defaultProfile": {
+          "type": "string",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,63}$"
+        }
+      },
+      "required": ["name", "defaultProfile"],
+      "additionalProperties": false
+    },
+    "profiles": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,63}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "services": {
+            "minItems": 1,
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,63}$"
+            }
+          }
+        },
+        "required": ["services"],
+        "additionalProperties": false
+      }
+    },
+    "services": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,63}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "default": "service",
+            "type": "string",
+            "enum": ["service", "job", "device"]
+          },
+          "adapter": {
+            "type": "string",
+            "enum": [
+              "command",
+              "go",
+              "nextjs",
+              "node",
+              "web-preview",
+              "android-native",
+              "docker-compose",
+              "database"
+            ]
+          },
+          "databaseEngine": {
+            "type": "string",
+            "enum": [
+              "postgresql",
+              "mysql",
+              "mariadb",
+              "mongodb",
+              "redis",
+              "valkey",
+              "sqlserver"
+            ]
+          },
+          "cwd": { "default": ".", "type": "string" },
+          "exec": {
+            "type": "object",
+            "properties": {
+              "file": { "type": "string", "minLength": 1, "maxLength": 512 },
+              "args": {
+                "default": [],
+                "maxItems": 128,
+                "type": "array",
+                "items": { "type": "string", "maxLength": 4096 }
+              }
+            },
+            "required": ["file"],
+            "additionalProperties": false
+          },
+          "compose": {
+            "type": "object",
+            "properties": {
+              "file": { "type": "string", "minLength": 1, "maxLength": 512 },
+              "service": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$"
+              }
+            },
+            "required": ["file", "service"],
+            "additionalProperties": false
+          },
+          "migration": { "type": "boolean" },
+          "go": {
+            "type": "object",
+            "properties": {
+              "package": {
+                "type": "string",
+                "maxLength": 256,
+                "pattern": "^\\.(?:\\/(?!\\.{1,3}(?:\\/|$))[A-Za-z0-9_.-]+)*$"
+              },
+              "args": {
+                "default": [],
+                "maxItems": 128,
+                "type": "array",
+                "items": { "type": "string", "maxLength": 4096 }
+              }
+            },
+            "required": ["package"],
+            "additionalProperties": false
+          },
+          "restart": {
+            "type": "object",
+            "properties": {
+              "maxRetries": { "type": "integer", "minimum": 1, "maximum": 10 },
+              "backoffMs": {
+                "default": 1000,
+                "type": "integer",
+                "minimum": 100,
+                "maximum": 60000
+              }
+            },
+            "required": ["maxRetries"],
+            "additionalProperties": false
+          },
+          "mode": {
+            "default": "managed",
+            "type": "string",
+            "enum": ["managed", "attach"]
+          },
+          "dependsOn": {
+            "default": [],
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "service": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,63}$"
+                },
+                "condition": {
+                  "type": "string",
+                  "enum": ["started", "healthy", "completed"]
+                }
+              },
+              "required": ["service", "condition"],
+              "additionalProperties": false
+            }
+          },
+          "health": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": { "type": "string", "const": "http" },
+                      "url": { "type": "string", "format": "uri" },
+                      "status": {
+                        "default": 200,
+                        "type": "integer",
+                        "minimum": 100,
+                        "maximum": 599
+                      }
+                    },
+                    "required": ["type", "url"],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": { "type": "string", "const": "tcp" },
+                      "port": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 65535
+                      },
+                      "host": {
+                        "default": "127.0.0.1",
+                        "type": "string",
+                        "enum": ["127.0.0.1", "::1"]
+                      }
+                    },
+                    "required": ["type", "port"],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": { "type": "string", "const": "command" },
+                      "exec": {
+                        "type": "object",
+                        "properties": {
+                          "file": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 512
+                          },
+                          "args": {
+                            "default": [],
+                            "maxItems": 128,
+                            "type": "array",
+                            "items": { "type": "string", "maxLength": 4096 }
+                          }
+                        },
+                        "required": ["file"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": ["type", "exec"],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "all": {
+                    "minItems": 1,
+                    "maxItems": 16,
+                    "type": "array",
+                    "items": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": { "type": "string", "const": "http" },
+                            "url": { "type": "string", "format": "uri" },
+                            "status": {
+                              "default": 200,
+                              "type": "integer",
+                              "minimum": 100,
+                              "maximum": 599
+                            }
+                          },
+                          "required": ["type", "url"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": { "type": "string", "const": "tcp" },
+                            "port": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 65535
+                            },
+                            "host": {
+                              "default": "127.0.0.1",
+                              "type": "string",
+                              "enum": ["127.0.0.1", "::1"]
+                            }
+                          },
+                          "required": ["type", "port"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": { "type": "string", "const": "command" },
+                            "exec": {
+                              "type": "object",
+                              "properties": {
+                                "file": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 512
+                                },
+                                "args": {
+                                  "default": [],
+                                  "maxItems": 128,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "maxLength": 4096
+                                  }
+                                }
+                              },
+                              "required": ["file"],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": ["type", "exec"],
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": ["all"],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "timeoutMs": {
+            "default": 30000,
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 600000
+          },
+          "url": { "type": "string", "format": "uri" },
+          "watch": {
+            "type": "object",
+            "properties": {
+              "strategy": {
+                "type": "string",
+                "enum": [
+                  "native-hmr",
+                  "restart",
+                  "incremental-redeploy",
+                  "manual-review",
+                  "none"
+                ]
+              },
+              "include": {
+                "default": [],
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "exclude": {
+                "default": [],
+                "type": "array",
+                "items": { "type": "string" }
+              }
+            },
+            "required": ["strategy"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["adapter"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["version", "workspace", "profiles", "services"],
+  "additionalProperties": false,
+  "title": "Vivativo workspace"
+}
