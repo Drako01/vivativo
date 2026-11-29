@@ -147,3 +147,5 @@ Declared **Docker Compose** services start with `up --wait`; Stop Workspace stop
 **Manage Database Credentials** keeps per-workspace database credentials in VS Code Secret Storage, bound to the declared local endpoint. PostgreSQL, MySQL, MariaDB, MongoDB, Redis, Valkey and SQL Server attachments use them to prove readiness with an authenticated check (SQL Server is not yet verified against a real server). See [database management](docs/database-management.md).
 
 **Export Diagnostics** opens a redacted report of service states and recent logs as an unsaved document for you to review before sharing.
+
+A managed service may add `restart: { maxRetries: 3, backoffMs: 1000 }` to be restarted after a crash with bounded exponential backoff. It is off by default.

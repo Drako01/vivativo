@@ -1,6 +1,8 @@
 import type { Manifest, ServiceSpec } from "../../contracts/src/manifest";
 import type { ServicePhase } from "../../contracts/src/events";
 import { dependencyOrder } from "./dag";
+import { RestartBudget } from "./restart-budget";
+import { setTimeout as delay } from "node:timers/promises";
 import { startProcess, type OwnedProcess } from "../../runtime/src/process";
 import { confined, directory } from "../../runtime/src/paths";
 import { startCompose, type ComposeResource } from "../../runtime/src/compose";
@@ -37,6 +39,7 @@ export class Session {
   private stopping = false;
   private pendingStop?: Promise<void>;
   private activeOperation?: Promise<void>;
+  private readonly budgets = new Map<string, RestartBudget>();
   private readonly order: string[];
   constructor(
     private root: string,
@@ -52,6 +55,8 @@ export class Session {
     for (const id of this.order) {
       this.states.set(id, { phase: "idle", ownership: "external" });
       this.logs.set(id, new LogBuffer());
+      const restart = manifest.services[id]!.restart;
+      if (restart) this.budgets.set(id, new RestartBudget(restart));
     }
   }
   private update(id: string, phase: ServicePhase, error?: string) {
@@ -140,7 +145,7 @@ export class Session {
           entry.phase === "ready" &&
           spec.kind !== "job"
         )
-          this.update(id, "failed", "process-exit: " + code);
+          void this.recover(id, spec, entry, owned, "process-exit: " + code);
       });
     }
     if (spec.kind === "job") {
@@ -187,7 +192,46 @@ export class Session {
         this.update(id, "degraded", reason);
       }
     } else {
+      this.budgets.get(id)?.ready();
       this.update(id, "ready");
+    }
+  }
+  /** Retries a crashed service within its budget; Stop cancels the wait. */
+  private async recover(
+    id: string,
+    spec: ServiceSpec,
+    entry: Entry,
+    crashed: OwnedProcess,
+    reason: string,
+  ) {
+    const budget = this.budgets.get(id);
+    if (!budget) return this.update(id, "failed", reason);
+    const signal = this.aborter.signal;
+    for (;;) {
+      const wait = budget.next();
+      if (wait === undefined)
+        return this.update(id, "failed", "restart-limit-reached");
+      this.record(id, `${reason}; restarting in ${wait} ms`);
+      this.update(id, "reloading", reason);
+      try {
+        await delay(wait, undefined, { signal });
+        while (this.busy) await this.activeOperation?.catch(() => undefined);
+      } catch {
+        return;
+      }
+      // A manual restart or Stop may have replaced the crashed process.
+      if (this.stopping || (entry.process && entry.process !== crashed)) return;
+      const operation = this.runRestart(id, spec, entry);
+      this.activeOperation = operation;
+      try {
+        await operation;
+        return;
+      } catch (error) {
+        if (this.stopping) return;
+        reason = error instanceof Error ? error.message : "unknown-error";
+        if (reason.startsWith("Plan changed"))
+          return this.update(id, "failed", reason);
+      }
     }
   }
   async start() {
@@ -236,6 +280,7 @@ export class Session {
       entry.ownership !== "managed"
     )
       throw new Error("restart-not-allowed");
+    this.budgets.get(id)?.reset();
     const operation = this.runRestart(id, spec, entry);
     this.activeOperation = operation;
     await operation;

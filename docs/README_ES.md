@@ -72,3 +72,5 @@ Los servicios de **Docker Compose** declarados se inician con `up --wait`; al de
 **Gestionar credenciales de bases de datos** guarda las credenciales de cada workspace en Secret Storage de VS Code, atadas al endpoint local declarado. PostgreSQL, MySQL, MariaDB, MongoDB, Redis, Valkey y SQL Server ya las usan para verificar la disponibilidad de forma autenticada (SQL Server todavía no se probó contra un servidor real).
 
 **Exportar diagnóstico** abre, sin guardarlo, un informe redactado con estados y registros recientes para que lo revises antes de compartirlo.
+
+Un servicio administrado puede declarar `restart: { maxRetries: 3, backoffMs: 1000 }` para reiniciarse tras una caída, con espera exponencial y límite de intentos. Está desactivado por defecto.
