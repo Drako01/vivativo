@@ -1,6 +1,8 @@
 # Publishes Vivativo to the Visual Studio Marketplace and Open VSX.
-# It only runs by hand: nothing is published by a push, a merge, a tag or a
-# schedule. Setup and checklist: docs/RELEASE.md.
+# Merging a pull request into main that changes the version in
+# packages/extension/package.json publishes that version: the merge is the
+# owner's approval. A merge that keeps the version publishes nothing. The manual
+# run finishes a partial release. Setup and checklist: docs/RELEASE.md.
 #
 # One VSIX is built on Windows (it contains the Windows process supervisor, which
 # only compiles there), verified, identified by SHA-256 and that same file is
@@ -8,6 +10,8 @@
 name: publish
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       confirmation:
@@ -26,11 +30,6 @@ on:
 
 permissions: {}
 
-# One release at a time, never cancelled half-way.
-concurrency:
-  group: publish
-  cancel-in-progress: false
-
 jobs:
   authorize:
     name: Authorize release
@@ -38,28 +37,51 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+      pull-requests: read # find the pull request a pushed commit came from
+    outputs:
+      publish: ${{ steps.plan.outputs.publish }}
+      version: ${{ steps.plan.outputs.version }}
     steps:
-      - name: Require the main branch and the typed confirmation
+      - name: Require the main branch, and the typed confirmation when run by hand
         env:
           REF: ${{ github.ref }}
+          EVENT: ${{ github.event_name }}
           CONFIRMATION: ${{ inputs.confirmation }}
         run: |
           [ "$REF" = refs/heads/main ] || { echo "::error::Releases run from main only."; exit 1; }
-          [ "$CONFIRMATION" = PUBLISH_VIVATIVO ] || { echo "::error::The confirmation text does not match."; exit 1; }
+          [ "$EVENT" = push ] || [ "$CONFIRMATION" = PUBLISH_VIVATIVO ] || { echo "::error::The confirmation text does not match."; exit 1; }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0 # the version before this push is read from history
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-      - name: Require a prepared release
+      - name: Decide whether this run publishes
+        id: plan
         env:
-          VERSION: ${{ inputs.version }}
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          REQUESTED: ${{ inputs.version }}
+        run: node scripts/release-plan.mjs
+      - name: Require a merged pull request
+        if: github.event_name == 'push' && steps.plan.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          merged=$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA/pulls" --jq '[.[] | select(.merged_at != null and .base.ref == "main")] | length')
+          [ "$merged" -ge 1 ] || { echo "::error::This version did not arrive through a pull request merged into main."; exit 1; }
+      - name: Require a prepared release
+        if: steps.plan.outputs.publish == 'true'
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
         run: node scripts/release-check.mjs "$VERSION"
 
   databases:
     name: Database fixtures
     needs: authorize
+    if: needs.authorize.outputs.publish == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -79,6 +101,7 @@ jobs:
   package:
     name: Verify and package on Windows
     needs: authorize
+    if: needs.authorize.outputs.publish == 'true'
     runs-on: windows-latest
     timeout-minutes: 30
     permissions:
@@ -103,28 +126,31 @@ jobs:
       - name: Name the release file and record its checksum
         shell: bash
         env:
-          VERSION: ${{ inputs.version }}
+          VERSION: ${{ needs.authorize.outputs.version }}
         run: node scripts/vsix-checksum.mjs write "vivativo-$VERSION.vsix"
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: vivativo-${{ inputs.version }}.vsix
+          subject-path: vivativo-${{ needs.authorize.outputs.version }}.vsix
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release
           path: |
-            vivativo-${{ inputs.version }}.vsix
-            vivativo-${{ inputs.version }}.vsix.sha256
+            vivativo-${{ needs.authorize.outputs.version }}.vsix
+            vivativo-${{ needs.authorize.outputs.version }}.vsix.sha256
             reports/sbom.cdx.json
           if-no-files-found: error
           retention-days: 90
 
   marketplace:
     name: Publish to the Visual Studio Marketplace
-    needs: [databases, package]
+    needs: [authorize, databases, package]
     if: inputs.registries != 'open-vsx'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: marketplace
+    concurrency:
+      group: publish-marketplace
+      cancel-in-progress: false # never stop a publication half-way
     permissions:
       contents: read
       id-token: write # Marketplace Trusted Publishing
@@ -142,20 +168,23 @@ jobs:
           name: release
       - name: Verify it is the packaged VSIX
         env:
-          VERSION: ${{ inputs.version }}
+          VERSION: ${{ needs.authorize.outputs.version }}
         run: node scripts/vsix-checksum.mjs check "vivativo-$VERSION.vsix"
       - name: Publish
         env:
-          VERSION: ${{ inputs.version }}
+          VERSION: ${{ needs.authorize.outputs.version }}
         run: pnpm exec vsce publish --oidc --packagePath "vivativo-$VERSION.vsix" --skip-duplicate
 
   open-vsx:
     name: Publish to Open VSX
-    needs: [databases, package]
+    needs: [authorize, databases, package]
     if: inputs.registries != 'marketplace'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: open-vsx
+    concurrency:
+      group: publish-open-vsx
+      cancel-in-progress: false # never stop a publication half-way
     permissions:
       contents: read
       id-token: write # Open VSX trusted publishing
@@ -173,17 +202,17 @@ jobs:
           name: release
       - name: Verify it is the packaged VSIX
         env:
-          VERSION: ${{ inputs.version }}
+          VERSION: ${{ needs.authorize.outputs.version }}
         run: node scripts/vsix-checksum.mjs check "vivativo-$VERSION.vsix"
       - name: Publish and wait for it to become active
         env:
-          VERSION: ${{ inputs.version }}
+          VERSION: ${{ needs.authorize.outputs.version }}
         run: node scripts/open-vsx-publish.mjs "vivativo-$VERSION.vsix" "$VERSION"
 
   release:
     # Only when every requested registry succeeded.
     name: GitHub release
-    needs: [marketplace, open-vsx]
+    needs: [authorize, marketplace, open-vsx]
     if: ${{ !cancelled() && !failure() && (needs.marketplace.result == 'success' || needs.open-vsx.result == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -203,7 +232,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          VERSION: ${{ inputs.version }}
+          VERSION: ${{ needs.authorize.outputs.version }}
         run: |
           node scripts/vsix-checksum.mjs check "vivativo-$VERSION.vsix"
           if gh release view "v$VERSION" > /dev/null 2>&1; then

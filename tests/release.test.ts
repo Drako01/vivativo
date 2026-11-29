@@ -8,7 +8,7 @@ const workflow = async (name: string) =>
     "\n",
   );
 
-test("publishing can only be started by hand and with confirmation", async () => {
+test("publishing starts only from main, and by hand only with confirmation", async () => {
   const publish = await workflow("publish.yml");
   const triggers = publish.slice(
     publish.indexOf("\non:\n"),
@@ -16,15 +16,44 @@ test("publishing can only be started by hand and with confirmation", async () =>
   );
   assert.deepEqual(
     [...triggers.matchAll(/^ {2}(\w+):/gm)].map((match) => match[1]),
-    ["workflow_dispatch"],
+    ["push", "workflow_dispatch"],
   );
+  assert.match(triggers, /push:\n {4}branches: \[main\]\n/);
   assert.match(publish, /"\$CONFIRMATION" = PUBLISH_VIVATIVO/);
   assert.match(publish, /"\$REF" = refs\/heads\/main/);
+  assert.match(publish, /\.merged_at != null and \.base\.ref == "main"/);
   assert.match(publish, /\npermissions: \{\}\n/);
   // No stored tokens, and third-party actions are pinned to a commit.
   assert.doesNotMatch(publish, /secrets\./);
   for (const [, action] of publish.matchAll(/uses: (\S+)/g))
     assert.match(action!, /@[a-f0-9]{40}$/);
+});
+
+test("nothing is built or published without a release plan", async () => {
+  const publish = await workflow("publish.yml");
+  const job = (name: string) =>
+    publish.slice(publish.indexOf(`\n  ${name}:\n`) + 1).split("\n\n")[0]!;
+  for (const name of ["databases", "package"])
+    assert.match(job(name), /if: needs\.authorize\.outputs\.publish == 'true'/);
+  // The stores wait for both, so a skipped plan skips them too.
+  for (const name of ["marketplace", "open-vsx"]) {
+    assert.match(job(name), /needs: \[authorize, databases, package\]/);
+    assert.doesNotMatch(job(name), /always\(\)|cancelled\(\)/);
+  }
+});
+
+test("a merge publishes only when it changes the version", async () => {
+  const { releasePlan } = await import("../scripts/release-plan.mjs");
+  const push = { event: "push", version: "0.1.0", previous: "0.1.0" };
+  assert.equal(releasePlan(push).publish, false);
+  assert.deepEqual(releasePlan({ ...push, version: "0.1.1" }), {
+    publish: true,
+    version: "0.1.1",
+  });
+  assert.deepEqual(
+    releasePlan({ ...push, event: "workflow_dispatch", requested: "0.1.0" }),
+    { publish: true, version: "0.1.0" },
+  );
 });
 
 test("no other workflow publishes anything", async () => {
@@ -60,7 +89,7 @@ test("only a prepared release passes the check", async () => {
 });
 
 test("the version in the tree is a prepared release", async () => {
-  // Publishing itself still needs the manual run guarded by the tests above.
+  // Publishing itself still needs the triggers guarded by the tests above.
   const { releaseProblems } = await import("../scripts/release-check.mjs");
   const manifest = JSON.parse(
     await readFile("packages/extension/package.json", "utf8"),
