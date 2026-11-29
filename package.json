@@ -30,9 +30,9 @@
     "typescript-eslint": "8.33.0"
   },
   "dependencies": {
-    "minimatch": "10.0.1",
+    "minimatch": "10.2.6",
     "pg": "8.16.3",
-    "yaml": "2.8.0",
-    "zod": "3.25.56"
+    "yaml": "2.8.4",
+    "zod": "4.6.6"
   }
 }

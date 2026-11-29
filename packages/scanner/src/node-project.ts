@@ -14,9 +14,9 @@ const lockfiles: Record<string, PackageManager> = {
 };
 const metadata = z.object({
   packageManager: z.string().optional(),
-  scripts: z.record(z.string()).default({}),
-  dependencies: z.record(z.string()).default({}),
-  devDependencies: z.record(z.string()).default({}),
+  scripts: z.record(z.string(), z.string()).default({}),
+  dependencies: z.record(z.string(), z.string()).default({}),
+  devDependencies: z.record(z.string(), z.string()).default({}),
 });
 
 async function regularFile(path: string): Promise<boolean> {
