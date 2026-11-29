@@ -2,7 +2,8 @@ import type { Manifest, ServiceSpec } from "../../contracts/src/manifest";
 import type { ServicePhase } from "../../contracts/src/events";
 import { dependencyOrder } from "./dag";
 import { startProcess, type OwnedProcess } from "../../runtime/src/process";
-import { directory } from "../../runtime/src/paths";
+import { confined, directory } from "../../runtime/src/paths";
+import { startCompose, type ComposeResource } from "../../runtime/src/compose";
 import { waitHealthy } from "../../runtime/src/health";
 import { assertPortsAvailable } from "../../runtime/src/ports";
 import { LogBuffer } from "../../runtime/src/redact";
@@ -25,6 +26,7 @@ type Entry = {
   phase: ServicePhase;
   ownership: "managed" | "external";
   process?: OwnedProcess;
+  compose?: ComposeResource;
   error?: string;
 };
 export class Session {
@@ -58,15 +60,42 @@ export class Session {
     e.error = error;
     this.change();
   }
+  private record(id: string, line: string) {
+    this.logs.get(id)?.append(line);
+    this.output(id, line);
+  }
+  /** Stops whatever this session started for a service. */
+  private async release(entry: Entry) {
+    await entry.process?.stop();
+    entry.process = undefined;
+    await entry.compose?.stop();
+    entry.compose = undefined;
+  }
   private async launch(id: string, spec: ServiceSpec) {
     const entry = this.states.get(id)!;
     const signal = this.aborter.signal;
     await this.assertApproved?.();
     signal.throwIfAborted();
     this.update(id, "starting");
-    if (spec.adapter === "android-native" || spec.adapter === "docker-compose")
+    if (spec.adapter === "android-native")
       throw new Error("adapter-not-implemented");
-    if (spec.mode === "managed") {
+    if (spec.compose) {
+      const cwd = await directory(this.root, spec.cwd);
+      const file = await confined(cwd, spec.compose.file);
+      await this.assertApproved?.();
+      signal.throwIfAborted();
+      entry.compose = await startCompose(
+        {
+          cwd,
+          file,
+          service: spec.compose.service,
+          timeoutMs: spec.timeoutMs,
+        },
+        signal,
+        (line) => this.record(id, line),
+      );
+      if (entry.compose.owned) entry.ownership = "managed";
+    } else if (spec.mode === "managed") {
       if (!spec.exec) throw new Error("missing-command");
       // An occupied port is a conflict even when HTTP readiness fails.
       if (spec.kind !== "job" && spec.health)
@@ -74,10 +103,7 @@ export class Session {
       const cwd = await directory(this.root, spec.cwd);
       await this.assertApproved?.();
       signal.throwIfAborted();
-      const log = (line: string) => {
-        this.logs.get(id)?.append(line);
-        this.output(id, line);
-      };
+      const log = (line: string) => this.record(id, line);
       if (process.platform === "win32") {
         const runtime = this.windowsRuntime;
         const expected = runtime?.executables.get(id);
@@ -187,7 +213,7 @@ export class Session {
         try {
           await this.launch(id, spec);
         } catch (e) {
-          await this.states.get(id)?.process?.stop();
+          await this.release(this.states.get(id)!);
           this.update(
             id,
             "failed",
@@ -224,11 +250,10 @@ export class Session {
     }
     try {
       this.update(id, "stopping");
-      await entry.process?.stop();
-      entry.process = undefined;
+      await this.release(entry);
       await this.launch(id, spec);
     } catch (e) {
-      await entry.process?.stop();
+      await this.release(entry);
       this.update(
         id,
         "failed",
@@ -249,8 +274,18 @@ export class Session {
     for (const id of [...this.order].reverse()) {
       const entry = this.states.get(id)!;
       this.update(id, "stopping");
-      if (entry.ownership === "managed") await entry.process?.stop();
-      this.update(id, "stopped");
+      try {
+        if (entry.ownership === "managed") await this.release(entry);
+        this.update(id, "stopped");
+      } catch (error) {
+        // Report it and keep stopping the remaining services.
+        this.record(id, "stop-failed");
+        this.update(
+          id,
+          "failed",
+          error instanceof Error ? error.message : "stop-failed",
+        );
+      }
     }
   }
   get profileId() {

@@ -233,6 +233,10 @@ Redis and Valkey attachments with a stored credential become ready after `AUTH` 
 
 MySQL and MariaDB attachments with a stored credential become ready after the pinned `mysql2` driver authenticates and runs `SELECT 1`. The driver's clear-text password plugin stays disabled, `LOCAL INFILE` and multiple statements are off, and access, permission and missing-database errors fail immediately with fixed codes. CI runs disposable MySQL 8.4.6 and MariaDB 11.8.3 containers. The three socket probes now share one bounded attempt helper. D04 and DB03 remain in progress: a data persistence fixture, managed lifecycle, TLS and pilot evidence are pending.
 
+## Docker Compose lifecycle
+
+The `docker-compose` adapter starts one declared service with `up --wait` in Compose's usual project, so existing volumes are reused. It refuses non-local engines and never builds, pulls, recreates or removes containers or volumes. Stop acts only on services that were not running before the start; already running services remain external. The Compose file and adjacent `.env` digest are part of the plan approval. CI verifies ownership, external-service preservation and volume data across stop and restart against a real engine. D02 remains in progress: included or extended files are not fingerprinted, and service discovery in the UI, health detail, logs, Windows pilot evidence and image acquisition with approval are pending.
+
 ## Release blockers
 
 - C04: Windows process tree ownership and safe batch runner.

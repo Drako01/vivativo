@@ -50,10 +50,42 @@ The TCP probe and the authenticated check each use up to the service `timeoutMs`
 
 Maintainers can run the real-server test with Docker using `pnpm test:databases`. For each engine it publishes a throwaway container on a random loopback port and removes only that container.
 
+## Docker Compose services
+
+Use the `docker-compose` adapter to start a service that is already defined in a Compose file. Combine it with a `database` attachment when dependents need authenticated readiness:
+
+```yaml
+services:
+  db-container:
+    adapter: docker-compose
+    compose:
+      file: compose.yaml
+      service: postgres
+  db:
+    adapter: database
+    databaseEngine: postgresql
+    mode: attach
+    dependsOn:
+      - service: db-container
+        condition: started
+    health:
+      type: tcp
+      host: 127.0.0.1
+      port: 5432
+```
+
+Declare both names in the profile, and make the API depend on `db` with `condition: healthy`. `compose.file` is relative to the service `cwd` and must stay inside it.
+
+- Vivativo runs `docker compose up --detach --wait --no-build --no-recreate --pull never <service>`. Build or pull images yourself first. Compose also starts that service's own `depends_on`.
+- Docker must be running with a local engine; TCP and SSH contexts or `DOCKER_HOST` values are refused.
+- **Stop Workspace** runs `docker compose stop` only for services that were not running before. Containers and volumes are kept. Services that were already running stay running.
+- If another tool starts services of the same project while Vivativo is starting, they can be attributed to Vivativo. After a cancelled start, check `docker compose ps`: the engine may finish starting a container after the command is cancelled.
+- Review the whole Compose file before approving: it can mount host paths or request privileges. Changes to it or to the adjacent `.env` require a new approval; files pulled in with `include` or `extends` are not tracked.
+
 ## Follow-up acceptance
 
 - Authenticated readiness and disposable integration fixtures for the remaining engines, plus a PostGIS image fixture.
-- Native and Docker Compose lifecycle, per-project ownership and persistent volumes.
+- Native database lifecycle, Compose service discovery and health detail.
 - Explicit migration jobs with dependency gating and sanitized failures.
 - SQLite read-only metadata inspection, without copying user data.
 - Read-only schema inspection for SQL and NoSQL engines; no arbitrary write queries in the initial scope.

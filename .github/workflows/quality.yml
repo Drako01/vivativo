@@ -21,7 +21,7 @@ jobs:
           node-version: 22
       - run: pnpm install --frozen-lockfile
       - run: pnpm verify:fast
-      - name: Test against disposable database servers
+      - name: Test against disposable database servers and Compose
         run: pnpm test:databases
       - name: Show formatting diagnostics on failure
         if: failure()
