@@ -91,3 +91,5 @@ A manual publishing workflow for the Visual Studio Marketplace and Open VSX was 
 Website styles and script are addressed by content hash, so a cached copy cannot style a newer page.
 
 The extension identifier is now `armotusitio.vivativo`, the publisher of the owner's other extensions.
+
+Project analysis, execution plan, computer check, Android images, emulator list and build plans open as readable pages instead of raw data.

@@ -158,7 +158,7 @@ export const PROBLEMS = [
   problem(
     "sdk",
     "No suitable JDK was found.",
-    "Set JAVA_HOME or org.gradle.java.home to a JDK, then run Doctor.",
+    "Set JAVA_HOME or org.gradle.java.home to a JDK, then use Check my computer.",
     ["jdk-missing", "gradle-jdk-not-found"],
   ),
   problem(
@@ -200,7 +200,7 @@ export const PROBLEMS = [
   problem(
     "boot",
     "The emulator did not finish booting.",
-    "Open Doctor, check hardware acceleration and free disk space, and boot it again.",
+    "Use Check my computer, check hardware acceleration and free disk space, and start it again.",
     [
       "android-boot-timeout",
       "emulator-exited-before-boot",
@@ -377,6 +377,7 @@ export const PROBLEMS = [
       "preview-key-invalid",
       "preview-text-invalid",
       "preview-nonce-invalid",
+      "report-nonce-invalid",
       "panel-nonce-invalid",
       "decoder-h264-sps-missing",
       "decoder-generation-invalid",

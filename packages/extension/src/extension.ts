@@ -31,6 +31,15 @@ import {
 import { parseReloadModules } from "../../adapter-android/src/reload-modules";
 import { suggestReloadModules } from "../../adapter-android/src/module-discovery";
 import { redact } from "../../runtime/src/redact";
+import { ReportPanel } from "./report-panel";
+import {
+  avdsReport,
+  detailsReport,
+  doctorReport,
+  imagesReport,
+  planReport,
+  scanReport,
+} from "./reports";
 import { describeError } from "../../contracts/src/errors";
 import { readBoundedFile } from "../../runtime/src/bounded-file";
 import { discoverJdk, discoverSdk } from "../../adapter-android/src/discovery";
@@ -69,7 +78,7 @@ import {
   validApplicationId,
 } from "../../adapter-android/src/logcat";
 import { catalogApks } from "../../adapter-android/src/catalog";
-import { androidDoctor, type CheckId } from "../../adapter-android/src/doctor";
+import { androidDoctor } from "../../adapter-android/src/doctor";
 import { followAppLogcat } from "../../adapter-android/src/logcat-stream";
 import { resolveApk } from "../../adapter-android/src/metadata";
 import {
@@ -196,7 +205,8 @@ export function activate(ctx: vscode.ExtensionContext) {
   showIdle();
   status.command = "vivativo.openControlPanel";
   status.show();
-  ctx.subscriptions.push(output, launcher, status);
+  const reports = new ReportPanel();
+  ctx.subscriptions.push(output, launcher, status, reports);
   let session: Session | undefined,
     root: string | undefined,
     manifest: Manifest | undefined,
@@ -568,21 +578,17 @@ export function activate(ctx: vscode.ExtensionContext) {
     if (vscode.env.remoteName || folders.some((f) => f.uri.scheme !== "file"))
       throw new Error("workspace-not-local");
     // Every folder is scanned and keeps its own identity in the result.
+    const workspaces = [];
     for (const identity of workspaceIdentities(
       folders.map((folder) => folder.uri.fsPath),
-    ))
+    )) {
+      const detections = await scan(identity.path);
       output.appendLine(
-        JSON.stringify(
-          {
-            workspace: identity.label,
-            id: identity.id,
-            detections: await scan(identity.path),
-          },
-          null,
-          2,
-        ),
+        JSON.stringify({ workspace: identity.label, detections }),
       );
-    output.show();
+      workspaces.push({ label: identity.label, detections });
+    }
+    reports.show(scanReport(t, workspaces));
   });
   command("generateManifest", async () => {
     const folder = await selectRoot();
@@ -652,22 +658,27 @@ export function activate(ctx: vscode.ExtensionContext) {
       selected,
       data.source,
     );
+    reports.show(
+      planReport(t, {
+        root: folder.uri.fsPath,
+        profile: selected,
+        order: plan.order,
+        services: data.manifest.services,
+        windowsExecutables: plan.windowsExecutables,
+      }),
+    );
+    // The log keeps what was shown for approval.
     output.appendLine(
       redact(
-        JSON.stringify(
-          {
-            root: folder.uri.fsPath,
-            profile: selected,
-            order: plan.order,
-            windowsExecutables: Object.fromEntries(plan.windowsExecutables),
-            services: data.manifest.services,
-          },
-          null,
-          2,
-        ),
+        JSON.stringify({
+          root: folder.uri.fsPath,
+          profile: selected,
+          order: plan.order,
+          windowsExecutables: Object.fromEntries(plan.windowsExecutables),
+          services: data.manifest.services,
+        }),
       ),
     );
-    output.show();
     return { folder, data, selected, plan };
   };
   command("review", async () => {
@@ -694,7 +705,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       const start = t("Approve and start");
       const choice = await vscode.window.showWarningMessage(
         t(
-          "Execute reviewed commands in {0}? Review the Vivativo output first.",
+          "Run the commands shown in the execution plan in {0}?",
           p.folder.name,
         ) +
           (recipients.length
@@ -993,37 +1004,14 @@ export function activate(ctx: vscode.ExtensionContext) {
   });
   command("doctor", async () => {
     const folder = await selectRoot();
-    const labels: Record<CheckId, string> = {
-      sdk: t("Android SDK"),
-      emulator: t("Emulator tool"),
-      commandLineTools: t("Command-line tools"),
-      jdk: t("JDK"),
-      systemImages: t("System images"),
-      virtualDevices: t("Virtual devices"),
-      connectedDevices: t("Connected devices"),
-      acceleration: t("Hardware acceleration"),
-    };
     const checks = await androidDoctor(
       folder.uri.fsPath,
       { runTools: vscode.workspace.isTrusted },
       AbortSignal.timeout(60000),
     );
-    output.appendLine(
-      `Vivativo Doctor — ${process.platform} ${process.arch}, VS Code ${vscode.version}`,
-    );
-    for (const check of checks) {
-      const mark = { ok: "✓", problem: "✗", skipped: "–" }[check.status];
-      output.appendLine(
-        `${mark} ${labels[check.id]}${check.detail ? ": " + check.detail : ""}`,
-      );
-      if (check.code) {
-        const problem = describeError(new Error(check.code));
-        output.appendLine(
-          `    ${t(problem.message)} ${t(problem.action)} (${problem.code})`,
-        );
-      }
-    }
-    output.show();
+    const host = `${process.platform} ${process.arch}, VS Code ${vscode.version}`;
+    output.appendLine(JSON.stringify({ doctor: host, checks }));
+    reports.show(doctorReport(t, checks, host));
   });
   command("androidImages", async () => {
     trusted();
@@ -1054,10 +1042,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       AbortSignal.timeout(15000),
     );
     const compatible = selectImages(images, Number(min), abi, flavor === play);
-    output.appendLine(
-      JSON.stringify({ sdk: sdk.sdk, installed: images, compatible }, null, 2),
-    );
-    output.show();
+    reports.show(imagesReport(t, sdk.sdk, images, compatible));
     if (compatible.length === 0) {
       void vscode.window.showWarningMessage(
         t("No installed image matches the selected requirements"),
@@ -1092,8 +1077,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       sdk.emulator,
       AbortSignal.timeout(15000),
     );
-    output.appendLine(JSON.stringify({ installedAvds: avds }, null, 2));
-    output.show();
+    reports.show(avdsReport(t, avds));
   });
   command("createAvd", async () => {
     trusted();
@@ -1326,7 +1310,9 @@ export function activate(ctx: vscode.ExtensionContext) {
                   ownership: mode === managed ? "managed" : "external",
                 }),
               );
-              output.show();
+              void vscode.window.showInformationMessage(
+                t("Emulator {0} is on and selected.", identity.avd),
+              );
             })();
             await bootRunning;
           } finally {
@@ -1409,14 +1395,24 @@ export function activate(ctx: vscode.ExtensionContext) {
       );
       if (!task) return;
       const plan = await prepareGradleBuild(folder.uri.fsPath, project, task);
-      output.appendLine(redact(JSON.stringify(plan, null, 2)));
-      output.show();
+      reports.show(
+        detailsReport(
+          t,
+          t("Gradle build"),
+          [
+            [t("Task"), task],
+            [t("Folder"), plan.cwd],
+          ],
+          plan,
+        ),
+      );
+      output.appendLine(redact(JSON.stringify(plan)));
       await checkGradleHost();
       const approve = t("Approve Gradle build");
       if (
         (await vscode.window.showWarningMessage(
           t(
-            "Run {0} in {1}? Gradle executes project code and may download dependencies. Review the output and wrapper provenance.",
+            "Run {0} in {1}? Gradle runs your project's code and may download dependencies. Check the details on screen and where the wrapper comes from.",
             task,
             plan.cwd,
           ),
@@ -1547,7 +1543,9 @@ export function activate(ctx: vscode.ExtensionContext) {
               (line) => output.appendLine(line),
             );
             output.appendLine(JSON.stringify(result));
-            output.show();
+            void vscode.window.showInformationMessage(
+              t("App installed and opened on {0}.", identity.avd),
+            );
           } finally {
             subscription.dispose();
           }
@@ -2259,8 +2257,23 @@ export function activate(ctx: vscode.ExtensionContext) {
         chosen.path,
         parseReloadModules(extra),
       );
-      output.appendLine(redact(JSON.stringify(plan, null, 2)));
-      output.show();
+      reports.show(
+        detailsReport(
+          t,
+          t("Android auto-update"),
+          [
+            [t("Task"), task],
+            [t("App"), plan.artifact.applicationId],
+            [t("Emulator"), identity.avd],
+            [
+              t("Watched folders"),
+              [plan.sourceModule, ...plan.reviewedModules.sources].join(", "),
+            ],
+          ],
+          plan,
+        ),
+      );
+      output.appendLine(redact(JSON.stringify(plan)));
       await checkGradleHost();
       const enable = t("Turn on Android auto-update");
       if (

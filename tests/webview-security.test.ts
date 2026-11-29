@@ -9,6 +9,7 @@ import {
 } from "../packages/extension/src/control-panel-html";
 import { previewHtml } from "../packages/extension/src/preview-html";
 import { snapshotHtml } from "../packages/extension/src/snapshot-html";
+import { reportHtml } from "../packages/extension/src/report-html";
 import {
   webPreviewHtml,
   webPreviewMessage,
@@ -39,6 +40,12 @@ const pages = {
     browser: "b",
     hint: "h",
     frame: "f",
+  }),
+  report: reportHtml(nonce, {
+    eyebrow: hostile,
+    title: hostile,
+    summary: hostile,
+    sections: [{ title: hostile, items: [{ title: hostile }] }],
   }),
   snapshot: snapshotHtml(png, hostile),
 };
