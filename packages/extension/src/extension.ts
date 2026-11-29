@@ -915,8 +915,7 @@ export function activate(ctx: vscode.ExtensionContext) {
   });
   command("androidLiveView", async () => {
     trusted();
-    if (liveBusy || snapshotAbort)
-      throw new Error("live-preview-in-progress");
+    if (liveBusy || snapshotAbort) throw new Error("live-preview-in-progress");
     snapshotPanel?.dispose();
     liveBusy = true;
     let retry = false;
