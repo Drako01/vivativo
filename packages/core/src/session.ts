@@ -1,6 +1,7 @@
 import type { Manifest, ServiceSpec } from "../../contracts/src/manifest";
 import type { ServicePhase } from "../../contracts/src/events";
 import { dependencyOrder } from "./dag";
+import { schedule, serialQueue } from "./scheduler";
 import { RestartBudget } from "./restart-budget";
 import { setTimeout as delay } from "node:timers/promises";
 import { startProcess, type OwnedProcess } from "../../runtime/src/process";
@@ -20,6 +21,7 @@ import {
   type WindowsExecutable,
 } from "../../runtime/src/windows-command";
 
+const startConcurrency = 4;
 export interface WindowsSessionRuntime {
   helper: WindowsHelper;
   executables: ReadonlyMap<string, WindowsExecutable>;
@@ -40,6 +42,8 @@ export class Session {
   private pendingStop?: Promise<void>;
   private activeOperation?: Promise<void>;
   private readonly budgets = new Map<string, RestartBudget>();
+  // Compose ownership compares running services, so its starts cannot overlap.
+  private readonly composeQueue = serialQueue();
   private readonly order: string[];
   constructor(
     private root: string,
@@ -89,15 +93,14 @@ export class Session {
       const file = await confined(cwd, spec.compose.file);
       await this.assertApproved?.();
       signal.throwIfAborted();
-      entry.compose = await startCompose(
-        {
-          cwd,
-          file,
-          service: spec.compose.service,
-          timeoutMs: spec.timeoutMs,
-        },
-        signal,
-        (line) => this.record(id, line),
+      const target = {
+        cwd,
+        file,
+        service: spec.compose.service,
+        timeoutMs: spec.timeoutMs,
+      };
+      entry.compose = await this.composeQueue(() =>
+        startCompose(target, signal, (line) => this.record(id, line)),
       );
       if (entry.compose.owned) entry.ownership = "managed";
     } else if (spec.mode === "managed") {
@@ -248,30 +251,34 @@ export class Session {
   private async runStart() {
     this.busy = true;
     try {
-      for (const id of this.order) {
-        if (this.aborter.signal.aborted) break;
-        const spec = this.manifest.services[id]!;
-        if (
-          spec.dependsOn.some(
-            (d) => this.states.get(d.service)?.phase !== "ready",
-          )
-        ) {
-          this.update(id, "failed", "dependency-failed");
-          continue;
-        }
-        try {
-          await this.launch(id, spec);
-        } catch (e) {
-          await this.release(this.states.get(id)!);
-          this.update(
-            id,
-            "failed",
-            e instanceof Error ? e.message : "unknown-error",
-          );
-        }
-      }
+      await schedule(
+        this.order,
+        (id) => this.manifest.services[id]!.dependsOn.map((d) => d.service),
+        startConcurrency,
+        (id) => this.startOne(id),
+      );
     } finally {
       this.busy = false;
+    }
+  }
+  private async startOne(id: string) {
+    if (this.aborter.signal.aborted) return;
+    const spec = this.manifest.services[id]!;
+    if (
+      spec.dependsOn.some((d) => this.states.get(d.service)?.phase !== "ready")
+    ) {
+      this.update(id, "failed", "dependency-failed");
+      return;
+    }
+    try {
+      await this.launch(id, spec);
+    } catch (e) {
+      await this.release(this.states.get(id)!);
+      this.update(
+        id,
+        "failed",
+        e instanceof Error ? e.message : "unknown-error",
+      );
     }
   }
   async restart(id: string) {
