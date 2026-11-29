@@ -194,15 +194,19 @@ async function main() {
     await openSettings();
     const top = await screen();
     const frame = sessions.at(-1)!;
-    await send({
-      scroll: { x: 0, y: -4 },
-      point: {
-        x: Math.round(frame.width / 2),
-        y: Math.round(frame.height / 2),
-      },
-      frame,
+    // A list that is still settling may ignore the first wheel event.
+    await until("scroll", async () => {
+      await send({
+        scroll: { x: 0, y: -4 },
+        point: {
+          x: Math.round(frame.width / 2),
+          y: Math.round(frame.height / 2),
+        },
+        frame,
+      });
+      await delay(1000, undefined, { signal });
+      return (await screen()) !== top;
     });
-    await until("scroll", async () => (await screen()) !== top);
     console.log("ok control: wheel scroll");
     await shell("settings", "put", "system", "accelerometer_rotation", "0");
     await openSettings();
@@ -216,6 +220,33 @@ async function main() {
     await video.catch((error: unknown) => {
       if (!stop.signal.aborted) throw error;
     });
+
+    // Light quality limits the video the real server produces.
+    const lightStop = new AbortController();
+    let lightSize = 0;
+    await runScrcpyVideo(
+      sdk.adb,
+      identity,
+      server,
+      AbortSignal.any([signal, lightStop.signal]),
+      async (event) => {
+        if (event.kind !== "session") return;
+        lightSize = Math.max(event.width, event.height);
+        lightStop.abort();
+      },
+      undefined,
+      120,
+      "light",
+    ).catch((error: Error) => {
+      // A cleanup failure must never be hidden by the intentional abort.
+      if (
+        !lightStop.signal.aborted ||
+        error.message === "scrcpy-session-cleanup-unconfirmed"
+      )
+        throw error;
+    });
+    assert.ok(lightSize > 0 && lightSize <= 800, `light size ${lightSize}`);
+    console.log("ok video: light quality is limited to " + lightSize + " px");
 
     await openSettings();
     let scrolling = true;

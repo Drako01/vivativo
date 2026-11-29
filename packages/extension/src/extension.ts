@@ -109,6 +109,10 @@ import {
 } from "../../runtime/src/database-readiness";
 import { manageDatabaseCredentials } from "./credential-commands";
 import { buildDiagnostics } from "../../core/src/diagnostics";
+import {
+  resourceMonitor,
+  type ResourceSample,
+} from "../../runtime/src/resources";
 
 declare const __VIVATIVO_WINDOWS_HELPER_SHA256__: string;
 
@@ -238,6 +242,69 @@ export function activate(ctx: vscode.ExtensionContext) {
     busy = false;
   // Kept after Stop so its logs can still be exported.
   let lastSession: { run: Session; manifest: Manifest } | undefined;
+  const monitor = resourceMonitor();
+  let sample: { at: number; value: ResourceSample } | undefined;
+  const resources = () => {
+    // Very short intervals would make the CPU share meaningless.
+    if (!sample || Date.now() - sample.at > 2000)
+      sample = { at: Date.now(), value: monitor() };
+    return sample.value;
+  };
+  const resourceText = (value: ResourceSample) =>
+    [
+      vscode.l10n.t("Free memory: {0} of {1} MB", value.freeMb, value.totalMb),
+      value.cpuPercent === undefined
+        ? ""
+        : vscode.l10n.t("CPU: {0}%", value.cpuPercent),
+      value.pressure === "high"
+        ? vscode.l10n.t(
+            "High load: choose the light profile for the emulator and Live View.",
+          )
+        : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  const phaseNames = (phase: string) =>
+    ({
+      idle: vscode.l10n.t("idle"),
+      starting: vscode.l10n.t("starting"),
+      "waiting-ready": vscode.l10n.t("waiting for readiness"),
+      ready: vscode.l10n.t("ready"),
+      degraded: vscode.l10n.t("degraded"),
+      reloading: vscode.l10n.t("reloading"),
+      stopping: vscode.l10n.t("stopping"),
+      stopped: vscode.l10n.t("stopped"),
+      failed: vscode.l10n.t("failed"),
+    })[phase] ?? phase;
+  const problemText = (error: string | undefined) => {
+    if (!error) return "";
+    const problem = describeError(new Error(error));
+    return problem.code === "unexpected-error"
+      ? error
+      : `${vscode.l10n.t(problem.message)} (${problem.code})`;
+  };
+  let knownDevices: { serial: string; state: string; avd?: string }[] = [];
+  const deviceTexts = () =>
+    knownDevices.map((device) =>
+      [
+        `${device.avd ?? vscode.l10n.t("unnamed")} (${device.serial})`,
+        device.state,
+        selectedDevice?.serial === device.serial
+          ? vscode.l10n.t("selected")
+          : "",
+        managedEmulator?.identity.serial === device.serial
+          ? vscode.l10n.t("Managed emulator")
+          : vscode.l10n.t("External emulator"),
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    );
+  const activeViews = () =>
+    [
+      liveAbort ? vscode.l10n.t("Embedded Live View is streaming") : "",
+      externalViewer ? vscode.l10n.t("External viewer window is open") : "",
+      logcatAbort ? vscode.l10n.t("Live application log is following") : "",
+    ].filter(Boolean);
   const panel = new ControlPanel(() => ({
     trusted: vscode.workspace.isTrusted,
     workspace: root ?? vscode.workspace.name ?? "",
@@ -253,13 +320,57 @@ export function activate(ctx: vscode.ExtensionContext) {
     profile: session ? (profile ?? "") : "",
     reload: auto,
     androidReload: androidState,
-    services: [...(session?.states.entries() ?? [])].map(([name, state]) => ({
-      name: serviceName(name),
-      phase: state.phase,
-      ownership: state.ownership ?? "",
-      reload: reloadSummary(name),
-    })),
+    services: [...(session?.states.entries() ?? [])].map(([name, state]) => {
+      const needs =
+        lastSession?.manifest.services[name]?.dependsOn.map(
+          (dependency) => dependency.service,
+        ) ?? [];
+      return {
+        name: serviceName(name),
+        phase: phaseNames(state.phase),
+        ownership:
+          state.ownership === "managed"
+            ? vscode.l10n.t("started by Vivativo")
+            : state.ownership === "external"
+              ? vscode.l10n.t("external")
+              : "",
+        reload: reloadSummary(name),
+        dependsOn: needs.length
+          ? vscode.l10n.t("depends on {0}", needs.join(", "))
+          : "",
+        problem: problemText(state.error),
+      };
+    }),
+    devices: deviceTexts(),
+    views: activeViews(),
+    resources: {
+      text: resourceText(resources()),
+      high: resources().pressure === "high",
+    },
   }));
+  // A quiet hint while services run; it never interrupts.
+  const pressureTimer = setInterval(() => {
+    if (!session) return;
+    status.tooltip =
+      resources().pressure === "high" ? resourceText(resources()) : undefined;
+    status.backgroundColor =
+      resources().pressure === "high"
+        ? new vscode.ThemeColor("statusBarItem.warningBackground")
+        : undefined;
+  }, 15000);
+  ctx.subscriptions.push({ dispose: () => clearInterval(pressureTimer) });
+  /** Standard or light, with the light one first under load. */
+  const chooseLight = async (
+    placeHolder: string,
+  ): Promise<boolean | undefined> => {
+    const standard = { label: vscode.l10n.t("Standard"), light: false };
+    const light = { label: vscode.l10n.t("Light"), light: true };
+    const picked = await vscode.window.showQuickPick(
+      resources().pressure === "high" ? [light, standard] : [standard, light],
+      { placeHolder },
+    );
+    return picked?.light;
+  };
   const openFromSidebar = () => {
     panel.show();
     void vscode.commands
@@ -997,6 +1108,12 @@ export function activate(ctx: vscode.ExtensionContext) {
         placeHolder: vscode.l10n.t("Choose emulator ownership"),
       });
       if (!mode) return;
+      const light = await chooseLight(
+        vscode.l10n.t(
+          "Emulator profile: light uses 2 GB of memory, no audio and no snapshot saving",
+        ),
+      );
+      if (light === undefined) return;
       if (mode === managed) await checkGradleHost();
       const launch = vscode.l10n.t("Boot AVD");
       const message =
@@ -1049,6 +1166,7 @@ export function activate(ctx: vscode.ExtensionContext) {
                   controller.signal,
                   (line) => output.append(line),
                   windowsHelper,
+                  light,
                 );
                 managedEmulator = resource;
                 identity = resource.identity;
@@ -1073,6 +1191,7 @@ export function activate(ctx: vscode.ExtensionContext) {
                   avd,
                   Number(portText),
                   controller.signal,
+                  light,
                 );
               }
               selectedDevice = identity;
@@ -1116,6 +1235,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       return;
     trusted();
     const devices = await inventory(sdk.adb, AbortSignal.timeout(30000));
+    knownDevices = devices.filter((device) => device.virtual);
     const items = devices
       .filter((d) => d.virtual && d.state === "device" && d.avd)
       .map((d) => ({
@@ -1475,6 +1595,10 @@ export function activate(ctx: vscode.ExtensionContext) {
         { placeHolder: vscode.l10n.t("Choose Live View duration") },
       );
       if (!duration) return;
+      const light = await chooseLight(
+        vscode.l10n.t("Video quality: light is 800 px, 20 fps and 2 Mbit/s"),
+      );
+      if (light === undefined) return;
       const approve = mode.interactive
         ? vscode.l10n.t("Start interactive Live View")
         : vscode.l10n.t("Start read-only Live View");
@@ -1528,7 +1652,9 @@ export function activate(ctx: vscode.ExtensionContext) {
         },
         duration.seconds,
         guard,
+        light ? "light" : "standard",
       );
+      panel.refresh();
       await liveRunning;
     } catch (error) {
       if (!canOfferSnapshot(error)) throw error;

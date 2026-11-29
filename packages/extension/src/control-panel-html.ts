@@ -78,7 +78,14 @@ export interface PanelState {
     phase: string;
     ownership: string;
     reload?: string;
+    dependsOn?: string;
+    problem?: string;
   }[];
+  /** Emulators from the last query, already worded for the reader. */
+  devices?: string[];
+  /** Active screen views and log streams; none of them is the emulator. */
+  views?: string[];
+  resources?: { text: string; high: boolean };
 }
 
 export interface PanelLabels {
@@ -92,6 +99,11 @@ export interface PanelLabels {
   reload: string;
   androidReload: string;
   services: string;
+  devices: string;
+  noDevices: string;
+  views: string;
+  noViews: string;
+  resources: string;
   restricted: string;
   empty: string;
   on: string;
@@ -125,12 +137,15 @@ button:hover { background:var(--vscode-button-hoverBackground); }
 button:focus-visible { outline:2px solid var(--vscode-focusBorder); outline-offset:2px; }
 button:disabled { opacity:.55; cursor:default; }
 li { margin:8px 0; overflow-wrap:anywhere; }
-#notice { color:var(--vscode-editorWarning-foreground); }
+#notice,.warning { color:var(--vscode-editorWarning-foreground); }
 </style></head>
 <body><main><header><h1 id="title"></h1><p id="description"></p><button id="detach" type="button" disabled></button><p id="detachHint"></p></header>
 <p id="notice" role="status"></p>
 <div id="summary"></div><div id="groups"></div>
-<section><h2 id="serviceHeading"></h2><ul id="serviceList"></ul></section>
+<section aria-labelledby="serviceHeading"><h2 id="serviceHeading"></h2><ul id="serviceList"></ul></section>
+<section aria-labelledby="deviceHeading"><h2 id="deviceHeading"></h2><ul id="deviceList"></ul></section>
+<section aria-labelledby="viewHeading"><h2 id="viewHeading"></h2><ul id="viewList"></ul></section>
+<section aria-labelledby="resourceHeading"><h2 id="resourceHeading"></h2><p id="resourceText"></p></section>
 </main><script nonce="__NONCE__">
 const labels = __LABELS__;
 const api = acquireVsCodeApi();
@@ -151,6 +166,17 @@ el("detach").textContent = labels.detach;
 el("detachHint").textContent = labels.detachHint;
 el("detach").addEventListener("click", () => api.postMessage({detach:true}));
 el("serviceHeading").textContent = labels.services;
+el("deviceHeading").textContent = labels.devices;
+el("viewHeading").textContent = labels.views;
+el("resourceHeading").textContent = labels.resources;
+function list(id, texts, empty) {
+  el(id).replaceChildren();
+  for (const text of texts.length ? texts : [empty]) {
+    const item = document.createElement("li");
+    item.textContent = text;
+    el(id).append(item);
+  }
+}
 for (const [index, actions] of groups.entries()) {
   const section = document.createElement("section");
   const heading = document.createElement("h2");
@@ -196,17 +222,14 @@ function render(next) {
     box.append(title,document.createTextNode(value || labels.unset));
     el("summary").append(box);
   }
-  el("serviceList").replaceChildren();
-  for (const service of state.services) {
-    const item = document.createElement("li");
-    item.textContent = [service.name,service.phase,service.ownership,service.reload].filter(Boolean).join(" · ");
-    el("serviceList").append(item);
-  }
-  if (!state.services.length) {
-    const item = document.createElement("li");
-    item.textContent = labels.empty;
-    el("serviceList").append(item);
-  }
+  list("serviceList", state.services.map(service =>
+    [service.name,service.phase,service.ownership,service.reload,service.dependsOn,service.problem].filter(Boolean).join(" · ")
+  ), labels.empty);
+  list("deviceList", state.devices || [], labels.noDevices);
+  list("viewList", state.views || [], labels.noViews);
+  const resources = el("resourceText");
+  resources.textContent = state.resources ? state.resources.text : "";
+  resources.className = state.resources && state.resources.high ? "warning" : "";
   updateButtons();
 }
 window.addEventListener("message", ({data}) => {

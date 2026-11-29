@@ -60,13 +60,13 @@
 | G06 | implemented |
 | G07 | implemented |
 | G08 | implemented |
-| H01 | in-progress |
-| H02 | in-progress |
+| H01 | implemented |
+| H02 | implemented |
 | H03 | implemented |
 | H04 | verified    |
 | H05 | implemented |
 | H06 | in-progress |
-| H07 | planned     |
+| H07 | implemented |
 | H08 | implemented |
 | I01 | implemented |
 | I02 | verified    |
@@ -356,6 +356,14 @@ Plan approval now covers files reached through `include`, `extends` and `env_fil
 ## Localization coverage and Restricted Mode
 
 Tests now require every runtime message and manifest contribution in Spanish and Brazilian Portuguese with matching placeholders, and reject literal text in dialogs and pickers. They found nine untranslated messages and the main start, device and deployment dialogs written only in English; all are translated. The Extension Host test runs every action that needs trust in Restricted Mode and requires each to refuse at once without running anything, on Windows and Linux. H04 is verified; H08 is implemented, with contrast and screen reader review pending.
+
+## Dashboard, device view and light profiles
+
+The Control Panel shows each service's state in the reader's language with its dependencies and the explanation of a failure; the emulators from the last query with serial, state, selection and ownership; separately, which screen views and log streams are active; and free memory and CPU load, refreshed while visible. Under load the status bar is tinted, without notifications, and the light emulator and video profiles are offered first. The light video limit is verified on a real emulator. A browser check of the panel page found keyboard operation, visible focus, 4.5:1 text contrast with a dark theme, no overflow at 390 px and untrusted text rendered as text. H01, H02 and H07 are implemented, with owner acceptance and screen reader review pending.
+
+## Live View cleanup confirmation
+
+The emulator suite once found a server file left behind, intermittently, after closing a stream during a rotation. When a normal exit is not observed, the session now confirms on the device that no process carries its random identifier before verifying and removing its own file; otherwise it still reports unconfirmed cleanup. The failure was not reproduced again in isolation, so the exact trigger is not established.
 
 ## Release blockers
 

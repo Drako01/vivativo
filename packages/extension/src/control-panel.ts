@@ -27,6 +27,10 @@ export class ControlPanel implements vscode.Disposable {
       { enableScripts: true, localResourceRoots: [] },
     );
     this.panel = panel;
+    // Resource figures stay current while the panel can be seen.
+    const timer = setInterval(() => {
+      if (panel.visible) this.refresh();
+    }, 5000);
     const receiver = panel.webview.onDidReceiveMessage(
       async (value: unknown) => {
         if (this.panel !== panel) return;
@@ -76,6 +80,7 @@ export class ControlPanel implements vscode.Disposable {
       },
     );
     panel.onDidDispose(() => {
+      clearInterval(timer);
       receiver.dispose();
       if (this.panel === panel) this.panel = undefined;
     });
@@ -94,6 +99,15 @@ export class ControlPanel implements vscode.Disposable {
       reload: vscode.l10n.t("Smart Reload"),
       androidReload: vscode.l10n.t("Android Smart Reload"),
       services: vscode.l10n.t("Services and lifecycle"),
+      devices: vscode.l10n.t("Emulators"),
+      noDevices: vscode.l10n.t(
+        "No emulator has been queried. Use Select emulator.",
+      ),
+      views: vscode.l10n.t("Screen views and logs"),
+      noViews: vscode.l10n.t(
+        "No screen view or live log is active. The emulator runs independently of them.",
+      ),
+      resources: vscode.l10n.t("Computer resources"),
       restricted: vscode.l10n.t("Restricted Mode: execution is disabled."),
       empty: vscode.l10n.t("No active services"),
       on: vscode.l10n.t("Enabled"),

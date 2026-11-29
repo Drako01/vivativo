@@ -69,3 +69,5 @@ Detects Android application modules and variants; clearer multi-root identities.
 Compose logs, failure detail, approved image download and tracking of included files.
 
 All dialogs and messages are available in English, Spanish and Brazilian Portuguese.
+
+Richer Control Panel, resource figures and light emulator and video profiles.

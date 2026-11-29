@@ -25,6 +25,7 @@ import {
   parsePreviewReply,
 } from "../../device-bridge/src/decoder-wire";
 import { runScrcpyVideo } from "../../device-bridge/src/server-session";
+import type { StreamQuality } from "../../device-bridge/src/session-plan";
 import { previewHtml } from "./preview-html";
 
 export async function showLivePreview(
@@ -36,6 +37,7 @@ export async function showLivePreview(
   report?: (metrics: StreamReport & HostCost) => void,
   seconds = 120,
   guard: () => void = () => {},
+  quality: StreamQuality = "standard",
 ): Promise<void> {
   const signal = controller.signal;
   signal.throwIfAborted();
@@ -186,6 +188,7 @@ export async function showLivePreview(
           }
         : undefined,
       seconds,
+      quality,
     );
     if (!signal.aborted) throw new Error("scrcpy-video-ended");
   } catch (error) {

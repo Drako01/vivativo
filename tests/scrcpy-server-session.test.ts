@@ -4,6 +4,7 @@ import { sessionPlan } from "../packages/device-bridge/src/session-plan";
 import { SCRCPY_PIN } from "../packages/device-bridge/src/scrcpy-pin";
 import {
   remoteHashMatches,
+  remoteSessionEnded,
   validateLiveDuration,
   runScrcpyVideo,
   serverLaunchArgs,
@@ -75,4 +76,35 @@ test("only explicitly bounded Live View durations are accepted", () => {
       /scrcpy-duration-not-allowed/,
     );
   }
+});
+
+test("a session counts as ended only when its identifier is gone", async () => {
+  const listings = [
+    "ARGS\napp_process / Server 5.0.1 scid=0000002a\n",
+    "",
+    "ARGS\napp_process / Server 5.0.1 scid=0000002b\n",
+  ];
+  assert.equal(
+    await remoteSessionEnded(async () => listings.shift()!, "0000002a", 3, 1),
+    true,
+  );
+  assert.equal(
+    await remoteSessionEnded(async () => "scid=0000002a", "0000002a", 3, 1),
+    false,
+  );
+  assert.equal(
+    await remoteSessionEnded(async () => "", "0000002a", 2, 1),
+    false,
+  );
+  assert.equal(
+    await remoteSessionEnded(
+      async () => {
+        throw new Error("adb-command-failed");
+      },
+      "0000002a",
+      3,
+      1,
+    ),
+    false,
+  );
 });

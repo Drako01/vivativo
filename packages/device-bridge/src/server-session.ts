@@ -9,7 +9,7 @@ import {
 } from "../../adapter-android/src/adb";
 import { startProcess, type OwnedProcess } from "../../runtime/src/process";
 import { adbServer, openDeviceSocket } from "./adb-server";
-import { sessionPlan } from "./session-plan";
+import { sessionPlan, type StreamQuality } from "./session-plan";
 import { assertPinnedServer, SCRCPY_PIN } from "./scrcpy-pin";
 import { readDeviceVideo, type ControlSender } from "./video-reader";
 import type { VideoEvent } from "./video-framing";
@@ -27,7 +27,11 @@ export function serverLaunchArgs(
   seconds = 120,
 ): string[] {
   validateLiveDuration(seconds);
-  const canonical = sessionPlan(Number.parseInt(plan.id, 16), plan.control);
+  const canonical = sessionPlan(
+    Number.parseInt(plan.id, 16),
+    plan.control,
+    plan.quality,
+  );
   if (
     plan.id !== canonical.id ||
     plan.remoteFile !== canonical.remoteFile ||
@@ -55,6 +59,29 @@ export function remoteHashMatches(output: string, path: string): boolean {
   );
 }
 
+/**
+ * Waits until no process on the device carries this session's random
+ * identifier. It only reads the process list; nothing is signalled.
+ */
+export async function remoteSessionEnded(
+  processes: () => Promise<string>,
+  id: string,
+  attempts = 20,
+  pauseMs = 500,
+): Promise<boolean> {
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    try {
+      const output = await processes();
+      // An unexpected empty listing is not evidence that anything ended.
+      if (output.trim() && !output.includes("scid=" + id)) return true;
+    } catch {
+      return false;
+    }
+    await delay(pauseMs);
+  }
+  return false;
+}
+
 export async function runScrcpyVideo(
   adb: string,
   identity: DeviceIdentity,
@@ -63,6 +90,7 @@ export async function runScrcpyVideo(
   sink: (event: VideoEvent) => Promise<void>,
   onControl?: (send: ControlSender) => void,
   seconds = 120,
+  quality: StreamQuality = "standard",
 ): Promise<void> {
   validateLiveDuration(seconds);
   signal.throwIfAborted();
@@ -75,7 +103,7 @@ export async function runScrcpyVideo(
     controller.signal,
     AbortSignal.timeout(seconds * 1000),
   ]);
-  const plan = sessionPlan(undefined, !!onControl);
+  const plan = sessionPlan(undefined, !!onControl, quality);
   let owned: OwnedProcess | undefined;
   let pushed = false;
   let exited = false;
@@ -157,7 +185,7 @@ export async function runScrcpyVideo(
     // Closing the socket (in readDeviceVideo) allows a normal server exit.
     // Never kill a remote PID or a process by its name.
     if (owned && !exited) await Promise.race([owned.exit, delay(3000)]);
-    const remoteStopped = !launchAttempted || normalExit;
+    let remoteStopped = !launchAttempted || normalExit;
     controller.abort();
     if (owned) {
       try {
@@ -166,6 +194,17 @@ export async function runScrcpyVideo(
         cleanupUnconfirmed = true;
       }
     }
+    // A server that is slow to leave, or ends with an error, is confirmed gone
+    // before its file is touched.
+    if (pushed && !remoteStopped)
+      remoteStopped = await remoteSessionEnded(
+        () =>
+          command(
+            ["shell", "ps", "-A", "-o", "ARGS"],
+            AbortSignal.timeout(5000),
+          ),
+        plan.id,
+      );
     if (pushed && remoteStopped) {
       try {
         const cleanup = AbortSignal.timeout(15000);
