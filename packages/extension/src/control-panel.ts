@@ -127,6 +127,7 @@ export class ControlPanel implements vscode.Disposable {
         deployAndroid: vscode.l10n.t("Deploy APK"),
         androidLiveView: vscode.l10n.t("Open experimental Live View"),
         androidSnapshot: vscode.l10n.t("Capture read-only snapshot"),
+        androidSaveScreenshot: vscode.l10n.t("Save screenshot on emulator"),
         androidNavigate: vscode.l10n.t("Navigate emulator"),
         androidLogcat: vscode.l10n.t("Capture application logs"),
         databaseCredentials: vscode.l10n.t("Manage database credentials"),

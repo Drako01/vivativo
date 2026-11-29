@@ -18,6 +18,7 @@ export const PANEL_ACTIONS = [
   "deployAndroid",
   "androidLiveView",
   "androidSnapshot",
+  "androidSaveScreenshot",
   "androidNavigate",
   "androidLogcat",
   "databaseCredentials",
@@ -127,7 +128,7 @@ const groups = [
   ["scan","generateManifest","review","start","stop","restart"],
   ["toggleReload","androidSmartReload","web","doctor","exportDiagnostics"],
   ["android","androidImages","listAvds","createAvd","bootAvd","buildAndroid","deployAndroid"],
-  ["androidLiveView","androidSnapshot","androidNavigate","androidLogcat"],
+  ["androidLiveView","androidSnapshot","androidSaveScreenshot","androidNavigate","androidLogcat"],
   ["databaseCredentials"]
 ];
 let state;

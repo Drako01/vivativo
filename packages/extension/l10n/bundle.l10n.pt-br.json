@@ -159,5 +159,10 @@
   "An AVD with this name already exists": "Já existe um AVD com esse nome",
   "Create AVD": "Criar AVD",
   "Create {0} with {1} and profile {2} in {3}? Nothing is overwritten or downloaded.": "Criar {0} com {1} e o perfil {2} em {3}? Nada é sobrescrito nem baixado.",
-  "AVD {0} created. Use Boot installed AVD to start it.": "AVD {0} criado. Use Iniciar AVD instalado para executá-lo."
+  "AVD {0} created. Use Boot installed AVD to start it.": "AVD {0} criado. Use Iniciar AVD instalado para executá-lo.",
+  "Save screenshot": "Salvar captura",
+  "Save screenshot on emulator": "Salvar captura no emulador",
+  "Save a screenshot of {0} ({1}) in its Pictures/Vivativo folder?": "Salvar uma captura de {0} ({1}) na pasta Pictures/Vivativo?",
+  "Screenshot saved on the emulator: {0}": "Captura salva no emulador: {0}",
+  "Screenshot saved on the emulator: {0}. The gallery may not list it yet.": "Captura salva no emulador: {0}. A galeria talvez ainda não a exiba."
 }

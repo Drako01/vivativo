@@ -289,6 +289,10 @@ Android Smart Reload now prefills the additional modules by following `project(.
 
 Create AVD lists installed system images and the AVD manager device profiles, and creates the device by running the command-line tools main class with the discovered JDK, without a shell. It refuses names already used by any AVD file, never passes `--force`, never downloads packages or answers licence prompts, and confirms the result through the emulator inventory. Cancellation stops the tool but removes no files. Images for minor SDK releases such as `android-37.0`, previously ignored, are now detected. Verified once on Windows against a real SDK with a temporary `ANDROID_AVD_HOME`; Extension Host and boot acceptance of a created device are pending. E03/E04 remain in progress.
 
+## Screenshots saved on the emulator
+
+Owner-requested addition to the plan. Save Screenshot on Emulator captures the selected emulator into `Pictures/Vivativo` with a timestamped name, refuses to replace an existing file, reads the saved PNG back to validate it and asks the media library to list it. Verified once against a real headless API 35 emulator on Windows: the file was saved and appeared in the media library. The command and its dialog still need Extension Host acceptance by the owner. F04 remains in progress.
+
 ## Release blockers
 
 - C04: Windows process tree ownership and safe batch runner.
