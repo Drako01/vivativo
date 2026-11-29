@@ -11,11 +11,11 @@ export function parseSystemImages(text: string): SystemImage[] {
     ),
   ].flatMap((packageId) => {
     const m =
-      /^system-images;android-(\d+);(default|google_apis|google_apis_playstore);(x86_64|arm64-v8a|x86)$/.exec(
+      /^system-images;android-(\d{1,3}(?:\.\d{1,2})?);(default|google_apis|google_apis_playstore);(x86_64|arm64-v8a|x86)$/.exec(
         packageId,
       );
     return m?.[1] && m[2] && m[3]
-      ? [{ packageId, api: Number(m[1]), flavor: m[2], abi: m[3] }]
+      ? [{ packageId, api: Math.trunc(Number(m[1])), flavor: m[2], abi: m[3] }]
       : [];
   });
 }

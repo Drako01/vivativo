@@ -84,3 +84,5 @@ Marcá los jobs que modifican datos con `kind: job` y `migration: true`. Vivativ
 Cada ejecución de un pull request adjunta el artefacto **vivativo-vsix** en el job de integración de Windows. Descargalo, descomprimilo e instalalo con `code --install-extension vivativo-<version>.vsix`. Para compilarlo en Windows x64: `pnpm package:vsix`. Son versiones de desarrollo sin publicar.
 
 Smart Reload propone los módulos dependientes que encuentra en los scripts de Gradle. No detecta los accesores `projects.*` ni las dependencias agregadas por plugins de convención; agregalos a mano.
+
+**Crear AVD** arma un emulador con una imagen de sistema que ya tengas instalada. Necesita las herramientas de línea de comandos de Android y un JDK, nunca sobrescribe un AVD existente ni descarga nada.

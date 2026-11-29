@@ -23,7 +23,19 @@ import { suggestReloadModules } from "../../adapter-android/src/module-discovery
 import { redact } from "../../runtime/src/redact";
 import { readBoundedFile } from "../../runtime/src/bounded-file";
 import { discoverJdk, discoverSdk } from "../../adapter-android/src/discovery";
-import { listInstalledAvds } from "../../adapter-android/src/avds";
+import {
+  avdNamePattern,
+  listInstalledAvds,
+} from "../../adapter-android/src/avds";
+import {
+  assertAvdNameFree,
+  avdHome,
+  avdManagerRunner,
+  createAvd,
+  discoverAvdManager,
+  installedAvds,
+  listDeviceProfiles,
+} from "../../adapter-android/src/avd-create";
 import { installedSystemImages } from "../../adapter-android/src/installed-images";
 import { selectImages } from "../../adapter-android/src/images";
 import {
@@ -603,6 +615,100 @@ export function activate(ctx: vscode.ExtensionContext) {
     );
     output.appendLine(JSON.stringify({ installedAvds: avds }, null, 2));
     output.show();
+  });
+  command("createAvd", async () => {
+    trusted();
+    if (bootBusy) throw new Error("avd-operation-in-progress");
+    bootBusy = true;
+    const controller = new AbortController();
+    bootAbort = controller;
+    const bounded = (ms: number) =>
+      AbortSignal.any([controller.signal, AbortSignal.timeout(ms)]);
+    try {
+      const folder = await selectRoot();
+      const sdk = await discoverSdk(folder.uri.fsPath);
+      if (!sdk?.emulator) throw new Error("Android emulator tool not found");
+      const jdk = await discoverJdk(folder.uri.fsPath);
+      if (!jdk) throw new Error("JDK not found");
+      const manager = await discoverAvdManager(sdk.sdk);
+      if (!manager) throw new Error("Android command-line tools not found");
+      const images = await installedSystemImages(sdk.sdk, bounded(15000));
+      if (!images.length) throw new Error("No installed system image found");
+      const picked = await vscode.window.showQuickPick(
+        images.map((image) => ({ label: image.packageId, image })),
+        { placeHolder: vscode.l10n.t("Choose an installed system image") },
+      );
+      if (!picked) return;
+      const query = vscode.l10n.t("Query device profiles");
+      if (
+        (await vscode.window.showWarningMessage(
+          vscode.l10n.t(
+            "Run the Android AVD manager from {0} with {1}?",
+            manager.toolsDir,
+            jdk.java,
+          ),
+          { modal: true },
+          query,
+        )) !== query
+      )
+        return;
+      trusted();
+      const run = avdManagerRunner(jdk.java, manager);
+      const installed = installedAvds(sdk.emulator);
+      const device = await vscode.window.showQuickPick(
+        await listDeviceProfiles(run, bounded(60000)),
+        { placeHolder: vscode.l10n.t("Choose a device profile") },
+      );
+      if (!device) return;
+      const existing = await installed(bounded(15000));
+      const name = await vscode.window.showInputBox({
+        prompt: vscode.l10n.t("Name for the new AVD"),
+        validateInput: async (value) => {
+          if (!avdNamePattern.test(value))
+            return vscode.l10n.t(
+              "Use letters, numbers, dots, dashes and underscores",
+            );
+          try {
+            await assertAvdNameFree(value, existing, avdHome());
+          } catch {
+            return vscode.l10n.t("An AVD with this name already exists");
+          }
+          return undefined;
+        },
+      });
+      if (!name) return;
+      const create = vscode.l10n.t("Create AVD");
+      if (
+        (await vscode.window.showWarningMessage(
+          vscode.l10n.t(
+            "Create {0} with {1} and profile {2} in {3}? Nothing is overwritten or downloaded.",
+            name,
+            picked.image.packageId,
+            device,
+            avdHome(),
+          ),
+          { modal: true },
+          create,
+        )) !== create
+      )
+        return;
+      trusted();
+      bootRunning = createAvd(
+        { name, device, image: picked.image, run, installed },
+        bounded(90000),
+      );
+      await bootRunning;
+      void vscode.window.showInformationMessage(
+        vscode.l10n.t(
+          "AVD {0} created. Use Boot installed AVD to start it.",
+          name,
+        ),
+      );
+    } finally {
+      bootBusy = false;
+      bootAbort = undefined;
+      bootRunning = undefined;
+    }
   });
   command("bootAvd", async () => {
     trusted();

@@ -12,6 +12,7 @@ export const PANEL_ACTIONS = [
   "android",
   "androidImages",
   "listAvds",
+  "createAvd",
   "bootAvd",
   "buildAndroid",
   "deployAndroid",
@@ -125,7 +126,7 @@ const el = id => document.getElementById(id);
 const groups = [
   ["scan","generateManifest","review","start","stop","restart"],
   ["toggleReload","androidSmartReload","web","doctor","exportDiagnostics"],
-  ["android","androidImages","listAvds","bootAvd","buildAndroid","deployAndroid"],
+  ["android","androidImages","listAvds","createAvd","bootAvd","buildAndroid","deployAndroid"],
   ["androidLiveView","androidSnapshot","androidNavigate","androidLogcat"],
   ["databaseCredentials"]
 ];

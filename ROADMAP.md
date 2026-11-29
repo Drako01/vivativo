@@ -285,6 +285,10 @@ A job marked `migration: true` requires its own modal confirmation at every star
 
 Android Smart Reload now prefills the additional modules by following `project(...)` dependencies from the application module's Groovy or Kotlin build scripts, ignoring comments and test-only configurations. It is static analysis without running Gradle: type-safe `projects.*` accessors, relocated `projectDir` modules, version catalogs and logic in convention plugins are not resolved. The user still reviews the list and the approval binds it. G01/G03/G05 remain in progress.
 
+## Safe AVD creation
+
+Create AVD lists installed system images and the AVD manager device profiles, and creates the device by running the command-line tools main class with the discovered JDK, without a shell. It refuses names already used by any AVD file, never passes `--force`, never downloads packages or answers licence prompts, and confirms the result through the emulator inventory. Cancellation stops the tool but removes no files. Images for minor SDK releases such as `android-37.0`, previously ignored, are now detected. Verified once on Windows against a real SDK with a temporary `ANDROID_AVD_HOME`; Extension Host and boot acceptance of a created device are pending. E03/E04 remain in progress.
+
 ## Release blockers
 
 - C04: Windows process tree ownership and safe batch runner.

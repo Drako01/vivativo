@@ -149,5 +149,15 @@
   "Declared databases: {0}": "Bases de datos declaradas: {0}",
   "none": "ninguna",
   "Migrations change data and Vivativo cannot undo them. Make sure you have a backup.": "Las migraciones modifican datos y Vivativo no puede deshacerlas. Asegurate de tener una copia de seguridad.",
-  "Additional Android modules detected from Gradle files; review them": "Módulos Android adicionales detectados en los archivos de Gradle; revisalos"
+  "Additional Android modules detected from Gradle files; review them": "Módulos Android adicionales detectados en los archivos de Gradle; revisalos",
+  "Choose an installed system image": "Elegí una imagen de sistema instalada",
+  "Query device profiles": "Consultar perfiles de dispositivo",
+  "Run the Android AVD manager from {0} with {1}?": "¿Ejecutar el administrador de AVD de Android de {0} con {1}?",
+  "Choose a device profile": "Elegí un perfil de dispositivo",
+  "Name for the new AVD": "Nombre del nuevo AVD",
+  "Use letters, numbers, dots, dashes and underscores": "Usá letras, números, puntos, guiones y guiones bajos",
+  "An AVD with this name already exists": "Ya existe un AVD con ese nombre",
+  "Create AVD": "Crear AVD",
+  "Create {0} with {1} and profile {2} in {3}? Nothing is overwritten or downloaded.": "¿Crear {0} con {1} y el perfil {2} en {3}? No se sobrescribe ni se descarga nada.",
+  "AVD {0} created. Use Boot installed AVD to start it.": "AVD {0} creado. Usá Iniciar AVD instalado para arrancarlo."
 }

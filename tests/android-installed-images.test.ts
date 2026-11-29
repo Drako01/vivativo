@@ -8,7 +8,7 @@ import { selectImages } from "../packages/adapter-android/src/images";
 
 async function image(
   root: string,
-  api: number,
+  api: number | string,
   tag: string,
   abi: string,
   payload = true,
@@ -93,3 +93,21 @@ test(
     }
   },
 );
+
+test("minor SDK releases such as 37.0 are recognised", async () => {
+  const root = await mkdtemp(join(tmpdir(), "vivativo-images-"));
+  try {
+    await image(root, "37.0", "google_apis_playstore", "x86_64");
+    const [found] = await installedSystemImages(
+      root,
+      new AbortController().signal,
+    );
+    assert.equal(found?.api, 37);
+    assert.equal(
+      found?.packageId,
+      "system-images;android-37.0;google_apis_playstore;x86_64",
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
