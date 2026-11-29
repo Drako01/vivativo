@@ -60,3 +60,5 @@ Los servicios y jobs administrados en Windows x64 utilizan ahora el supervisor n
 El inicio de AVD permite elegir gestión administrada o externa. La instancia administrada utiliza el supervisor Windows x64 o el grupo de procesos POSIX y se detiene con el workspace sin solicitar borrado de datos. El modo externo conserva su ciclo independiente. La validación física está pendiente.
 
 Live View ofrece sesiones autorizadas de 2, 10 o 30 minutos. Las pruebas físicas y el fallback interactivo externo siguen pendientes.
+
+El panel permite capturar una imagen Android de solo lectura mediante ADB, también como recuperación ante determinados fallos de Live View. No es streaming interactivo. La aceptación física sigue pendiente.

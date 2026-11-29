@@ -112,5 +112,9 @@
   "{0} minutes": "{0} minutos",
   "Choose Live View duration": "Elegir duración de Live View",
   "Mirror and control {0} for up to {1} minutes? Touch and navigation act on this emulator. No recording or clipboard is enabled.": "¿Mostrar y controlar {0} durante hasta {1} minutos? Los gestos y la navegación actúan sobre este emulador. No hay grabación ni portapapeles.",
-  "Mirror {0} for up to {1} minutes? The display may contain sensitive data. No recording or control is enabled.": "¿Mostrar {0} durante hasta {1} minutos? La pantalla puede contener datos sensibles. Sin grabación ni control."
+  "Mirror {0} for up to {1} minutes? The display may contain sensitive data. No recording or control is enabled.": "¿Mostrar {0} durante hasta {1} minutos? La pantalla puede contener datos sensibles. Sin grabación ni control.",
+  "Capture read-only snapshot": "Capturar pantalla de solo lectura",
+  "Live View ended. Choose a new session or snapshot.": "Live View finalizó. Elegí una nueva sesión o captura.",
+  "Capture one screen image from {0}? It may contain sensitive data.": "¿Capturar una imagen de pantalla de {0}? Puede contener datos sensibles.",
+  "Android snapshot": "Captura Android"
 }

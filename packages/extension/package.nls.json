@@ -20,5 +20,6 @@
   "command.androidNavigate": "Navigate Selected Android Emulator",
   "command.openControlPanel": "Open Control Panel",
   "view.launcher": "Control Panel",
-  "command.androidSmartReload": "Toggle Android Smart Reload"
+  "command.androidSmartReload": "Toggle Android Smart Reload",
+  "command.androidSnapshot": "Capture Android Snapshot"
 }

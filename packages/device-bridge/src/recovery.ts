@@ -12,3 +12,10 @@ const RETRYABLE = new Set([
 export function canOfferPreviewRetry(error: unknown): boolean {
   return error instanceof Error && RETRYABLE.has(error.message);
 }
+
+export function canOfferSnapshot(error: unknown): boolean {
+  return (
+    canOfferPreviewRetry(error) ||
+    (error instanceof Error && error.message === "preview-decoder-unavailable")
+  );
+}

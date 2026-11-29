@@ -205,6 +205,10 @@ An explicit ownership selector offers the existing external AVD launch or a mana
 
 Live View offers explicitly reviewed 2, 10 or 30 minute sessions, with a bounded remote timeout and local deadline. Socket closure receives a short normal-exit grace period before the owned ADB launcher is stopped. Read-only video also revalidates the approved workspace and selected device. F03/F07/H06 remain in progress pending physical streaming, external interactive fallback, long-session measurements and stronger local isolation.
 
+## Android read-only snapshot recovery
+
+A separately approved ADB screenshot is available from the Control Panel and after eligible Live View transport or decoder failures. It verifies the selected emulator before and after capture, bounds PNG size and dimensions, renders in a script-disabled local panel, and closes on workspace stop. Cleanup uncertainty and integrity failures never trigger the recovery offer. F04/F07/H06 remain in progress: this diagnostic fallback is not external interactive streaming or physical acceptance.
+
 ## Release blockers
 
 - C04: Windows process tree ownership and safe batch runner.

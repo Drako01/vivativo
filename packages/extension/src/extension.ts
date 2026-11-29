@@ -50,7 +50,12 @@ import {
   SCRCPY_PIN,
 } from "../../device-bridge/src/scrcpy-pin";
 import { showLivePreview } from "./live-preview";
-import { canOfferPreviewRetry } from "../../device-bridge/src/recovery";
+import {
+  canOfferPreviewRetry,
+  canOfferSnapshot,
+} from "../../device-bridge/src/recovery";
+import { captureScreenshot } from "../../adapter-android/src/screenshot";
+import { snapshotHtml } from "./snapshot-html";
 import { LIVE_VIEW_DURATIONS } from "../../device-bridge/src/server-session";
 import { ControlPanel } from "./control-panel";
 import {
@@ -140,6 +145,8 @@ export function activate(ctx: vscode.ExtensionContext) {
   let liveBusy = false;
   let liveAbort: AbortController | undefined;
   let liveRunning: Promise<void> | undefined;
+  let snapshotPanel: vscode.WebviewPanel | undefined;
+  let snapshotAbort: AbortController | undefined;
   let gradleBusy = false;
   let gradleAbort: AbortController | undefined;
   let gradleRunning: Promise<void> | undefined;
@@ -237,6 +244,8 @@ export function activate(ctx: vscode.ExtensionContext) {
       throw new Error("Plan changed: stop and approve again");
   };
   const stop = async () => {
+    snapshotAbort?.abort();
+    snapshotPanel?.dispose();
     bootAbort?.abort();
     await bootRunning?.catch(() => undefined);
     clearWatch();
@@ -906,9 +915,11 @@ export function activate(ctx: vscode.ExtensionContext) {
   });
   command("androidLiveView", async () => {
     trusted();
-    if (liveBusy) throw new Error("live-preview-in-progress");
+    if (liveBusy || snapshotAbort) throw new Error("live-preview-in-progress");
+    snapshotPanel?.dispose();
     liveBusy = true;
     let retry = false;
+    let fallback = false;
     try {
       const folder = await selectRoot();
       const identity = selectedDevice;
@@ -1002,22 +1013,83 @@ export function activate(ctx: vscode.ExtensionContext) {
       );
       await liveRunning;
     } catch (error) {
-      if (!canOfferPreviewRetry(error)) throw error;
+      if (!canOfferSnapshot(error)) throw error;
       const again = vscode.l10n.t("Retry Live View");
+      const capture = vscode.l10n.t("Capture read-only snapshot");
       output.appendLine(redact(String(error)));
-      retry =
-        (await vscode.window.showWarningMessage(
-          vscode.l10n.t(
-            "Android Live View ended. Start a new session with fresh approval?",
-          ),
-          again,
-        )) === again;
+      const choice = await vscode.window.showWarningMessage(
+        vscode.l10n.t("Live View ended. Choose a new session or snapshot."),
+        ...(canOfferPreviewRetry(error) ? [again, capture] : [capture]),
+      );
+      retry = choice === again;
+      fallback = choice === capture;
     } finally {
       liveRunning = undefined;
       liveAbort = undefined;
       liveBusy = false;
     }
     if (retry) await vscode.commands.executeCommand("vivativo.androidLiveView");
+    if (fallback)
+      await vscode.commands.executeCommand("vivativo.androidSnapshot");
+  });
+  command("androidSnapshot", async () => {
+    trusted();
+    if (snapshotAbort || liveBusy) throw new Error("android-preview-busy");
+    const controller = new AbortController();
+    snapshotAbort = controller;
+    try {
+      const folder = await selectRoot();
+      const identity = selectedDevice;
+      const adb = selectedAdb;
+      if (!identity || !adb || deviceRoot !== folder.uri.fsPath)
+        throw new Error("Select emulator for this workspace first");
+      const approve = vscode.l10n.t("Capture read-only snapshot");
+      if (
+        (await vscode.window.showWarningMessage(
+          vscode.l10n.t(
+            "Capture one screen image from {0}? It may contain sensitive data.",
+            identity.avd,
+          ),
+          { modal: true },
+          approve,
+        )) !== approve
+      )
+        return;
+      const guard = () => {
+        trusted();
+        controller.signal.throwIfAborted();
+        if (
+          selectedDevice !== identity ||
+          selectedAdb !== adb ||
+          deviceRoot !== folder.uri.fsPath
+        )
+          throw new Error("Device selection changed");
+      };
+      guard();
+      const sdk = await discoverSdk(folder.uri.fsPath);
+      if (!sdk || (await realpath(sdk.adb)) !== adb)
+        throw new Error("Android SDK changed: select the device again");
+      guard();
+      const bytes = await captureScreenshot(adb, identity, controller.signal);
+      guard();
+      snapshotPanel?.dispose();
+      const panel = vscode.window.createWebviewPanel(
+        "vivativo.androidSnapshot",
+        vscode.l10n.t("Android snapshot"),
+        vscode.ViewColumn.Beside,
+        { enableScripts: false, localResourceRoots: [] },
+      );
+      snapshotPanel = panel;
+      panel.onDidDispose(() => {
+        if (snapshotPanel === panel) snapshotPanel = undefined;
+      });
+      panel.webview.html = snapshotHtml(
+        bytes,
+        vscode.l10n.t("Android snapshot"),
+      );
+    } finally {
+      snapshotAbort = undefined;
+    }
   });
   command("androidLogcat", async () => {
     trusted();
