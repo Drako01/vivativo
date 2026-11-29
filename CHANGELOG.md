@@ -99,3 +99,5 @@ Live screen, web preview and snapshot share the Control Panel design.
 Choosing an emulator shows a notice instead of the output, the status bar says idle after stopping, and the live screen approval mentions accented typing.
 
 Lists say what is being chosen, errors offer a button that leads to the fix, a finished build offers to install the app, and the sidebar no longer closes itself.
+
+The README and the website show real captures of the extension, and the README is written for the store page; development notes moved to docs/DEVELOPMENT.md.

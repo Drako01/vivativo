@@ -11,6 +11,7 @@ export const SITE = {
 };
 
 export const NAVIGATION = [
+  ["index.html#pantallas", "Capturas"],
   ["index.html#funciones", "Funciones"],
   ["index.html#como-funciona", "Cómo funciona"],
   ["index.html#estado", "Estado"],

@@ -152,25 +152,48 @@ ${area.items.map(([path, title, text]) => `<li>${icon(path)}<div><h4>${title}</h
       `<details><summary>${question}</summary><p>${answer}</p></details>`,
   ).join("\n");
 
-  // A drawing of the Control Panel with sample data, not a screenshot.
-  const tile = (path, name) => `<span>${chip(path)}${name}</span>`;
+  // Real captures of the extension; the build copies them from assets/.
+  const capture = (file, width, height, alt, eager = false) =>
+    `<img src="/assets/img/screens/${file}" width="${width}" height="${height}" alt="${alt}"${eager ? "" : ' loading="lazy"'}>`;
   const preview = `<figure class="preview">
-<div class="window" role="img" aria-label="Panel de control de Vivativo con un proyecto de ejemplo en marcha: dos servicios listos y botones para ver la web, ver registros y detener.">
-<div class="window-bar"><i></i><i></i><i></i><b>Vivativo · Panel de control</b></div>
-<div class="window-body">
-<div class="mock-card">
-<p class="mock-eyebrow">Tu próximo paso <em>En vivo</em></p>
-<p class="mock-title">Tu proyecto está en marcha</p>
-<p class="mock-actions"><span class="mock-primary">${icon(ACTION_ICONS.web)}Ver la web</span><span>${icon(ACTION_ICONS.serviceLogs)}Ver registros</span><span>${icon(ACTION_ICONS.stop)}Detener</span></p>
-<ol class="mock-stages"><li>Configurar</li><li>Iniciar</li><li>En marcha</li></ol>
-</div>
-<p class="mock-tabs"><span class="selected">${icon(TAB_ICONS.project)}Proyecto</span><span>${icon(TAB_ICONS.android)}Android</span><span>${icon(TAB_ICONS.data)}Bases de datos</span></p>
-<ul class="mock-services"><li><b>api</b><small>iniciado por Vivativo</small><em>Listo</em></li><li><b>web</b><small>depende de api</small><em>Listo</em></li></ul>
-<p class="mock-tiles">${tile(ACTION_ICONS.toggleReload, "Recarga automática")}${tile(ACTION_ICONS.androidLiveView, "Pantalla en vivo")}</p>
-</div>
-</div>
-<figcaption>Representación del panel con un proyecto de ejemplo.</figcaption>
+${capture("panel.png", 972, 605, "El panel de control de Vivativo con un proyecto de ejemplo en marcha: dos servicios listos y botones para ver la web, ver los registros y detener.", true)}
+<figcaption>Captura real de Vivativo en VS Code con un proyecto de ejemplo.</figcaption>
 </figure>`;
+
+  const SCREENS = [
+    [
+      "ready.png",
+      1440,
+      798,
+      "Siempre sabés qué hacer",
+      "El panel muestra en qué etapa estás y recomienda un paso.",
+    ],
+    [
+      "plan.png",
+      1440,
+      870,
+      "Ves todo antes de ejecutar",
+      "Cada comando, el orden y cómo se sabe que cada servicio está listo.",
+    ],
+    [
+      "web.png",
+      1440,
+      870,
+      "Tu web al lado del código",
+      "La vista web se abre dentro de VS Code o en tu navegador.",
+    ],
+    [
+      "live.png",
+      1440,
+      870,
+      "Tu emulador dentro de VS Code",
+      "Pantalla en vivo, experimental, con un emulador de Android.",
+    ],
+  ];
+  const screens = SCREENS.map(
+    ([file, width, height, title, text]) =>
+      `<li><figure><a href="/assets/img/screens/${file}">${capture(file, width, height, `${title}. ${text}`)}</a><figcaption><strong>${title}</strong> ${text}</figcaption></figure></li>`,
+  ).join("\n");
 
   return {
     file: "index.html",
@@ -196,6 +219,17 @@ ${area.items.map(([path, title, text]) => `<li>${icon(path)}<div><h4>${title}</h
 </ul>
 </div>
 ${preview}
+</div>
+</section>
+
+<section id="pantallas" class="section section-soft">
+<div class="wrap">
+<p class="kicker">Así se ve</p>
+<h2>Capturas de la extensión funcionando</h2>
+<p class="section-lead">Tomadas en VS Code con un proyecto de ejemplo y un emulador temporal. Tocá una para verla en tamaño completo.</p>
+<ul class="screens">
+${screens}
+</ul>
 </div>
 </section>
 
