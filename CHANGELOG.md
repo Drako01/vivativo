@@ -27,3 +27,5 @@ Managed services can opt into bounded crash restarts with exponential backoff.
 Added command readiness checks for managed services.
 
 Independent services start in parallel, up to four at a time.
+
+Go services can build first and swap the running binary only after a successful build.

@@ -35,3 +35,5 @@ SQL Server readiness encrypts the loopback connection but accepts any certificat
 Export Diagnostics produces a local unsaved document from allowlisted fields and removes stored database passwords by exact value (values shorter than four characters are left to pattern redaction). Pattern redaction cannot recognize every secret: review the report before sharing it. The report excludes the manifest, environment values and workspace paths as fields, but application logs may contain paths or personal data.
 
 Command readiness checks execute repeatedly as part of the approved plan, without a shell, only for managed services. On timeout only the direct process is killed; use checks that do not leave child processes.
+
+A `go` service compiles and runs workspace code, including build-time tools invoked by the Go toolchain; approving it is approving code execution. Source files are intentionally not part of the plan digest, as with any development server. Binaries are written to a temporary folder removed on Stop.

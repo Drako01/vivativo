@@ -151,3 +151,17 @@ Declared **Docker Compose** services start with `up --wait`; Stop Workspace stop
 A managed service may add `restart: { maxRetries: 3, backoffMs: 1000 }` to be restarted after a crash with bounded exponential backoff. It is off by default.
 
 Managed services can check readiness with `health: { type: command, exec: { file: pg_isready, args: [] } }`. Only the exit status is used, and the command is part of the approved plan.
+
+Go services can use build-then-swap:
+
+```yaml
+api:
+  adapter: go
+  cwd: backend
+  go: { package: ./cmd/server }
+  timeoutMs: 180000
+  health: { type: http, url: "http://127.0.0.1:8080/healthz" }
+  watch: { strategy: restart, include: ["**/*.go"] }
+```
+
+A failed rebuild keeps the previous version running. `timeoutMs` also limits each build.
