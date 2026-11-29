@@ -24,7 +24,8 @@ AddDefaultCharset UTF-8
   <FilesMatch "\.(html|xml|txt|webmanifest)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
-  # File names are not versioned, so assets are cached for one day only.
+  # Pages add a content hash to the style and script addresses, so a new
+  # version is fetched at once. Images keep their address: one day only.
   <FilesMatch "\.(css|js|svg|png|ico)$">
     Header set Cache-Control "public, max-age=86400"
   </FilesMatch>

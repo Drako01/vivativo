@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
@@ -63,7 +64,8 @@ test("pages are self contained and their internal links resolve", async () => {
       [...html.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]),
     );
     for (const match of html.matchAll(/(?:href|src)="(\/[^"]*|#[^"]*)"/g)) {
-      const [path, anchor] = match[1]!.split("#") as [string, string?];
+      const [address, anchor] = match[1]!.split("#") as [string, string?];
+      const path = address.split("?")[0]!;
       if (!path) {
         assert.ok(ids.has(anchor!), `${name}: #${anchor}`);
         continue;
@@ -78,5 +80,26 @@ test("pages are self contained and their internal links resolve", async () => {
           `${name}: ${match[1]}`,
         );
     }
+  }
+});
+
+test("styles and script change address when their content changes", async () => {
+  // A cached copy under the same address would style a new page with old rules.
+  for (const asset of ["assets/css/styles.css", "assets/js/main.js"]) {
+    const hash = createHash("sha256")
+      .update(
+        (await readFile(join("landing", asset), "utf8")).replaceAll(
+          "\r\n",
+          "\n",
+        ),
+      )
+      .digest("hex")
+      .slice(0, 10);
+    for (const name of await files("landing"))
+      if (name.endsWith(".html")) {
+        const html = await readFile(join("landing", name), "utf8");
+        assert.ok(html.includes(`"/${asset}?v=${hash}"`), `${name}: ${asset}`);
+        assert.ok(!html.includes(`"/${asset}"`), `${name}: unversioned`);
+      }
   }
 });
