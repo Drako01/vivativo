@@ -5,7 +5,10 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { parseManifest } from "../../packages/contracts/src/manifest";
-import { PANEL_ACTIONS } from "../../packages/extension/src/control-panel-html";
+import {
+  PANEL_ACTIONS,
+  READ_ONLY_ACTIONS,
+} from "../../packages/extension/src/control-panel-html";
 import { webPreviewHtml } from "../../packages/extension/src/web-preview-html";
 import { createServer } from "node:http";
 import { once } from "node:events";
@@ -139,8 +142,16 @@ export async function run(): Promise<void> {
   });
 
   if (!trusted) {
-    // Returns after reporting the refusal; nothing may have run.
-    await vscode.commands.executeCommand("vivativo.start");
+    // Every action that needs trust must refuse at once, without opening a
+    // picker or a dialog and without running anything.
+    for (const action of PANEL_ACTIONS) {
+      if (READ_ONLY_ACTIONS.includes(action)) continue;
+      const refused = await Promise.race([
+        vscode.commands.executeCommand("vivativo." + action).then(() => true),
+        delay(10000).then(() => false),
+      ]);
+      assert.ok(refused, "waited for input in Restricted Mode: " + action);
+    }
     await delay(1000);
     assert.equal(existsSync(join(folder, "executed")), false);
   }

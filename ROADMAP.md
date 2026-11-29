@@ -63,11 +63,11 @@
 | H01 | in-progress |
 | H02 | in-progress |
 | H03 | implemented |
-| H04 | in-progress |
+| H04 | verified    |
 | H05 | implemented |
 | H06 | in-progress |
 | H07 | planned     |
-| H08 | in-progress |
+| H08 | implemented |
 | I01 | implemented |
 | I02 | verified    |
 | I03 | planned     |
@@ -352,6 +352,10 @@ The scanner reports Android application modules from Gradle scripts with their l
 ## Compose completion and database persistence evidence
 
 Plan approval now covers files reached through `include`, `extends` and `env_file`, inside the workspace; remote or interpolated references are refused. A failed start reports container state and exit code, container output joins the unified log, and a missing image leads to Download Compose Image, which lists the image names and downloads only after approval. CI runs real Compose PostgreSQL and MySQL: a dependent job waits for authenticated readiness and data survives stop and start. An integration test proves a launcher runs exactly once with several dependents. D01, D03 and D04 are verified; D02 is implemented, with Windows pilot evidence pending.
+
+## Localization coverage and Restricted Mode
+
+Tests now require every runtime message and manifest contribution in Spanish and Brazilian Portuguese with matching placeholders, and reject literal text in dialogs and pickers. They found nine untranslated messages and the main start, device and deployment dialogs written only in English; all are translated. The Extension Host test runs every action that needs trust in Restricted Mode and requires each to refuse at once without running anything, on Windows and Linux. H04 is verified; H08 is implemented, with contrast and screen reader review pending.
 
 ## Release blockers
 

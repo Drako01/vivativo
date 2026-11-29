@@ -170,7 +170,7 @@ export function activate(ctx: vscode.ExtensionContext) {
   const status = vscode.window.createStatusBarItem(
     vscode.StatusBarAlignment.Left,
   );
-  status.text = "Vivativo: idle";
+  status.text = "Vivativo: " + vscode.l10n.t("idle");
   status.command = "vivativo.openControlPanel";
   status.show();
   ctx.subscriptions.push(output, launcher, status);
@@ -306,10 +306,11 @@ export function activate(ctx: vscode.ExtensionContext) {
     const states = [...(session?.states.values() ?? [])];
     status.text =
       "Vivativo: " +
-      states.filter((s) => s.phase === "ready").length +
-      "/" +
-      states.length +
-      " ready";
+      vscode.l10n.t(
+        "{0}/{1} ready",
+        states.filter((s) => s.phase === "ready").length,
+        states.length,
+      );
   };
   const confirmMigration = async (request: MigrationRequest) => {
     const run = vscode.l10n.t("Run migration");
@@ -428,7 +429,9 @@ export function activate(ctx: vscode.ExtensionContext) {
     });
     await vscode.window.showTextDocument(document, { preview: false });
     void vscode.window.showInformationMessage(
-      "Review the draft, add readiness probes and save as vivativo.yaml. Nothing has been executed.",
+      vscode.l10n.t(
+        "Review the draft, add readiness probes and save as vivativo.yaml. Nothing has been executed.",
+      ),
     );
   });
   /**
@@ -476,7 +479,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     const data = await load(folder.uri.fsPath);
     const selected = await vscode.window.showQuickPick(
       Object.keys(data.manifest.profiles),
-      { placeHolder: "Select profile" },
+      { placeHolder: vscode.l10n.t("Select profile") },
     );
     if (!selected) return;
     const plan = await review(
@@ -524,10 +527,12 @@ export function activate(ctx: vscode.ExtensionContext) {
         p.plan.order,
         vault.list(),
       );
+      const start = vscode.l10n.t("Approve and start");
       const choice = await vscode.window.showWarningMessage(
-        "Execute reviewed commands in " +
-          p.folder.name +
-          "? Review the Vivativo output first." +
+        vscode.l10n.t(
+          "Execute reviewed commands in {0}? Review the Vivativo output first.",
+          p.folder.name,
+        ) +
           (recipients.length
             ? "\n\n" +
               vscode.l10n.t(
@@ -536,9 +541,9 @@ export function activate(ctx: vscode.ExtensionContext) {
               )
             : ""),
         { modal: true },
-        "Approve and start",
+        start,
       );
-      if (choice !== "Approve and start") return;
+      if (choice !== start) return;
       trusted();
       const check = await load(p.folder.uri.fsPath);
       if (
@@ -1100,12 +1105,13 @@ export function activate(ctx: vscode.ExtensionContext) {
     const folder = await selectRoot();
     const sdk = await discoverSdk(folder.uri.fsPath);
     if (!sdk) throw new Error("android-sdk-missing");
+    const query = vscode.l10n.t("Query devices");
     if (
       (await vscode.window.showWarningMessage(
-        "Query local ADB devices using " + sdk.adb + "?",
+        vscode.l10n.t("Query local ADB devices using {0}?", sdk.adb),
         { modal: true },
-        "Query devices",
-      )) !== "Query devices"
+        query,
+      )) !== query
     )
       return;
     trusted();
@@ -1118,18 +1124,18 @@ export function activate(ctx: vscode.ExtensionContext) {
         device: { serial: d.serial, avd: d.avd! },
       }));
     const chosen = await vscode.window.showQuickPick(items, {
-      placeHolder: "Choose an emulator for this workspace",
+      placeHolder: vscode.l10n.t("Choose an emulator for this workspace"),
     });
     if (!chosen) return;
     selectedDevice = chosen.device;
     deviceRoot = folder.uri.fsPath;
     selectedAdb = await realpath(sdk.adb);
     output.appendLine(
-      "Selected emulator: " +
-        chosen.device.avd +
-        " (" +
-        chosen.device.serial +
-        "). Stream not connected.",
+      vscode.l10n.t(
+        "Selected emulator: {0} ({1}). Stream not connected.",
+        chosen.device.avd,
+        chosen.device.serial,
+      ),
     );
     output.show();
   });
@@ -1247,35 +1253,33 @@ export function activate(ctx: vscode.ExtensionContext) {
         const metadata = await vscode.window.showOpenDialog({
           defaultUri: folder.uri,
           canSelectMany: false,
-          filters: { "Gradle output metadata": ["json"] },
+          filters: { [vscode.l10n.t("Gradle output metadata")]: ["json"] },
         });
         if (!metadata?.[0] || metadata[0].scheme !== "file") return;
         path = relative(folder.uri.fsPath, metadata[0].fsPath);
       }
       const artifact = await resolveApk(folder.uri.fsPath, path);
+      const install = vscode.l10n.t("Install and launch");
       if (
         (await vscode.window.showWarningMessage(
-          "Install " +
-            artifact.applicationId +
-            " / " +
-            artifact.variant +
-            " from " +
-            path +
-            " on " +
-            identity.avd +
-            " (" +
-            identity.serial +
-            ") using install -r and launch? Existing application data is not intentionally removed.",
+          vscode.l10n.t(
+            "Install {0} ({1}) from {2} on {3} ({4}) using install -r and launch it? Existing application data is not intentionally removed.",
+            artifact.applicationId,
+            artifact.variant,
+            path,
+            identity.avd,
+            identity.serial,
+          ),
           { modal: true },
-          "Install and launch",
-        )) !== "Install and launch"
+          install,
+        )) !== install
       )
         return;
       trusted();
       await vscode.window.withProgress(
         {
           location: vscode.ProgressLocation.Notification,
-          title: "Vivativo Android deployment",
+          title: vscode.l10n.t("Vivativo: deploying to Android"),
           cancellable: true,
         },
         async (_, token) => {
