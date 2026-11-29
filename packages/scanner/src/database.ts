@@ -1,6 +1,9 @@
 import { open } from "node:fs/promises";
 import { parseDocument } from "yaml";
-import type { DatabaseEngine } from "../../contracts/src/database";
+import {
+  defaultDatabasePorts,
+  type DatabaseEngine,
+} from "../../contracts/src/database";
 import type { Detection } from "../../contracts/src/adapter";
 
 const images: Readonly<Record<string, DatabaseEngine>> = {
@@ -58,6 +61,50 @@ function record(value: unknown): Record<string, unknown> | undefined {
   return value as Record<string, unknown>;
 }
 
+const loopbackReachable = new Set(["", "0.0.0.0", "127.0.0.1"]);
+
+function mapping(entry: unknown) {
+  if (typeof entry === "string") {
+    const match =
+      /^(?:(\d{1,3}(?:\.\d{1,3}){3}):)?(\d{1,5}):(\d{1,5})(?:\/tcp)?$/.exec(
+        entry,
+      );
+    return match
+      ? { ip: match[1] ?? "", published: match[2]!, target: match[3]! }
+      : undefined;
+  }
+  const long = record(entry);
+  if (!long || (long.protocol ?? "tcp") !== "tcp") return;
+  return {
+    ip: String(long.host_ip ?? ""),
+    published: String(long.published ?? ""),
+    target: String(long.target ?? ""),
+  };
+}
+
+/** The single literal port that reaches the engine's standard container port. */
+export function publishedPort(
+  ports: unknown,
+  containerPort: number,
+): number | undefined {
+  if (!Array.isArray(ports)) return;
+  const found = new Set(
+    ports.slice(0, 64).flatMap((entry) => {
+      const item = mapping(entry);
+      const port = Number(item?.published);
+      return item &&
+        loopbackReachable.has(item.ip) &&
+        item.target === String(containerPort) &&
+        /^\d+$/.test(item.published) &&
+        port >= 1 &&
+        port <= 65535
+        ? [port]
+        : [];
+    }),
+  );
+  return found.size === 1 ? [...found][0] : undefined;
+}
+
 export function composeDatabases(source: string, path: string): Detection[] {
   if (Buffer.byteLength(source) > 256 * 1024) return [];
   const doc = parseDocument(source, { uniqueKeys: true, customTags: [] });
@@ -77,7 +124,12 @@ export function composeDatabases(source: string, path: string): Detection[] {
       continue;
     const engine = databaseFromImage(spec.image);
     if (!engine) continue;
+    const databasePort =
+      engine === "sqlite"
+        ? undefined
+        : publishedPort(spec.ports, defaultDatabasePorts[engine]);
     result.push({
+      ...(databasePort ? { databasePort } : {}),
       path,
       kind: "database",
       confidence: "high",

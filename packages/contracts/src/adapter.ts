@@ -10,6 +10,8 @@ export interface Detection {
   databaseEngine?: DatabaseEngine;
   databaseSource?: "compose" | "dependency" | "sqlite-file";
   databaseService?: string;
+  /** Literal loopback-reachable port published by Compose. */
+  databasePort?: number;
 }
 export interface RuntimeContext {
   root: string;
