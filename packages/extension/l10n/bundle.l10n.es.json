@@ -264,5 +264,14 @@
   "Service logs are also written to {0}": "Los registros de servicios también se guardan en {0}",
   "All services": "Todos los servicios",
   "Choose which service logs to open": "Elegí qué registros de servicios abrir",
-  "Open service logs": "Abrir registros de servicios"
+  "Open service logs": "Abrir registros de servicios",
+  "reload paused ({0} changes held)": "recarga pausada ({0} cambios en espera)",
+  "watching": "observando",
+  "last {0} ms, average {1} ms": "última {0} ms, promedio {1} ms",
+  "{0} failed": "{0} fallidas",
+  "Pause or resume reload for a service": "Pausar o reanudar la recarga de un servicio",
+  "Pause or resume a service reload": "Pausar o reanudar la recarga de un servicio",
+  "Build failed: the emulator still runs the previous version": "La compilación falló: el emulador sigue ejecutando la versión anterior",
+  "Smart Reload is not active.": "La recarga inteligente no está activa.",
+  "Start the workspace and enable Smart Reload first.": "Primero iniciá el workspace y activá la recarga inteligente."
 }

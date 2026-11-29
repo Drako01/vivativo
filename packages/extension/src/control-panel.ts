@@ -114,6 +114,7 @@ export class ControlPanel implements vscode.Disposable {
         stop: vscode.l10n.t("Stop workspace"),
         restart: vscode.l10n.t("Restart service"),
         toggleReload: vscode.l10n.t("Toggle Smart Reload"),
+        serviceReload: vscode.l10n.t("Pause or resume a service reload"),
         androidSmartReload: vscode.l10n.t("Toggle Android Smart Reload"),
         web: vscode.l10n.t("Open web preview"),
         doctor: vscode.l10n.t("Run Doctor"),

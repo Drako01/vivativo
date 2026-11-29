@@ -53,3 +53,5 @@ Android Doctor with explained checks and a live application log.
 Fixes `npm`, `pnpm` and `yarn` services on Windows, which previously could not start.
 
 Correlated service logs with optional rotating files.
+
+Per service reload pause and timings; failed Android builds no longer stop Smart Reload.
