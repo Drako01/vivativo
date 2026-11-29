@@ -10,6 +10,7 @@ import {
 } from "../../contracts/src/credential";
 import type { Manifest, ServiceSpec } from "../../contracts/src/manifest";
 import { probePostgres } from "./postgres-probe";
+import { probeRedis } from "./redis-probe";
 
 /**
  * "retry" covers a server that is not accepting queries yet. Any other failure
@@ -43,6 +44,8 @@ export interface CredentialSource {
 
 const probes: Readonly<Record<AuthenticatedEngine, DatabaseProbe>> = {
   postgresql: probePostgres,
+  redis: probeRedis,
+  valkey: probeRedis,
 };
 
 /** Endpoints that a start of these services would send a stored credential to. */
@@ -63,7 +66,9 @@ export function credentialRecipients(
 
 export function databaseCheck(
   credentials: CredentialSource,
-  available: Readonly<Record<AuthenticatedEngine, DatabaseProbe>> = probes,
+  available: Readonly<
+    Partial<Record<AuthenticatedEngine, DatabaseProbe>>
+  > = probes,
 ): DatabaseCheck {
   return async (service, spec, signal) => {
     const binding = credentialBinding(spec);
@@ -73,6 +78,8 @@ export function databaseCheck(
     if (!credential)
       return { verified: false, reason: "database-credential-missing" };
     const probe = available[binding.engine];
+    if (!probe)
+      return { verified: false, reason: "database-engine-not-supported" };
     const bounded = AbortSignal.any([
       signal,
       AbortSignal.timeout(spec.timeoutMs),

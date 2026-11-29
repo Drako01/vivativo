@@ -142,4 +142,4 @@ Interactive Live View supports focused printable ASCII typing, arrow keys and fo
 
 Android Smart Reload accepts optional comma-separated Gradle module paths such as `core/ui,feature/login`. Reviewed modules must have source and build metadata; their changes rebuild the same approved debug APK. This is explicit dependency selection, not automatic Gradle graph discovery or Compose Hot Reload.
 
-**Manage Database Credentials** keeps per-workspace database credentials in VS Code Secret Storage, bound to the declared local endpoint. PostgreSQL attachments use them to prove readiness with an authenticated query; other engines are pending. See [database management](docs/database-management.md).
+**Manage Database Credentials** keeps per-workspace database credentials in VS Code Secret Storage, bound to the declared local endpoint. PostgreSQL, Redis and Valkey attachments use them to prove readiness with an authenticated check; other engines are pending. See [database management](docs/database-management.md).
