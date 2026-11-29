@@ -13,3 +13,5 @@ Managed emulator launch requires explicit ownership approval, an installed AVD i
 Longer Live View sessions remain explicitly bounded; the remote timeout includes a 30-second safety margin. Cleanup uncertainty prevents automatic recovery. Both read-only and interactive streams revalidate the selected device and workspace before delivering events.
 
 Snapshot recovery requires separate approval and verifies the selected device before and after capture. PNG size and dimensions are bounded; the local Webview disables scripts and no recording is written to disk. Structural checks do not constitute a complete PNG decoder validation. Integrity and uncertain-cleanup errors do not offer recovery.
+
+Focused text injection accepts only one printable ASCII character per event, through the bounded serialized control queue with trust, device and active-panel checks. No clipboard access, logging of typed characters, paste, IME or arbitrary commands are introduced.

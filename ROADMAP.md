@@ -209,6 +209,10 @@ Live View offers explicitly reviewed 2, 10 or 30 minute sessions, with a bounded
 
 A separately approved ADB screenshot is available from the Control Panel and after eligible Live View transport or decoder failures. It verifies the selected emulator before and after capture, bounds PNG size and dimensions, renders in a script-disabled local panel, and closes on workspace stop. Cleanup uncertainty and integrity failures never trigger the recovery offer. F04/F07/H06 remain in progress: this diagnostic fallback is not external interactive streaming or physical acceptance.
 
+## Focused Android keyboard input
+
+Interactive Live View accepts single printable ASCII characters using the pinned scrcpy INJECT_TEXT wire format and adds arrow navigation and forward delete. Keyboard and touch share the bounded queue, with device, trust and focus checks before input. Clipboard, paste, IME and modifier shortcuts remain disabled. Tab retains native Webview focus navigation. F06 remains in progress pending real emulator keyboard acceptance and broader character support.
+
 ## Release blockers
 
 - C04: Windows process tree ownership and safe batch runner.

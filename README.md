@@ -137,3 +137,5 @@ Boot Installed AVD now offers explicit managed or external ownership. Managed bo
 Live View offers 2, 10 or 30 minute approved sessions. The host allows a brief graceful shutdown before stopping its owned ADB launcher. Actual long-session and external interactive fallback acceptance remain pending.
 
 The Control Panel can capture one explicitly approved Android screen image through ADB. Eligible Live View failures also offer this read-only diagnostic fallback. It requires no WebCodecs and does not record to disk. External interactive fallback and real emulator acceptance remain pending.
+
+Interactive Live View supports focused printable ASCII typing, arrow keys and forward delete without clipboard access. IME, paste and modifier shortcuts are not enabled. Actual Android keyboard acceptance remains pending.

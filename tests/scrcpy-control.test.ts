@@ -22,7 +22,7 @@ test("interactive server plan is explicit and still disables clipboard", () => {
   );
 });
 
-test("control connects after dummy byte and sends touch packet", async () => {
+test("control connects after dummy byte and sends touch and text packets", async () => {
   const sockets = new Set<Socket>();
   let video: Socket | undefined;
   let control: Socket | undefined;
@@ -44,7 +44,7 @@ test("control connects after dummy byte and sends touch packet", async () => {
     video.write(Buffer.concat([Buffer.from("h264"), session]));
     socket.on("data", (bytes) => {
       received.push(bytes);
-      if (Buffer.concat(received).length >= 32) video?.end();
+      if (Buffer.concat(received).length >= 38) video?.end();
     });
   });
   server.listen(0, "127.0.0.1");
@@ -65,6 +65,7 @@ test("control connects after dummy byte and sends touch packet", async () => {
           point: { x: 12, y: 34 },
           frame: { generation: 1, width: 720, height: 1280 },
         });
+        await send({ text: "A" });
       },
       {
         onControl: async (sender) => {
@@ -74,7 +75,8 @@ test("control connects after dummy byte and sends touch packet", async () => {
     );
     assert.ok(control);
     const bytes = Buffer.concat(received);
-    assert.equal(bytes.length, 32);
+    assert.equal(bytes.length, 38);
+    assert.deepEqual([...bytes.subarray(32)], [1, 0, 0, 0, 1, 65]);
     assert.equal(bytes[0], 2);
     assert.equal(bytes.readUInt32BE(10), 12);
     assert.equal(bytes.readUInt32BE(14), 34);

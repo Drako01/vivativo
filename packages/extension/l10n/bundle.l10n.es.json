@@ -116,5 +116,7 @@
   "Capture read-only snapshot": "Capturar pantalla de solo lectura",
   "Live View ended. Choose a new session or snapshot.": "Live View finalizó. Elegí una nueva sesión o captura.",
   "Capture one screen image from {0}? It may contain sensitive data.": "¿Capturar una imagen de pantalla de {0}? Puede contener datos sensibles.",
-  "Android snapshot": "Captura Android"
+  "Android snapshot": "Captura Android",
+  "Focus the Android display to type ASCII characters or use navigation keys. No paste or IME.": "Enfocá la pantalla Android para escribir caracteres ASCII o navegar. Sin pegado ni IME.",
+  "Mirror and control {0} for up to {1} minutes? Touch, navigation and typed ASCII characters act on this emulator. No recording or clipboard is enabled.": "¿Mostrar y controlar {0} durante hasta {1} minutos? Los gestos, la navegación y los caracteres ASCII escritos actúan en este emulador. Sin grabación ni portapapeles."
 }

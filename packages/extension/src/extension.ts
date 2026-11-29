@@ -964,7 +964,7 @@ export function activate(ctx: vscode.ExtensionContext) {
         (await vscode.window.showWarningMessage(
           mode.interactive
             ? vscode.l10n.t(
-                "Mirror and control {0} for up to {1} minutes? Touch and navigation act on this emulator. No recording or clipboard is enabled.",
+                "Mirror and control {0} for up to {1} minutes? Touch, navigation and typed ASCII characters act on this emulator. No recording or clipboard is enabled.",
                 identity.avd,
                 duration.seconds / 60,
               )

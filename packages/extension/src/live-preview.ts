@@ -14,6 +14,10 @@ import {
   PreviewInputQueue,
 } from "../../device-bridge/src/preview-input";
 import type { ControlSender } from "../../device-bridge/src/video-reader";
+import type {
+  KeyPacket,
+  TextPacket,
+} from "../../device-bridge/src/navigation-wire";
 import {
   DecoderWire,
   parsePreviewReply,
@@ -45,6 +49,14 @@ export async function showLivePreview(
   let decoderFailed = false;
   let inputFailed = false;
   let sender: ControlSender | undefined;
+  const sendKeyboard = async (packet: KeyPacket | TextPacket) => {
+    if (!approveInput || !sender || !panel.active || !panel.visible) return;
+    approveInput();
+    await verifyDevice(adb, identity, signal);
+    approveInput();
+    signal.throwIfAborted();
+    if (panel.active && panel.visible) await sender(packet);
+  };
   const queue = new PreviewInputQueue(
     async (packet) => {
       signal.throwIfAborted();
@@ -61,14 +73,8 @@ export async function showLivePreview(
       inputFailed = true;
       controller.abort();
     },
-    async (key) => {
-      if (!approveInput || !sender || !panel.active || !panel.visible) return;
-      approveInput();
-      await verifyDevice(adb, identity, signal);
-      approveInput();
-      signal.throwIfAborted();
-      if (panel.active && panel.visible) await sender({ key });
-    },
+    (key) => sendKeyboard({ key }),
+    (text) => sendKeyboard({ text }),
   );
   const wait = (seq: number) => {
     const bounded = AbortSignal.any([signal, AbortSignal.timeout(5000)]);
@@ -137,7 +143,7 @@ export async function showLivePreview(
       enter: vscode.l10n.t("Enter"),
       delete: vscode.l10n.t("Backspace"),
       keyboardHint: vscode.l10n.t(
-        "Focus the Android display to use Escape, Enter or Backspace.",
+        "Focus the Android display to type ASCII characters or use navigation keys. No paste or IME.",
       ),
       unsupported: vscode.l10n.t("WebCodecs is unavailable"),
       failed: vscode.l10n.t("Android video decoding failed"),

@@ -62,3 +62,5 @@ El inicio de AVD permite elegir gestión administrada o externa. La instancia ad
 Live View ofrece sesiones autorizadas de 2, 10 o 30 minutos. Las pruebas físicas y el fallback interactivo externo siguen pendientes.
 
 El panel permite capturar una imagen Android de solo lectura mediante ADB, también como recuperación ante determinados fallos de Live View. No es streaming interactivo. La aceptación física sigue pendiente.
+
+Live View interactivo acepta caracteres ASCII escritos con foco, flechas y borrado hacia adelante. Sin portapapeles, pegado ni IME. La aceptación física sigue pendiente.
