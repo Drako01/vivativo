@@ -1,0 +1,22 @@
+{
+  "name": "Vivativo",
+  "short_name": "Vivativo",
+  "description": "Compañero de desarrollo Android para VS Code.",
+  "lang": "es-AR",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#102A2A",
+  "theme_color": "#102A2A",
+  "icons": [
+    {
+      "src": "/assets/img/vivativo-icon-128.png",
+      "sizes": "128x128",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/img/vivativo-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
