@@ -35,6 +35,7 @@ import {
   SCRCPY_PIN,
 } from "../../device-bridge/src/scrcpy-pin";
 import { showLivePreview } from "./live-preview";
+import { canOfferPreviewRetry } from "../../device-bridge/src/recovery";
 import { ControlPanel } from "./control-panel";
 import {
   prepareGradleBuild,
@@ -771,6 +772,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     trusted();
     if (liveBusy) throw new Error("live-preview-in-progress");
     liveBusy = true;
+    let retry = false;
     try {
       const folder = await selectRoot();
       const identity = selectedDevice;
@@ -845,13 +847,30 @@ export function activate(ctx: vscode.ExtensionContext) {
                 throw new Error("Device selection changed");
             }
           : undefined,
+        (metrics) => {
+          output.appendLine(
+            "Android Live View metrics: " + JSON.stringify(metrics),
+          );
+        },
       );
       await liveRunning;
+    } catch (error) {
+      if (!canOfferPreviewRetry(error)) throw error;
+      const again = vscode.l10n.t("Retry Live View");
+      output.appendLine(redact(String(error)));
+      retry =
+        (await vscode.window.showWarningMessage(
+          vscode.l10n.t(
+            "Android Live View ended. Start a new session with fresh approval?",
+          ),
+          again,
+        )) === again;
     } finally {
       liveRunning = undefined;
       liveAbort = undefined;
       liveBusy = false;
     }
+    if (retry) await vscode.commands.executeCommand("vivativo.androidLiveView");
   });
   command("androidLogcat", async () => {
     trusted();

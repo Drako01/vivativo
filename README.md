@@ -121,3 +121,5 @@ Developed by Alejandro Daniel Di Stefano / [ArmoTuSitio.com.ar](https://armotusi
 The Control Panel also offers Open floating window using VS Code's native editor-window command. Dragging the tab or using its Move into New Window menu are alternatives. Reopening the launcher reveals the existing panel. Actual floating-window behavior and state continuity require Extension Host verification.
 
 Interactive Live View includes Back, Home, Recent Apps, Enter and Backspace controls. Focus the Canvas for Escape (Back), Enter and Backspace shortcuts. Arbitrary text and clipboard remain disabled; physical input acceptance is pending.
+
+Live View displays local Canvas rendering rate and writes aggregate packet/acknowledgement metrics to the Vivativo output channel. Known transport endings can offer an explicit retry with fresh approval; uncertain cleanup and integrity failures do not. Metrics are not end-to-end Android latency or release benchmark evidence.

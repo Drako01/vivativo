@@ -50,8 +50,8 @@
 | F04 | in-progress |
 | F05 | in-progress |
 | F06 | in-progress |
-| F07 | planned     |
-| F08 | planned     |
+| F07 | in-progress |
+| F08 | in-progress |
 | G01 | in-progress |
 | G02 | implemented |
 | G03 | in-progress |
@@ -176,6 +176,10 @@ Select read-only or explicitly approve interactive touch for the selected emulat
 ## Live View navigation and contribution standard
 
 Interactive preview now exposes Back, Home, Recent Apps, Enter and Backspace as allowlisted paired scrcpy key events, serialized with touch input. Keyboard shortcuts apply only to the focused Canvas; arbitrary text and clipboard remain disabled. F06 remains in progress pending real Android input tests. All future pull requests must use the descriptive public contribution contract and template, including evidence, security impact and outstanding acceptance checks.
+
+## Live View recovery and local metrics
+
+Known transport endings offer an explicit new Live View session, after the old session returns and only with a fresh user selection and approval. Cleanup uncertainty, decoder incompatibility and integrity failures do not offer retry. The Canvas displays its local rendered frames per second; the host records payload bytes, media packets, acknowledged frames, host-to-Webview ACK duration and first ACK duration. These are local observations, not device-to-screen latency or verified benchmarks. F07/F08 remain in progress: external fallback, physical reconnection and measured pilot evidence are pending.
 
 ## Release blockers
 
