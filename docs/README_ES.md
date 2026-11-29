@@ -50,3 +50,5 @@ Live View muestra la tasa local de renderizado y registra métricas agregadas de
 ## Recarga inteligente
 
 La recarga del workspace serializa reinicios de servicios administrados y delega HMR nativo. Los cambios de configuración pausan la ejecución. Android Smart Reload revisa una tarea assemble debug y metadata de APK existente del módulo seleccionado. En POSIX observa código fuente, compila y recién después reinstala con install -r, verificando el plan y el emulador. Ante fallos pausa; Windows sigue en modo revisión por ownership pendiente. No es hot-swap de Android.
+
+Se incorpora un supervisor nativo Windows basado en Job Objects y una prueba de integración aislada. Todavía no está conectado a Gradle ni al runtime de producción; la ejecución administrada en Windows continúa restringida hasta validar y empaquetar el helper.
