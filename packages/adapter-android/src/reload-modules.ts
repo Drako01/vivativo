@@ -3,7 +3,7 @@ import { realpath } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 import { directory } from "../../runtime/src/paths";
 import { readBoundedFile } from "../../runtime/src/bounded-file";
-import { normalizeReloadPath } from "../../core/src/reload";
+import { changeKind, normalizeReloadPath } from "../../core/src/reload";
 
 export function parseReloadModules(value: string): string[] {
   if (value.length > 2048) throw new Error("reload-module-list-invalid");
@@ -47,6 +47,9 @@ export async function reviewReloadModules(
       throw new Error("reload-module-alias-denied");
     const path = normalizeReloadPath(relative(base, location));
     if (!path) throw new Error("reload-module-path-invalid");
+    // A source tree inside an ignored output folder would never trigger reload.
+    if (changeKind(`${path}/src/Probe.kt`) !== "source")
+      throw new Error("reload-module-never-watched");
     sources.push(path);
     add(path);
     let hasBuild = false;

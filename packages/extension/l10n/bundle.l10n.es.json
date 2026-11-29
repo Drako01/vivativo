@@ -96,7 +96,6 @@
   "Select existing debug APK metadata": "Seleccionar metadata de APK debug existente",
   "Windows build ownership pending": "Ownership de compilación Windows pendiente",
   "Enable Android Smart Reload": "Habilitar recarga inteligente Android",
-  "Build {0} and reinstall {1} on {2} after source changes? Gradle runs project code. Installation uses install -r. Changes to configuration or failures pause reload.": "¿Compilar {0} y reinstalar {1} en {2} después de cambios de código? Gradle ejecuta código del proyecto. La instalación usa install -r. Los cambios de configuración o fallos pausan la recarga.",
   "Building Android": "Compilando Android",
   "Android application updated": "Aplicación Android actualizada",
   "Reload failed; review Android state": "Falló la recarga; revisar estado Android",

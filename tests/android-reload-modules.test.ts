@@ -27,7 +27,11 @@ test("Android changes impact reviewed dependencies only", () => {
     "source",
   );
   assert.equal(
-    androidImpact("android/core/ui2/src/main/Screen.kt", "android/app", sources),
+    androidImpact(
+      "android/core/ui2/src/main/Screen.kt",
+      "android/app",
+      sources,
+    ),
     "ignore",
   );
   assert.equal(
@@ -49,11 +53,15 @@ test("dependency review fingerprints build metadata and rejects missing modules"
     assert.deepEqual(await review(), first);
     await writeFile(build, "// changed");
     assert.notEqual((await review()).digest, first.digest);
-    await assert.rejects(
-      reviewReloadModules(root, "android", "app", ["app"]),
-    );
+    await assert.rejects(reviewReloadModules(root, "android", "app", ["app"]));
     await assert.rejects(
       reviewReloadModules(root, "android", "app", ["missing"]),
+    );
+    await mkdir(join(root, "android/core/coverage/src"), { recursive: true });
+    await writeFile(join(root, "android/core/coverage/build.gradle"), "//");
+    await assert.rejects(
+      reviewReloadModules(root, "android", "app", ["core/coverage"]),
+      /reload-module-never-watched/,
     );
   } finally {
     await rm(root, { recursive: true, force: true });
