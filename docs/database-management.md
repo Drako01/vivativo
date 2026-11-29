@@ -9,7 +9,7 @@ Android development is the product's primary workflow. Vivativo must also orches
 | MongoDB              | Compose image, Node driver | External attachment, authenticated readiness                                     |
 | Redis / Valkey       | Compose image, Node driver | External attachment, authenticated readiness                                     |
 | SQL Server           | Compose image, Node driver | External attachment, authenticated readiness (not yet verified on a real server) |
-| SQLite               | File signature, dependency | Discovery only                                                                   |
+| SQLite               | File signature, dependency | Discovery and read-only structure inspection                                     |
 
 A dependency is not proof of a running server. TCP connectivity is not authentication or proof of database health. An attached database is external and cannot be stopped by Vivativo. An attachment that has not passed an authenticated check is displayed as degraded, and cannot satisfy a healthy dependency.
 
@@ -82,19 +82,15 @@ Declare both names in the profile, and make the API depend on `db` with `conditi
 - Docker must be running with a local engine; TCP and SSH contexts or `DOCKER_HOST` values are refused.
 - **Stop Workspace** runs `docker compose stop` only for services that were not running before. Containers and volumes are kept. Services that were already running stay running.
 - If another tool starts services of the same project while Vivativo is starting, they can be attributed to Vivativo. After a cancelled start, check `docker compose ps`: the engine may finish starting a container after the command is cancelled.
-- Review the whole Compose file before approving: it can mount host paths or request privileges. Changes to it or to the adjacent `.env` require a new approval; files pulled in with `include` or `extends` are not tracked.
+- Review the whole Compose file before approving: it can mount host paths or request privileges. Changes to it, to files it reaches through `include`, `extends` or `env_file`, or to their `.env` files require a new approval; remote or interpolated references are refused.
+- A failed start reports the container state and exit code, container output appears in the service log, and a missing image can be downloaded with **Download Compose Image** after you approve its name.
 
-## Follow-up acceptance
+## Current limits
 
-- Authenticated readiness and disposable integration fixtures for the remaining engines, plus a PostGIS image fixture.
-- Native database lifecycle, Compose service discovery and health detail.
-- Explicit migration jobs with dependency gating and sanitized failures.
-- SQLite read-only metadata inspection, without copying user data.
-- Read-only schema inspection for SQL and NoSQL engines; no arbitrary write queries in the initial scope.
-- Support non-default ports, multiple engines, independent database versions and isolated tenants.
-- Never infer credentials from logs or expose environment contents. No automatic database installation, destructive reset, volume removal or schema changes.
-
-PostgreSQL and MySQL/MariaDB retain P0 status under D03/D04. Additional engines extend the existing J05 scope; discovery can advance before full adapters. All actual engine readiness and preservation tests remain pending.
+- Connections are for local development: loopback only and without TLS.
+- SQL Server has not been verified against a real server.
+- PostGIS servers use the PostgreSQL check; there is no PostGIS image fixture.
+- Vivativo never installs a database, resets data, removes a volume or changes a schema. Schema changes happen only through your own migration jobs.
 
 ## Inspecting the structure
 

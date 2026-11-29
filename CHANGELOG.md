@@ -75,3 +75,5 @@ Richer Control Panel, resource figures and light emulator and video profiles.
 Read-only inspection of database and SQLite structure.
 
 Component inventory, licence audit and performance budgets; fixes a `minimatch` advisory.
+
+Documentation rewritten to describe the current behavior.

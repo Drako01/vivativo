@@ -34,6 +34,18 @@ const FEATURES = [
     "Cada fallo explica qué pasó y qué hacer. El informe de diagnóstico oculta contraseñas y claves, y queda sin guardar para que lo revises antes de compartirlo.",
   ],
   [
+    "Diagnóstico que ayuda",
+    "El Doctor revisa tus herramientas de Android. Si una instalación se rechaza o la app se cierra al abrir, ves el motivo y la traza.",
+  ],
+  [
+    "Datos a la vista",
+    "Inspeccioná en solo lectura los nombres de tablas y colecciones, también de archivos SQLite, sin leer ningún registro.",
+  ],
+  [
+    "También en computadoras justas",
+    "El panel muestra memoria y CPU, y ofrece un perfil liviano para el emulador y para el video.",
+  ],
+  [
     "En tu idioma",
     "La interfaz está disponible en español, inglés y portugués de Brasil.",
   ],
