@@ -11,6 +11,7 @@ import {
 import { scan } from "../packages/scanner/src/scan";
 import { parseManifest } from "../packages/contracts/src/manifest";
 import { dependencyOrder } from "../packages/core/src/dag";
+import { serverDatabaseSchema } from "../packages/contracts/src/database";
 
 test("detect database images without guessing custom registries", () => {
   assert.equal(
@@ -78,29 +79,28 @@ test("database attach requires a loopback TCP endpoint", () => {
   assert.throws(() => parseManifest(JSON.stringify(source)));
 });
 
-test("TCP alone cannot satisfy authenticated database readiness", () => {
-  const manifest = parseManifest(
-    JSON.stringify({
-      version: 1,
-      workspace: { name: "db", defaultProfile: "dev" },
-      profiles: { dev: { services: ["db", "api"] } },
-      services: {
-        db: {
-          adapter: "database",
-          databaseEngine: "sqlserver",
-          mode: "attach",
-          health: { type: "tcp", port: 5432 },
+test("every server engine can gate a healthy dependency", () => {
+  for (const engine of serverDatabaseSchema.options) {
+    const manifest = parseManifest(
+      JSON.stringify({
+        version: 1,
+        workspace: { name: "db", defaultProfile: "dev" },
+        profiles: { dev: { services: ["db", "api"] } },
+        services: {
+          db: {
+            adapter: "database",
+            databaseEngine: engine,
+            mode: "attach",
+            health: { type: "tcp", port: 5432 },
+          },
+          api: {
+            adapter: "command",
+            exec: { file: "node", args: ["server.js"] },
+            dependsOn: [{ service: "db", condition: "healthy" }],
+          },
         },
-        api: {
-          adapter: "command",
-          exec: { file: "node", args: ["server.js"] },
-          dependsOn: [{ service: "db", condition: "healthy" }],
-        },
-      },
-    }),
-  );
-  assert.throws(
-    () => dependencyOrder(manifest, "dev"),
-    /database-authenticated-health-not-supported/,
-  );
+      }),
+    );
+    assert.deepEqual(dependencyOrder(manifest, "dev"), ["db", "api"]);
+  }
 });

@@ -245,6 +245,10 @@ The manifest draft now proposes a `docker-compose` service for each database fou
 
 MongoDB attachments with a stored credential become ready after the pinned `mongodb` 6.x driver authenticates and runs `ping`. It connects directly to the approved endpoint and never follows replica set members elsewhere; credentials are not placed in a connection string. Authentication and permission errors fail immediately with fixed codes. CI runs a disposable MongoDB 8.0.13 container. The 6.x line keeps the Node version of the minimum supported VS Code. DB03 and J05 remain in progress: TLS, SQL Server, replica set discovery and read-only inspection are pending.
 
+## Authenticated SQL Server readiness
+
+SQL Server attachments with a stored credential use SQL authentication through the pinned `tedious` driver and run `SELECT 1` over an encrypted loopback connection. Login, missing database and permission error numbers fail immediately. Unit tests cover error mapping, retry and cancellation only: **the check has not been run against a real SQL Server**, because the container requires accepting Microsoft's licence terms (PENDING_OWNER_VALIDATION, opt-in fixture). DB03 remains in progress.
+
 ## Release blockers
 
 - C04: Windows process tree ownership and safe batch runner.

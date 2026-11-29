@@ -17,3 +17,5 @@ The `docker-compose` adapter starts declared services on a local engine and stop
 Generate Manifest Draft proposes Compose database services and, when the published port is unambiguous, their readiness attachments.
 
 MongoDB attachments support authenticated readiness with `ping`.
+
+SQL Server attachments support authenticated readiness with SQL authentication.
