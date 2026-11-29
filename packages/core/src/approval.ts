@@ -82,13 +82,18 @@ export async function review(
     add(id);
     add(cwd);
     add(JSON.stringify(spec));
-    if (!spec.exec) continue;
-    if (process.platform === "win32" && spec.mode === "managed") {
+    if (spec.compose) {
+      await fingerprint(join(relative(base, cwd), spec.compose.file), true);
+      // Compose interpolates from this file; only its digest is recorded.
+      await fingerprint(join(relative(base, cwd), ".env"), false);
+    }
+    if (!spec.exec && !spec.compose) continue;
+    if (spec.exec && process.platform === "win32" && spec.mode === "managed") {
       const executable = await resolveWindowsExecutable(spec.exec.file);
       windowsExecutables.set(id, executable);
       add(JSON.stringify(executable));
     }
-    for (const arg of [spec.exec.file, ...spec.exec.args]) {
+    for (const arg of spec.exec ? [spec.exec.file, ...spec.exec.args] : []) {
       if (arg.startsWith("./") || arg.startsWith(".\\"))
         await fingerprint(join(relative(base, cwd), arg), true);
       else if (/^[\w.-]+\.(?:[cm]?js|ts|sh|py|ps1|cmd|bat)$/i.test(arg))

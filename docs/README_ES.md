@@ -67,4 +67,6 @@ Live View interactivo acepta caracteres ASCII escritos con foco, flechas y borra
 
 Android Smart Reload permite indicar módulos adicionales de Gradle separados por comas, por ejemplo `core/ui,feature/login`. Se revisan las rutas y los archivos de compilación antes de actualizar el APK debug. No implica detección automática de dependencias ni Compose Hot Reload.
 
+Los servicios de **Docker Compose** declarados se inician con `up --wait`; al detener el workspace solo se paran los que inició Vivativo y se conservan contenedores y volúmenes.
+
 **Gestionar credenciales de bases de datos** guarda las credenciales de cada workspace en Secret Storage de VS Code, atadas al endpoint local declarado. PostgreSQL, MySQL, MariaDB, Redis y Valkey ya las usan para verificar la disponibilidad de forma autenticada; los demás motores siguen pendientes.

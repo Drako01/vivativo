@@ -10,6 +10,12 @@ const command = z
     args: z.array(z.string().max(4096)).max(128).default([]),
   })
   .strict();
+const composeTarget = z
+  .object({
+    file: z.string().min(1).max(512),
+    service: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$/),
+  })
+  .strict();
 const localUrl = z
   .string()
   .url()
@@ -54,6 +60,7 @@ export const serviceSchema = z
     databaseEngine: serverDatabaseSchema.optional(),
     cwd: z.string().default("."),
     exec: command.optional(),
+    compose: composeTarget.optional(),
     mode: z.enum(["managed", "attach"]).default("managed"),
     dependsOn: z
       .array(
@@ -97,6 +104,19 @@ export const serviceSchema = z
         code: "custom",
         message: "Managed service requires exec",
       });
+    if (s.adapter === "docker-compose") {
+      if (!s.compose || s.exec || s.mode !== "managed" || s.kind !== "service")
+        ctx.addIssue({
+          code: "custom",
+          message:
+            "Compose requires a managed service with compose and no exec",
+        });
+    } else if (s.compose) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Compose target requires the docker-compose adapter",
+      });
+    }
     if (s.adapter === "web-preview" && (s.mode !== "attach" || !s.url))
       ctx.addIssue({
         code: "custom",

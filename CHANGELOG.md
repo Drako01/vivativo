@@ -11,3 +11,5 @@ PostgreSQL and PostGIS attachments with a stored credential become ready only af
 Redis and Valkey attachments support authenticated readiness with `AUTH` and `PING`.
 
 MySQL and MariaDB attachments support authenticated readiness with an authenticated `SELECT 1`.
+
+The `docker-compose` adapter starts declared services on a local engine and stops only what it started, keeping containers and volumes. It requires a `compose` block with `file` and `service`.
