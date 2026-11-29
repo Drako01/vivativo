@@ -1,6 +1,6 @@
 # Guía de pruebas antes de publicar
 
-Para la persona titular del proyecto. Reúne lo que las pruebas automáticas **no** cubren. Marcá cada punto y, si algo falla, anotá el código de error que muestra Vivativo y adjuntá el informe de **Exportar diagnóstico** después de revisarlo.
+Para la persona titular del proyecto. Reúne lo que las pruebas automáticas **no** cubren. Marcá cada punto y, si algo falla, anotá el código de error que muestra Vivativo y adjuntá el informe de **Preparar informe** después de revisarlo.
 
 ## 0. Preparación
 
@@ -11,44 +11,46 @@ Para la persona titular del proyecto. Reúne lo que las pruebas automáticas **n
 ## 1. Panel e idioma
 
 - [ ] El icono de la barra de actividades abre el panel en el centro.
-- [ ] Los botones, diálogos y mensajes aparecen en español.
-- [ ] **Abrir ventana flotante** lo mueve a otra ventana y se puede volver.
+- [ ] Con el selector de idioma del panel, los botones, diálogos y mensajes cambian entre español e inglés.
+- [ ] La tarjeta superior recomienda el paso correcto antes de configurar, antes de iniciar, en marcha y cuando un servicio falla.
+- [ ] **Detener** sigue disponible mientras otra acción está en curso.
+- [ ] **Abrir en otra ventana** lo mueve a otra ventana y se puede volver.
 - [ ] Se puede recorrer con el teclado y se ve bien con tema claro, oscuro y de alto contraste.
 - [ ] En una carpeta sin confianza, los botones de ejecución quedan deshabilitados.
 
 ## 2. Proyecto y servicios
 
-- [ ] **Escanear workspace** reconoce tu proyecto.
-- [ ] **Generar borrador de manifiesto** propone algo razonable. Guardalo como `vivativo.yaml`.
-- [ ] **Iniciar workspace** muestra el plan, pide aprobación y arranca en el orden correcto.
+- [ ] **Analizar proyecto** reconoce tu proyecto.
+- [ ] **Crear configuración** propone algo razonable. Guardalo como `vivativo.yaml`.
+- [ ] **Iniciar proyecto** muestra el plan, pide aprobación y arranca en el orden correcto.
 - [ ] Cambiar un script después de aprobar hace que se pida aprobación de nuevo.
 - [ ] Con un puerto ocupado, avisa y **no** cierra el programa que lo usa.
-- [ ] **Detener workspace** cierra todo lo que abrió Vivativo y nada más.
-- [ ] **Abrir registros de servicios** muestra las líneas ordenadas.
-- [ ] **Abrir vista web** funciona dentro de VS Code y en el navegador.
+- [ ] **Detener** cierra todo lo que abrió Vivativo y nada más.
+- [ ] **Ver registros** muestra las líneas ordenadas.
+- [ ] **Ver la web** funciona dentro de VS Code y en el navegador.
 - [ ] Recarga inteligente: reinicia solo lo que corresponde; pausar y reanudar un servicio funciona.
 
 ## 3. Bases de datos
 
-- [ ] **Gestionar credenciales** guarda, reemplaza y borra.
+- [ ] **Contraseñas de bases** guarda, reemplaza y borra.
 - [ ] El diálogo de inicio indica a qué bases se enviará cada credencial.
 - [ ] Con una contraseña incorrecta, falla con un mensaje claro.
 - [ ] Docker Compose: inicia, detiene solo lo propio y conserva los datos.
-- [ ] Con una imagen faltante, **Descargar imagen de Compose** muestra el nombre antes de descargar.
+- [ ] Con una imagen faltante, **Descargar imagen de Docker** muestra el nombre antes de descargar.
 - [ ] Una migración pide su propia confirmación; si la cancelás, no corre.
-- [ ] **Inspeccionar la estructura** lista tablas sin mostrar datos.
+- [ ] **Ver estructura** lista tablas sin mostrar datos.
 
 ## 4. Android
 
-- [ ] **Ejecutar diagnóstico** da resultados correctos para tu equipo.
-- [ ] **Crear AVD** crea el emulador y no toca los existentes.
-- [ ] **Iniciar AVD instalado** en modo administrado y externo, con perfil estándar y liviano.
+- [ ] **Revisar mi computadora** da resultados correctos para tu equipo.
+- [ ] **Crear emulador** crea el emulador y no toca los existentes.
+- [ ] **Encender emulador** en modo administrado y externo, con perfil estándar y liviano.
 - [ ] Al detener el workspace se cierra solo el emulador administrado.
-- [ ] **Compilar Android con Gradle** compila un proyecto real, como Rumbelia. Es lo menos probado.
-- [ ] **Instalar APK** instala y abre; la app conserva sus datos.
-- [ ] **Alternar recarga inteligente Android**: un cambio recompila y reinstala. Con un error de compilación, queda la versión anterior.
+- [ ] **Compilar app** compila un proyecto real, como Rumbelia. Es lo menos probado.
+- [ ] **Instalar y abrir app** instala y abre; la app conserva sus datos.
+- [ ] **Activar actualización automática** (Android): un cambio recompila y reinstala. Con un error de compilación, queda la versión anterior.
 - [ ] Registros: captura y registro en vivo.
-- [ ] **Guardar captura en el emulador** y verla en la galería.
+- [ ] **Guardar captura** y verla en la galería.
 
 ## 5. Vista en vivo
 
@@ -58,7 +60,7 @@ Para la persona titular del proyecto. Reúne lo que las pruebas automáticas **n
 - [ ] Rotar el emulador.
 - [ ] Cerrar la pestaña, también durante una rotación, sin errores de limpieza.
 - [ ] Sesión de 30 minutos.
-- [ ] **Visor externo** con tu cliente scrcpy instalado. Nunca se probó con uno real.
+- [ ] **Abrir en scrcpy** con tu cliente scrcpy instalado. Nunca se probó con uno real.
 
 ## 6. Pilotos
 

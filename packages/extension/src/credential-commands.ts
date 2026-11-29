@@ -140,7 +140,7 @@ export async function manageDatabaseCredentials(
       : []),
   ];
   const action = await vscode.window.showQuickPick(actions, {
-    placeHolder: t("Manage database credentials"),
+    placeHolder: t("Database passwords"),
   });
   await action?.run(workspace);
 }
