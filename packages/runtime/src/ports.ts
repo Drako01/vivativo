@@ -8,6 +8,7 @@ export interface Endpoint {
 
 export function endpoints(health: HealthSpec): Endpoint[] {
   if ("all" in health) return health.all.flatMap(endpoints);
+  if (health.type === "command") return [];
   if (health.type === "tcp") return [{ host: health.host, port: health.port }];
   const url = new URL(health.url);
   const port = Number(url.port || (url.protocol === "https:" ? 443 : 80));

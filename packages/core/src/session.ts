@@ -168,7 +168,12 @@ export class Session {
         url: spec.url!,
         status: 200,
       };
-      const check = waitHealthy(health, spec.timeoutMs, signal);
+      const check = waitHealthy(
+        health,
+        spec.timeoutMs,
+        signal,
+        await directory(this.root, spec.cwd),
+      );
       await (entry.process
         ? Promise.race([
             check,

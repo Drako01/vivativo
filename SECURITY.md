@@ -33,3 +33,5 @@ MongoDB readiness connects directly to the approved loopback endpoint without TL
 SQL Server readiness encrypts the loopback connection but accepts any certificate, so it does not authenticate the server. Only SQL authentication is used; no cloud or Windows identity is requested.
 
 Export Diagnostics produces a local unsaved document from allowlisted fields and removes stored database passwords by exact value (values shorter than four characters are left to pattern redaction). Pattern redaction cannot recognize every secret: review the report before sharing it. The report excludes the manifest, environment values and workspace paths as fields, but application logs may contain paths or personal data.
+
+Command readiness checks execute repeatedly as part of the approved plan, without a shell, only for managed services. On timeout only the direct process is killed; use checks that do not leave child processes.

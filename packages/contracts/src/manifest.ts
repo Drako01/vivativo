@@ -43,7 +43,20 @@ const probe = z.discriminatedUnion("type", [
       host: z.enum(["127.0.0.1", "::1"]).default("127.0.0.1"),
     })
     .strict(),
+  z.object({ type: z.literal("command"), exec: command }).strict(),
 ]);
+export type CommandSpec = z.infer<typeof command>;
+
+/** Commands that readiness checks would execute. */
+export function healthCommands(
+  health: z.infer<typeof probe> | { all: z.infer<typeof probe>[] } | undefined,
+): CommandSpec[] {
+  if (!health) return [];
+  return ("all" in health ? health.all : [health]).flatMap((item) =>
+    item.type === "command" ? [item.exec] : [],
+  );
+}
+
 export const serviceSchema = z
   .object({
     kind: z.enum(["service", "job", "device"]).default("service"),
@@ -155,6 +168,11 @@ export const serviceSchema = z
         message: "Database engine requires database adapter",
       });
     }
+    if (s.mode === "attach" && healthCommands(s.health).length)
+      ctx.addIssue({
+        code: "custom",
+        message: "Attach must not execute commands",
+      });
     if (s.mode === "attach" && s.exec)
       ctx.addIssue({
         code: "custom",

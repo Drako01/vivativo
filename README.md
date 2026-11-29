@@ -149,3 +149,5 @@ Declared **Docker Compose** services start with `up --wait`; Stop Workspace stop
 **Export Diagnostics** opens a redacted report of service states and recent logs as an unsaved document for you to review before sharing.
 
 A managed service may add `restart: { maxRetries: 3, backoffMs: 1000 }` to be restarted after a crash with bounded exponential backoff. It is off by default.
+
+Managed services can check readiness with `health: { type: command, exec: { file: pg_isready, args: [] } }`. Only the exit status is used, and the command is part of the approved plan.

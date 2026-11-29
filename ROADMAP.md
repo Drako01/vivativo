@@ -24,7 +24,7 @@
 | C02 | in-progress |
 | C03 | implemented |
 | C04 | in-progress |
-| C05 | in-progress |
+| C05 | implemented |
 | C06 | in-progress |
 | C07 | in-progress |
 | C08 | implemented |
@@ -256,6 +256,10 @@ Export Diagnostics opens an unsaved JSON report built from an allowlist of field
 ## Crash restart policy
 
 A managed command service can declare `restart: { maxRetries, backoffMs }`. After an unexpected exit of a ready process it is restarted with exponential backoff capped at one minute, rechecking plan approval each time; a run of at least one minute restores the retries and a manual restart resets them. Stop cancels a pending retry. Without the block behavior is unchanged. C08 is implemented; the process-level test runs on Linux CI, and Windows pilot evidence is pending.
+
+## Command readiness checks
+
+Managed services can use `health: { type: command, exec: { file, args } }`, alone or inside `all`. The command runs without a shell in the service folder with a five second limit per attempt; only its exit status is used and its output is discarded. Attached services cannot declare one. Plan approval covers the command, referenced scripts and, on Windows, the executable identity. C05 is implemented.
 
 ## Release blockers
 

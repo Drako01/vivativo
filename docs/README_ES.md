@@ -74,3 +74,5 @@ Los servicios de **Docker Compose** declarados se inician con `up --wait`; al de
 **Exportar diagnóstico** abre, sin guardarlo, un informe redactado con estados y registros recientes para que lo revises antes de compartirlo.
 
 Un servicio administrado puede declarar `restart: { maxRetries: 3, backoffMs: 1000 }` para reiniciarse tras una caída, con espera exponencial y límite de intentos. Está desactivado por defecto.
+
+Los servicios administrados pueden comprobar su disponibilidad con `health: { type: command, ... }`. Solo se usa el código de salida y el comando forma parte del plan aprobado.

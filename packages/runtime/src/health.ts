@@ -1,14 +1,54 @@
+import { execFile } from "node:child_process";
 import { connect } from "node:net";
 import { setTimeout as delay } from "node:timers/promises";
-import type { HealthSpec } from "../../contracts/src/manifest";
+import type { CommandSpec, HealthSpec } from "../../contracts/src/manifest";
+import { resolveWindowsExecutable } from "./windows-command";
+
+const commandAttemptMs = 5000;
+
+/** Exit status is the only signal; output is discarded as it may hold secrets. */
+async function commandSucceeds(
+  command: CommandSpec,
+  cwd: string,
+  signal: AbortSignal,
+): Promise<boolean> {
+  const file =
+    process.platform === "win32"
+      ? (await resolveWindowsExecutable(command.file)).path
+      : command.file;
+  return new Promise((resolve) => {
+    execFile(
+      file,
+      command.args,
+      {
+        cwd,
+        signal,
+        timeout: commandAttemptMs,
+        killSignal: "SIGKILL",
+        maxBuffer: 64 * 1024,
+        windowsHide: true,
+      },
+      (error) => resolve(!error),
+    );
+  });
+}
 export async function probe(
   spec: HealthSpec,
   signal: AbortSignal,
+  cwd?: string,
 ): Promise<boolean> {
   signal.throwIfAborted();
   if ("all" in spec) {
-    const results = await Promise.all(spec.all.map((p) => probe(p, signal)));
+    const results = await Promise.all(
+      spec.all.map((p) => probe(p, signal, cwd)),
+    );
     return results.every(Boolean);
+  }
+  if (spec.type === "command") {
+    if (!cwd) throw new Error("command-probe-requires-cwd");
+    const succeeded = await commandSucceeds(spec.exec, cwd, signal);
+    signal.throwIfAborted();
+    return succeeded;
   }
   const bounded = AbortSignal.any([signal, AbortSignal.timeout(1500)]);
   if (spec.type === "http") {
@@ -42,11 +82,18 @@ export async function waitHealthy(
   spec: HealthSpec,
   timeout: number,
   signal: AbortSignal,
+  cwd?: string,
 ) {
   const bounded = AbortSignal.any([signal, AbortSignal.timeout(timeout)]);
   let interval = 100;
   while (!bounded.aborted) {
-    if (await probe(spec, bounded)) {
+    // A cancelled attempt falls through to the timeout or abort below.
+    if (
+      await probe(spec, bounded, cwd).catch((error) => {
+        if (bounded.aborted) return false;
+        throw error;
+      })
+    ) {
       bounded.throwIfAborted();
       return;
     }
