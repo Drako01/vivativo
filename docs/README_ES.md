@@ -104,3 +104,5 @@ La recarga se puede pausar por servicio y muestra sus tiempos. Si falla una comp
 **Abrir vista web** muestra tu aplicación local dentro de VS Code y ofrece el navegador si la página no permite incrustarse.
 
 Si la vista integrada no te funciona, **Abrir o cerrar el visor externo scrcpy** ejecuta el cliente scrcpy que tengas instalado.
+
+VS Code valida `vivativo.json` con el esquema incluido. Para `vivativo.yaml` hace falta una extensión de YAML, como la de Red Hat.

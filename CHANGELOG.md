@@ -61,3 +61,5 @@ Web preview inside VS Code with browser fallback.
 External scrcpy viewer fallback; stream reports include bitrate and extension host cost.
 
 Live View no longer forwards a local port.
+
+Editor validation for the Vivativo configuration.

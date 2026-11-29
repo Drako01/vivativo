@@ -16,6 +16,7 @@
     "test:databases": "node scripts/test-databases.mjs",
     "test:extension": "node scripts/build.mjs && tsx tests/extension-host/run.ts",
     "test:android": "node scripts/build.mjs && tsx tests/android-emulator/run.ts",
+    "build:schema": "tsx scripts/schema.ts",
     "build:landing": "node site/build.mjs",
     "package:vsix": "node scripts/package.mjs",
     "test:vsix": "tsx scripts/smoke-vsix.ts",
