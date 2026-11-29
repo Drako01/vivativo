@@ -61,6 +61,10 @@ jobs:
         with:
           node-version: 22
       - run: pnpm install --frozen-lockfile
+      # The release is built on Windows: its checkout must pass the same check.
+      - name: Check formatting of the Windows checkout
+        if: runner.os == 'Windows'
+        run: pnpm format:check
       - run: pnpm test:integration
       - name: Test inside the minimum supported VS Code (Linux)
         if: runner.os == 'Linux'
