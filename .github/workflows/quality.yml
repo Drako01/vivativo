@@ -21,6 +21,13 @@ jobs:
           node-version: 22
       - run: pnpm install --frozen-lockfile
       - run: pnpm verify:fast
+      - name: Audit bundled licences and write the component inventory
+        run: pnpm audit:release
+      - name: Check performance budgets
+        run: pnpm benchmark
+      - name: Report known vulnerabilities in shipped dependencies
+        run: pnpm audit --prod
+        continue-on-error: true
       - name: Test against disposable database servers and Compose
         run: pnpm test:databases
       - name: Show formatting diagnostics on failure
@@ -30,6 +37,13 @@ jobs:
           git diff --stat
           git diff --no-ext-diff -- .
       - run: pnpm build
+      - name: Keep the component inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: vivativo-sbom
+          path: reports/sbom.cdx.json
+          if-no-files-found: error
+          retention-days: 14
   integration:
     needs: quality
     strategy:

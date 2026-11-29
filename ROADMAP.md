@@ -65,7 +65,7 @@
 | H03 | implemented |
 | H04 | verified    |
 | H05 | implemented |
-| H06 | in-progress |
+| H06 | verified    |
 | H07 | implemented |
 | H08 | implemented |
 | I01 | implemented |
@@ -73,7 +73,7 @@
 | I03 | planned     |
 | I04 | planned     |
 | I05 | planned     |
-| I06 | planned     |
+| I06 | implemented |
 | I07 | verified    |
 | I08 | planned     |
 | J01 | planned     |
@@ -368,6 +368,10 @@ The emulator suite once found a server file left behind, intermittently, after c
 ## Read-only database inspection
 
 Inspect Database Structure lists table or collection names, or Redis key counts, with a stored credential after approval, in a read-only transaction where the engine has one, and reads the schema table of a chosen SQLite file through a read-only handle. Records, column values and key names are never read; lists are limited to 200 names. CI verifies it against real PostgreSQL, MySQL, MariaDB, MongoDB, Redis and Valkey with marked data, and SQLite with a real file; SQL Server is unverified. Database items: DB01–DB03 and DB05 implemented with that SQL Server gap; DB04 is covered by the Compose persistence evidence; DB06 has unit evidence for several databases on custom ports and per workspace credential scope.
+
+## Release audit, benchmarks and Webview security
+
+`pnpm audit:release` fails on a bundled licence outside a permissive allowlist and writes a CycloneDX inventory, which is also packaged in the VSIX and kept by CI. `pnpm benchmark` enforces budgets for bundle size, manifest planning, workspace scanning, log processing and video framing, and the Extension Host test bounds activation time. A production advisory in `minimatch` was fixed by updating to 11.0.8. The threat model is in `docs/security/threat-model.md`. One test checks every Webview policy and feeds malformed and privileged messages to every parser. H06 is verified; I06 is implemented, and the independent security and legal licence reviews remain release gates.
 
 ## Release blockers
 

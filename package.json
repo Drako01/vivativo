@@ -18,6 +18,8 @@
     "test:android": "node scripts/build.mjs && tsx tests/android-emulator/run.ts",
     "build:schema": "tsx scripts/schema.ts",
     "build:landing": "node site/build.mjs",
+    "audit:release": "node scripts/audit.mjs",
+    "benchmark": "node scripts/build.mjs && tsx scripts/benchmark.ts",
     "package:vsix": "node scripts/package.mjs",
     "test:vsix": "tsx scripts/smoke-vsix.ts",
     "format": "prettier --write .",
@@ -40,7 +42,7 @@
     "typescript-eslint": "8.33.0"
   },
   "dependencies": {
-    "minimatch": "10.2.6",
+    "minimatch": "11.0.8",
     "mongodb": "6.21.0",
     "mysql2": "3.24.6",
     "pg": "8.16.3",
