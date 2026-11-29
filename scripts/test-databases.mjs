@@ -3,17 +3,32 @@
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 
+// Engines whose official image takes the administrator password from the
+// environment; the value is never placed on the docker command line.
+const passwordFromEnvironment = (engine, image, port, variable) => ({
+  engine,
+  image,
+  port,
+  options: (password) => ({
+    args: ["--env", variable],
+    env: { [variable]: password },
+    command: [],
+  }),
+});
 const fixtures = [
-  {
-    engine: "postgresql",
-    image: "postgres:17.6-alpine",
-    port: 5432,
-    options: (password) => ({
-      args: ["--env", "POSTGRES_PASSWORD"],
-      env: { POSTGRES_PASSWORD: password },
-      command: [],
-    }),
-  },
+  passwordFromEnvironment(
+    "postgresql",
+    "postgres:17.6-alpine",
+    5432,
+    "POSTGRES_PASSWORD",
+  ),
+  passwordFromEnvironment("mysql", "mysql:8.4.6", 3306, "MYSQL_ROOT_PASSWORD"),
+  passwordFromEnvironment(
+    "mariadb",
+    "mariadb:11.8.3",
+    3306,
+    "MARIADB_ROOT_PASSWORD",
+  ),
   ...["redis:7.4.5-alpine", "valkey/valkey:8.1.3-alpine"].map((image) => {
     const engine = image.startsWith("redis") ? "redis" : "valkey";
     return {
@@ -63,7 +78,7 @@ for (const fixture of fixtures) {
       ],
       {
         stdio: "inherit",
-        timeout: 120000,
+        timeout: 180000,
         env: {
           ...process.env,
           VIVATIVO_TEST_DB_ENGINE: fixture.engine,

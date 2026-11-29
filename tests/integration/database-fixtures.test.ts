@@ -12,14 +12,19 @@ import { credentialBinding } from "../../packages/contracts/src/credential";
 import { serviceSchema } from "../../packages/contracts/src/manifest";
 import { probePostgres } from "../../packages/runtime/src/postgres-probe";
 import { probeRedis } from "../../packages/runtime/src/redis-probe";
+import { probeMysql } from "../../packages/runtime/src/mysql-probe";
 
 // Point these only at a disposable server; scripts/test-databases.mjs does.
 const engine = process.env.VIVATIVO_TEST_DB_ENGINE;
 const port = Number(process.env.VIVATIVO_TEST_DB_PORT);
 const password = process.env.VIVATIVO_TEST_DB_PASSWORD ?? "";
-const signal = () => AbortSignal.timeout(30000);
+// A first-time MySQL server needs well over thirty seconds to initialize.
+const timeoutMs = 150000;
+const signal = () => AbortSignal.timeout(timeoutMs);
 const clients: Record<AuthenticatedEngine, [DatabaseProbe, string]> = {
   postgresql: [probePostgres, "postgres"],
+  mysql: [probeMysql, "root"],
+  mariadb: [probeMysql, "root"],
   redis: [probeRedis, ""],
   valkey: [probeRedis, ""],
 };
@@ -34,7 +39,7 @@ test(
       adapter: "database",
       databaseEngine: engine,
       mode: "attach",
-      timeoutMs: 30000,
+      timeoutMs,
       health: { type: "tcp", port },
     });
     const credential = { username, password };
@@ -45,7 +50,7 @@ test(
       probe(binding, { username, password: "wrong-password" }, signal()),
       { message: "database-authentication-failed" },
     );
-    if (engine === "postgresql")
+    if (username)
       await assert.rejects(
         probe(binding, { ...credential, database: "missing" }, signal()),
         { message: "database-not-found" },

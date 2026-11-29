@@ -1,5 +1,7 @@
 import { Client } from "pg";
 import type { DatabaseProbe } from "./database-readiness";
+import { requireUsername } from "./database-user";
+import { probeAttempt } from "./probe-attempt";
 
 /** SQLSTATE codes where waiting cannot help. Server messages are discarded. */
 const fatal: Readonly<Record<string, string>> = {
@@ -25,34 +27,28 @@ export const probePostgres: DatabaseProbe = async (
   signal,
 ) => {
   // pg falls back to PG* environment variables for omitted or empty settings.
-  if (!credential.username) throw new Error("database-username-required");
-  signal.throwIfAborted();
-  const client = new Client({
-    host: binding.host,
-    port: binding.port,
-    user: credential.username,
-    password: credential.password,
-    database: credential.database || credential.username,
-    ssl: false,
-    application_name: "vivativo-readiness",
-    connectionTimeoutMillis: 1500,
-    query_timeout: 1500,
+  requireUsername(credential);
+  return probeAttempt(signal, 3000, (settle) => {
+    const client = new Client({
+      host: binding.host,
+      port: binding.port,
+      user: credential.username,
+      password: credential.password,
+      database: credential.database || credential.username,
+      ssl: false,
+      application_name: "vivativo-readiness",
+      connectionTimeoutMillis: 1500,
+      query_timeout: 1500,
+    });
+    // Socket failures also reject the pending call; this keeps them handled.
+    client.on("error", () => undefined);
+    client
+      .connect()
+      .then(() => client.query("SELECT 1"))
+      .then(
+        () => settle(() => "ready"),
+        (error: unknown) => settle(() => postgresFailure(error)),
+      );
+    return () => void client.end().catch(() => undefined);
   });
-  // Socket failures also reject the pending call; this keeps them handled.
-  client.on("error", () => undefined);
-  let closing: Promise<void> | undefined;
-  const close = () => (closing ??= client.end().catch(() => undefined));
-  const abort = () => void close();
-  signal.addEventListener("abort", abort, { once: true });
-  try {
-    await client.connect();
-    await client.query("SELECT 1");
-    return "ready";
-  } catch (error) {
-    signal.throwIfAborted();
-    return postgresFailure(error);
-  } finally {
-    signal.removeEventListener("abort", abort);
-    void close();
-  }
 };
