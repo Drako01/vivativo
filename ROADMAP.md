@@ -27,7 +27,7 @@
 | C05 | in-progress |
 | C06 | in-progress |
 | C07 | in-progress |
-| C08 | in-progress |
+| C08 | implemented |
 | D01 | in-progress |
 | D02 | planned     |
 | D03 | in-progress |
@@ -252,6 +252,10 @@ SQL Server attachments with a stored credential use SQL authentication through t
 ## Diagnostics export and redaction
 
 Export Diagnostics opens an unsaved JSON report built from an allowlist of fields: versions, platform, trust, Android toolchain presence, service states and the last 200 log lines each, and the names of stored credentials. Stored passwords are removed by exact value, and pattern redaction now also covers quoted JSON keys, connection-string passwords, any URL user information, Basic and Bearer headers, common access key formats and multi-line private keys. Nothing is written to disk or sent. H05 is implemented pending Extension Host acceptance; D08 remains in progress.
+
+## Crash restart policy
+
+A managed command service can declare `restart: { maxRetries, backoffMs }`. After an unexpected exit of a ready process it is restarted with exponential backoff capped at one minute, rechecking plan approval each time; a run of at least one minute restores the retries and a manual restart resets them. Stop cancels a pending retry. Without the block behavior is unchanged. C08 is implemented; the process-level test runs on Linux CI, and Windows pilot evidence is pending.
 
 ## Release blockers
 

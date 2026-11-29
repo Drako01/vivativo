@@ -61,6 +61,13 @@ export const serviceSchema = z
     cwd: z.string().default("."),
     exec: command.optional(),
     compose: composeTarget.optional(),
+    restart: z
+      .object({
+        maxRetries: z.number().int().min(1).max(10),
+        backoffMs: z.number().int().min(100).max(60000).default(1000),
+      })
+      .strict()
+      .optional(),
     mode: z.enum(["managed", "attach"]).default("managed"),
     dependsOn: z
       .array(
@@ -117,6 +124,11 @@ export const serviceSchema = z
         message: "Compose target requires the docker-compose adapter",
       });
     }
+    if (s.restart && (s.mode !== "managed" || s.kind !== "service" || !s.exec))
+      ctx.addIssue({
+        code: "custom",
+        message: "Restart policy requires a managed command service",
+      });
     if (s.adapter === "web-preview" && (s.mode !== "attach" || !s.url))
       ctx.addIssue({
         code: "custom",
