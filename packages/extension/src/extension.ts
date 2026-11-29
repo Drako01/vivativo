@@ -792,13 +792,28 @@ export function activate(ctx: vscode.ExtensionContext) {
         SCRCPY_PIN.serverBytes,
       );
       assertPinnedServer(bytes);
-      const approve = vscode.l10n.t("Start read-only Live View");
+      const mode = await vscode.window.showQuickPick(
+        [
+          { label: vscode.l10n.t("Read-only video"), interactive: false },
+          { label: vscode.l10n.t("Interactive touch"), interactive: true },
+        ],
+        { placeHolder: vscode.l10n.t("Choose Android Live View mode") },
+      );
+      if (!mode) return;
+      const approve = mode.interactive
+        ? vscode.l10n.t("Start interactive Live View")
+        : vscode.l10n.t("Start read-only Live View");
       if (
         (await vscode.window.showWarningMessage(
-          vscode.l10n.t(
-            "Mirror {0} for up to two minutes? The verified scrcpy server will be staged on this emulator. The display may contain sensitive data; no recording or control is enabled.",
-            identity.avd,
-          ),
+          mode.interactive
+            ? vscode.l10n.t(
+                "Mirror and control {0} for up to two minutes? Touch gestures will act on this emulator. The display may contain sensitive data; no recording or clipboard is enabled.",
+                identity.avd,
+              )
+            : vscode.l10n.t(
+                "Mirror {0} for up to two minutes? The verified scrcpy server will be staged on this emulator. The display may contain sensitive data; no recording or control is enabled.",
+                identity.avd,
+              ),
           { modal: true },
           approve,
         )) !== approve
@@ -814,7 +829,23 @@ export function activate(ctx: vscode.ExtensionContext) {
         throw new Error("Device selection changed");
       const controller = new AbortController();
       liveAbort = controller;
-      liveRunning = showLivePreview(adb, identity, bytes, controller);
+      liveRunning = showLivePreview(
+        adb,
+        identity,
+        bytes,
+        controller,
+        mode.interactive
+          ? () => {
+              trusted();
+              if (
+                selectedDevice !== identity ||
+                deviceRoot !== folder.uri.fsPath ||
+                selectedAdb !== adb
+              )
+                throw new Error("Device selection changed");
+            }
+          : undefined,
+      );
       await liveRunning;
     } finally {
       liveRunning = undefined;

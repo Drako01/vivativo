@@ -169,6 +169,10 @@ The central panel exposes a dedicated floating-window action using the native VS
 
 An opt-in transport plan now supports the pinned server's video-then-control socket order. The control socket opens only after the video dummy byte, sends typed touch packets with serialized bounded writes, rejects unexpected inbound data and closes with the video session. The default stays video-only; no Webview input is wired in this increment. Loopback fixture tests verify socket ordering and packet bytes. F03/F05 remain in progress: actual emulator input and protection against hostile local processes remain unverified.
 
+## Interactive Android Live View
+
+Select read-only or explicitly approve interactive touch for the selected emulator. The Canvas sends bounded single-pointer messages only after rendering a frame; the host validates generation and coordinates, serializes the queue, revalidates selection/trust before writes and device identity before each down. Rotation, focus loss and pointer cancellation request gesture cancellation. Queue overflow or transport errors abort the session; remote cancellation on abrupt disconnect is best effort. F05/F06/H06 remain in progress: real emulator touch, keyboard input and local adversary isolation are not verified.
+
 ## Release blockers
 
 - C04: Windows process tree ownership and safe batch runner.

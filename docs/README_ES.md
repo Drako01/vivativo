@@ -33,9 +33,9 @@ Desarrollado por Alejandro Daniel Di Stefano / [ArmoTuSitio.com.ar](https://armo
 
 ## Live View experimental
 
-Seleccionar un emulador y ejecutar Open Experimental Android Live View. Elegir el servidor scrcpy 5.0.1 de la [publicación oficial](https://github.com/Genymobile/scrcpy/releases/tag/v5.0.1). Se valida su hash y se solicita autorización antes de iniciar la captura de solo lectura. No hay control táctil, audio ni grabación. La compatibilidad real con WebCodecs en VS Code aún debe verificarse.
+Seleccionar un emulador y ejecutar Open Experimental Android Live View. Elegir el servidor scrcpy 5.0.1 de la [publicación oficial](https://github.com/Genymobile/scrcpy/releases/tag/v5.0.1). Se valida su hash y se solicita autorización para el modo de solo lectura o control táctil interactivo. No hay audio, grabación ni portapapeles. La compatibilidad real con WebCodecs en VS Code aún debe verificarse.
 
-El comando Navegar emulador Android seleccionado permite aprobar y enviar Atrás, Inicio o Aplicaciones recientes mediante ADB. La vista de video continúa siendo de solo lectura; el transporte táctil aún no está conectado.
+El comando Navegar emulador Android seleccionado permite aprobar y enviar Atrás, Inicio o Aplicaciones recientes mediante ADB. El modo interactivo conecta gestos de un solo puntero al transporte scrcpy; falta verificarlo en un emulador real.
 
 ## Panel de control central
 

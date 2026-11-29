@@ -30,7 +30,7 @@ The intended workflow is: open a project, review its execution plan, start autho
 - Explicit selection of a running Android emulator and installation of an existing single APK using Gradle metadata.
 - Read-only inventory and compatibility filtering of installed Android system images.
 - Selective restart, bounded logs and reload coalescing.
-- Experimental read-only Android Live View using an explicitly supplied, hash-verified scrcpy 5.0.1 server; actual host decoding remains unverified.
+- Experimental Android Live View with read-only and explicitly approved touch modes using an explicitly supplied, hash-verified scrcpy 5.0.1 server; actual host decoding remains unverified.
 - Explicit Gradle assemble plan review on local hosts and cancellable wrapper execution on POSIX; Windows execution remains gated.
 - Explicit, bounded Android application Logcat snapshots for a selected running emulator and application PID.
 - Detection of PostgreSQL, MySQL, MariaDB, MongoDB, Redis, Valkey, SQL Server and SQLite evidence. External database TCP attachment is deliberately not authenticated readiness.
@@ -84,7 +84,7 @@ services:
 
 See [database management](docs/database-management.md) for engine evidence, external attachment and planned authenticated health. A database dependency is not proof of a running or healthy instance.
 
-The Navigate Selected Android Emulator command sends an individually approved Back, Home or Recent Apps key through ADB. Live View remains read-only; touch encoding is not yet connected to the control transport.
+The Navigate Selected Android Emulator command sends an individually approved Back, Home or Recent Apps key through ADB. Live View also offers an explicitly approved single-pointer touch mode; real emulator input is not yet verified.
 
 ## Control Panel
 
