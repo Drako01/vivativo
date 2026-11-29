@@ -110,3 +110,5 @@ VS Code valida `vivativo.json` con el esquema incluido. Para `vivativo.yaml` hac
 Al compilar o activar la recarga de Android se ofrecen las tareas encontradas en tus módulos de Gradle. Con varias carpetas abiertas, cada una se analiza por separado; se ejecuta una sesión a la vez.
 
 Si falta una imagen de Compose, **Descargar imagen de Compose** muestra su nombre y la descarga solo cuando la aprobás.
+
+El panel muestra los servicios con sus dependencias y fallos, los emuladores, las vistas activas y la memoria y CPU de la computadora. Con la PC cargada se sugiere primero el perfil liviano del emulador y del video.

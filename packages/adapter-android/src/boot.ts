@@ -11,6 +11,25 @@ import {
   type WindowsHelper,
 } from "../../runtime/src/windows-helper";
 
+/** Less memory and no extras, for computers under pressure. No data is wiped. */
+export const LIGHT_EMULATOR_ARGS = [
+  "-memory",
+  "2048",
+  "-no-audio",
+  "-no-boot-anim",
+  "-no-snapshot-save",
+];
+
+function launchFlags(avd: string, port: number, light: boolean): string[] {
+  return [
+    "-avd",
+    avd,
+    "-port",
+    String(port),
+    ...(light ? LIGHT_EMULATOR_ARGS : []),
+  ];
+}
+
 type Device = Awaited<ReturnType<typeof inventory>>[number];
 
 export function emulatorPorts(port: number): number[] {
@@ -65,6 +84,7 @@ export async function bootExistingAvd(
   avd: string,
   port: number,
   signal: AbortSignal,
+  light = false,
 ): Promise<DeviceIdentity> {
   const bounded = AbortSignal.any([signal, AbortSignal.timeout(180000)]);
   const identity = await assertBootTarget(
@@ -77,7 +97,7 @@ export async function bootExistingAvd(
       (await occupied({ host: "::1", port: candidate }, bounded)),
   );
   bounded.throwIfAborted();
-  const child = spawn(emulator, ["-avd", avd, "-port", String(port)], {
+  const child = spawn(emulator, launchFlags(avd, port, light), {
     cwd: dirname(emulator),
     shell: false,
     detached: true,
@@ -148,6 +168,7 @@ export async function bootManagedAvd(
   signal: AbortSignal,
   log: (line: string) => void,
   windowsHelper?: WindowsHelper,
+  light = false,
 ): Promise<ManagedEmulator> {
   const bounded = AbortSignal.any([signal, AbortSignal.timeout(30000)]);
   const identity = await assertBootTarget(
@@ -160,7 +181,7 @@ export async function bootManagedAvd(
       (await occupied({ host: "::1", port: candidate }, bounded)),
   );
   bounded.throwIfAborted();
-  const args = ["-avd", avd, "-port", String(port)];
+  const args = launchFlags(avd, port, light);
   let owned: OwnedProcess;
   if (process.platform === "win32") {
     if (!windowsHelper) throw new Error("windows-job-helper-unavailable");

@@ -197,3 +197,5 @@ VS Code validates `vivativo.json` against the bundled schema; for `vivativo.yaml
 Build and Android Smart Reload offer the assemble tasks found in your Gradle modules. In a multi-root window every folder is scanned separately; one workspace session runs at a time.
 
 If a Compose image is missing, **Download Compose Image** shows its name and downloads it only after you approve.
+
+The Control Panel shows services with their dependencies and failures, emulators, active screen views and the computer's memory and CPU. Under load, light emulator and video profiles are suggested first.
