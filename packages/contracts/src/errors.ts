@@ -333,6 +333,12 @@ export const PROBLEMS = [
   ),
   problem(
     "stream",
+    "The selected program is not a scrcpy client.",
+    "Select the scrcpy executable from your own installation.",
+    ["external-viewer-invalid"],
+  ),
+  problem(
+    "stream",
     "Live View lost its connection.",
     "Check the emulator and start a new Live View session.",
     [

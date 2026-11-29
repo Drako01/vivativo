@@ -43,3 +43,5 @@ Migration jobs need a separate confirmation per run. The listed databases come f
 On Windows, a recognized Node launcher is read to find its script, which runs through `node.exe` without `cmd.exe`. Package manager scripts themselves are executed by the package manager through a shell, as part of the approved project. The `npm` entry point used is the one installed beside the launcher, not one chosen by a global prefix.
 
 File logging is off by default and only a user setting enables it. Files hold redacted service output in the VS Code log folder; redaction is best effort.
+
+The external viewer is a program the developer selects; Vivativo only checks its file name, shows its path for approval and passes the emulator serial. It is not verified or sandboxed.

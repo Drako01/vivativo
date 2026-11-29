@@ -29,6 +29,7 @@ export async function startWindowsJob(
   cwd: string,
   signal: AbortSignal,
   log: (line: string) => void,
+  env?: NodeJS.ProcessEnv,
 ): Promise<OwnedProcess> {
   if (process.platform !== "win32")
     throw new Error("windows-job-host-required");
@@ -36,6 +37,8 @@ export async function startWindowsJob(
   validateJobArguments(helper, file, args);
   const child = spawn(helper, [file, ...args], {
     cwd,
+    // The supervisor passes its environment to the process it creates.
+    env,
     shell: false,
     windowsHide: true,
     stdio: ["pipe", "pipe", "pipe"],

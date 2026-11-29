@@ -2,7 +2,9 @@ import * as vscode from "vscode";
 import { randomBytes } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import {
+  measureHost,
   StreamMetrics,
+  type HostCost,
   type StreamReport,
 } from "../../device-bridge/src/stream-metrics";
 import {
@@ -31,7 +33,7 @@ export async function showLivePreview(
   bytes: Uint8Array,
   controller: AbortController,
   approveInput?: () => void,
-  report?: (metrics: StreamReport) => void,
+  report?: (metrics: StreamReport & HostCost) => void,
   seconds = 120,
   guard: () => void = () => {},
 ): Promise<void> {
@@ -46,6 +48,7 @@ export async function showLivePreview(
   let pending: { seq: number; resolve: () => void } | undefined;
   let sequence = 0;
   const metrics = new StreamMetrics(performance.now());
+  const hostCost = measureHost();
   let decoderFailed = false;
   let inputFailed = false;
   let sender: ControlSender | undefined;
@@ -201,6 +204,6 @@ export async function showLivePreview(
     disposed.dispose();
     hidden.dispose();
     panel.dispose();
-    report?.(metrics.snapshot(performance.now()));
+    report?.({ ...metrics.snapshot(performance.now()), ...hostCost() });
   }
 }

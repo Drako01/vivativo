@@ -282,5 +282,11 @@
   "Web preview: {0}": "Vista web: {0}",
   "Reload": "Recargar",
   "If the page stays blank, open it in the browser. Sign-in and some browser features may not work inside the preview.": "Si la página queda en blanco, abrila en el navegador. El inicio de sesión y algunas funciones del navegador pueden no funcionar en la vista previa.",
-  "Application preview": "Vista previa de la aplicación"
+  "Application preview": "Vista previa de la aplicación",
+  "The selected program is not a scrcpy client.": "El programa elegido no es un cliente scrcpy.",
+  "Select the scrcpy executable from your own installation.": "Seleccioná el ejecutable scrcpy de tu propia instalación.",
+  "Select your installed scrcpy program": "Seleccioná tu programa scrcpy instalado",
+  "Open external viewer": "Abrir visor externo",
+  "Run {0} to view and control {1}? It is your program with its own features and permissions. Run this command again to close it.": "¿Ejecutar {0} para ver y controlar {1}? Es tu programa, con sus propias funciones y permisos. Ejecutá este comando de nuevo para cerrarlo.",
+  "Open or close external viewer": "Abrir o cerrar visor externo"
 }
