@@ -89,3 +89,5 @@ Commands, notices, errors and guides use the same names as the Control Panel in 
 A manual publishing workflow for the Visual Studio Marketplace and Open VSX was added; nothing is published.
 
 Website styles and script are addressed by content hash, so a cached copy cannot style a newer page.
+
+The extension identifier is now `armotusitio.vivativo`, the publisher of the owner's other extensions.

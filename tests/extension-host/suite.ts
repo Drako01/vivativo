@@ -106,7 +106,7 @@ export async function run(): Promise<void> {
   const trusted = process.env.VIVATIVO_EXPECT_TRUSTED === "true";
   assert.equal(vscode.workspace.isTrusted, trusted);
   const folder = vscode.workspace.workspaceFolders![0]!.uri.fsPath;
-  const extension = vscode.extensions.getExtension("drako01.vivativo");
+  const extension = vscode.extensions.getExtension("armotusitio.vivativo");
   assert.ok(extension, "extension not found");
   const activationStart = performance.now();
   await extension.activate();

@@ -37,11 +37,11 @@ async function main() {
   const installed = () =>
     code("--list-extensions", "--show-versions")
       .toLowerCase()
-      .includes(`drako01.vivativo@${version}`);
+      .includes(`armotusitio.vivativo@${version}`);
   try {
     code("--install-extension", vsix);
     assert.ok(installed(), "extension was not installed");
-    code("--uninstall-extension", "drako01.vivativo");
+    code("--uninstall-extension", "armotusitio.vivativo");
     assert.ok(!installed(), "extension was not uninstalled");
     console.log("VSIX installed and uninstalled in a clean VS Code.");
   } finally {
