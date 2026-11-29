@@ -33,6 +33,17 @@ export function panelAction(value: unknown): PanelAction | undefined {
   return PANEL_ACTIONS.find((action) => action === value.action);
 }
 
+export function isDetachRequest(value: unknown): boolean {
+  return (
+    !!value &&
+    typeof value === "object" &&
+    !Array.isArray(value) &&
+    Object.keys(value).length === 1 &&
+    "detach" in value &&
+    value.detach === true
+  );
+}
+
 export interface PanelState {
   trusted: boolean;
   workspace: string;
@@ -45,6 +56,8 @@ export interface PanelState {
 export interface PanelLabels {
   title: string;
   description: string;
+  detach: string;
+  detachHint: string;
   workspace: string;
   device: string;
   profile: string;
@@ -76,6 +89,8 @@ section { border:1px solid var(--vscode-panel-border); padding:20px; margin:16px
 #summary div { padding:12px; border:1px solid var(--vscode-panel-border); border-radius:6px; overflow-wrap:anywhere; }
 #summary strong { display:block; margin-bottom:6px; }
 #groups section { margin:0; }
+#detach { width:auto; display:inline-block; }
+#detachHint { color:var(--vscode-descriptionForeground); }
 button { display:block; width:100%; text-align:left; min-height:40px; padding:10px 12px; margin:8px 0; border:1px solid var(--vscode-button-border,transparent); border-radius:4px; color:var(--vscode-button-foreground); background:var(--vscode-button-background); font:inherit; cursor:pointer; overflow-wrap:anywhere; }
 button:hover { background:var(--vscode-button-hoverBackground); }
 button:focus-visible { outline:2px solid var(--vscode-focusBorder); outline-offset:2px; }
@@ -83,7 +98,7 @@ button:disabled { opacity:.55; cursor:default; }
 li { margin:8px 0; overflow-wrap:anywhere; }
 #notice { color:var(--vscode-editorWarning-foreground); }
 </style></head>
-<body><main><header><h1 id="title"></h1><p id="description"></p></header>
+<body><main><header><h1 id="title"></h1><p id="description"></p><button id="detach" type="button" disabled></button><p id="detachHint"></p></header>
 <p id="notice" role="status"></p>
 <div id="summary"></div><div id="groups"></div>
 <section><h2 id="serviceHeading"></h2><ul id="serviceList"></ul></section>
@@ -102,6 +117,9 @@ let busy = false;
 const buttons = [];
 el("title").textContent = labels.title;
 el("description").textContent = labels.description;
+el("detach").textContent = labels.detach;
+el("detachHint").textContent = labels.detachHint;
+el("detach").addEventListener("click", () => api.postMessage({detach:true}));
 el("serviceHeading").textContent = labels.services;
 for (const [index, actions] of groups.entries()) {
   const section = document.createElement("section");
@@ -132,6 +150,7 @@ function updateButtons() {
 }
 function render(next) {
   state = next;
+  el("detach").disabled = false;
   el("notice").textContent = state.trusted ? "" : labels.restricted;
   el("summary").replaceChildren();
   for (const [name,value] of [

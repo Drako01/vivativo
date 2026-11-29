@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import { randomBytes } from "node:crypto";
 import {
   controlPanelHtml,
+  isDetachRequest,
   panelAction,
   type PanelState,
 } from "./control-panel-html";
@@ -14,7 +15,7 @@ export class ControlPanel implements vscode.Disposable {
 
   show(): void {
     if (this.panel) {
-      this.panel.reveal(vscode.ViewColumn.One);
+      this.panel.reveal();
       this.refresh();
       return;
     }
@@ -39,6 +40,21 @@ export class ControlPanel implements vscode.Disposable {
           if (!this.busy) void panel.webview.postMessage({ kind: "done" });
           return;
         }
+        if (isDetachRequest(value)) {
+          if (!panel.active) return;
+          try {
+            await vscode.commands.executeCommand(
+              "workbench.action.moveEditorToNewWindow",
+            );
+          } catch {
+            void vscode.window.showWarningMessage(
+              vscode.l10n.t(
+                "Floating window unavailable. Try Move into New Window from the editor tab menu.",
+              ),
+            );
+          }
+          return;
+        }
         const action = panelAction(value);
         if (!action || this.busy) return;
         if (
@@ -56,8 +72,7 @@ export class ControlPanel implements vscode.Disposable {
         } finally {
           this.busy = false;
           this.refresh();
-          if (this.panel)
-            void this.panel.webview.postMessage({ kind: "done" });
+          if (this.panel) void this.panel.webview.postMessage({ kind: "done" });
         }
       },
     );
@@ -69,6 +84,10 @@ export class ControlPanel implements vscode.Disposable {
       title: vscode.l10n.t("Vivativo Control Panel"),
       description: vscode.l10n.t(
         "Manage your development workspace and Android emulator from the editor.",
+      ),
+      detach: vscode.l10n.t("Open floating window"),
+      detachHint: vscode.l10n.t(
+        "Drag the editor tab outside VS Code or move it into a new window. Use VS Code's tab controls to return it.",
       ),
       workspace: vscode.l10n.t("Workspace"),
       device: vscode.l10n.t("Selected emulator"),

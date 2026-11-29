@@ -117,3 +117,5 @@ Original vector assets, design tokens and the visual identity guide are in [asse
 The target distribution is VSIX, Visual Studio Marketplace and Open VSX. Publication is not authorized by this README. The repository currently uses [MIT](LICENSE); publisher and release approval remain pending.
 
 Developed by Alejandro Daniel Di Stefano / [ArmoTuSitio.com.ar](https://armotusitio.com.ar).
+
+The Control Panel also offers Open floating window using VS Code's native editor-window command. Dragging the tab or using its Move into New Window menu are alternatives. Reopening the launcher reveals the existing panel. Actual floating-window behavior and state continuity require Extension Host verification.

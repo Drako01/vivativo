@@ -128,10 +128,9 @@ export function activate(ctx: vscode.ExtensionContext) {
   }));
   const openFromSidebar = () => {
     panel.show();
-    void vscode.commands.executeCommand("workbench.action.closeSidebar").then(
-      undefined,
-      () => {},
-    );
+    void vscode.commands
+      .executeCommand("workbench.action.closeSidebar")
+      .then(undefined, () => {});
   };
   ctx.subscriptions.push(
     panel,

@@ -40,3 +40,5 @@ El comando Navegar emulador Android seleccionado permite aprobar y enviar Atrás
 ## Panel de control central
 
 Al seleccionar el icono de Vivativo en la Activity Bar se abre una pestaña de panel de control en el área central del editor. La barra lateral funciona como lanzador, no como superficie de trabajo. El panel concentra orquestación, Android, recarga, diagnóstico y estado de servicios. También se puede abrir desde la paleta de comandos.
+
+El botón Abrir ventana flotante utiliza las ventanas auxiliares nativas de VS Code. También se puede arrastrar la pestaña fuera del editor o usar su menú Mover a una nueva ventana. El lanzador vuelve a mostrar el mismo panel. La validación real de desacople y continuidad de estado sigue pendiente.

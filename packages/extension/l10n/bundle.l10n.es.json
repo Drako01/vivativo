@@ -72,5 +72,8 @@
   "Open experimental Live View": "Abrir Live View experimental",
   "Navigate emulator": "Navegar emulador",
   "Capture application logs": "Capturar logs de aplicación",
-  "Open Vivativo Control Panel": "Abrir panel de control Vivativo"
+  "Open Vivativo Control Panel": "Abrir panel de control Vivativo",
+  "Open floating window": "Abrir ventana flotante",
+  "Drag the editor tab outside VS Code or move it into a new window. Use VS Code's tab controls to return it.": "Arrastrá la pestaña fuera de VS Code o movela a una ventana nueva. Usá los controles de pestañas de VS Code para volver.",
+  "Floating window unavailable. Try Move into New Window from the editor tab menu.": "Ventana flotante no disponible. Probá Mover a una nueva ventana desde el menú de la pestaña."
 }

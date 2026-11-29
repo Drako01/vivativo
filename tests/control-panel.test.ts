@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   controlPanelHtml,
+  isDetachRequest,
   PANEL_ACTIONS,
   panelAction,
   type PanelLabels,
@@ -35,4 +36,12 @@ test("control panel has a restrictive CSP and escaped labels", () => {
   assert.ok(html.includes("textContent"));
   assert.ok(html.includes("minmax(min(100%,240px),1fr)"));
   assert.throws(() => controlPanelHtml("invalid", labels), /nonce-invalid/);
+});
+
+test("detach accepts only its fixed layout request", () => {
+  assert.equal(isDetachRequest({ detach: true }), true);
+  assert.equal(isDetachRequest({ detach: false }), false);
+  assert.equal(isDetachRequest({ detach: true, action: "start" }), false);
+  assert.equal(isDetachRequest({ action: "detach" }), false);
+  assert.equal(isDetachRequest(null), false);
 });
