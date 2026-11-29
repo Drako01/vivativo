@@ -193,6 +193,10 @@ A Windows 10+ Job Object supervisor and isolated Node adapter are implemented. P
 
 The Windows x64 development build now compiles the native supervisor from versioned source and embeds its SHA-256 in the extension bundle. Gradle and Android Smart Reload verify the fixed extension-installation helper before execution and use the owned Job Object runner without invoking a shell. Missing or altered helpers fail closed; unsupported architectures do not receive a helper. CI exercises the packaged helper and integrity rejection. C04, C06, E06 and G05 remain in progress: actual Gradle/Android pilot acceptance, generic Windows service lifecycle, batch execution and release provenance are pending.
 
+## Windows managed services and jobs
+
+Windows x64 sessions now use the verified packaged Job Object supervisor for reviewed native executables, including jobs and selective restart. The review digest and output include the canonical executable path, size and modification time; execution rechecks the reviewed identity. Only absolute drive-qualified EXEs or bare executable names resolved through absolute PATH entries are accepted, without implicit cwd or shell fallback. A Windows fixture exercises managed start, restart, stop and missing-helper rejection. C04/C06/D01 remain in progress: batch launchers, content attestation, port ownership races, physical pilots and release provenance are pending.
+
 ## Release blockers
 
 - C04: Windows process tree ownership and safe batch runner.

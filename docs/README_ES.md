@@ -54,3 +54,5 @@ La recarga del workspace serializa reinicios de servicios administrados y delega
 Se incorpora un supervisor nativo Windows basado en Job Objects y una prueba de integración aislada. Todavía no está conectado a Gradle ni al runtime de producción; la ejecución administrada en Windows continúa restringida hasta validar y empaquetar el helper.
 
 La compilación de desarrollo Windows x64 ahora genera y verifica el supervisor nativo antes de ejecutar Gradle o Android Smart Reload. Si falta el binario o su hash no coincide, se rechaza la ejecución. El runtime general de servicios y la validación física siguen pendientes.
+
+Los servicios y jobs administrados en Windows x64 utilizan ahora el supervisor nativo verificado. Se revisa la identidad del EXE y se conserva el ciclo de inicio, reinicio y detención. Los launchers batch y la aceptación física siguen pendientes.

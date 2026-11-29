@@ -291,6 +291,7 @@ export function activate(ctx: vscode.ExtensionContext) {
             root: folder.uri.fsPath,
             profile: selected,
             order: plan.order,
+            windowsExecutables: Object.fromEntries(plan.windowsExecutables),
             services: data.manifest.services,
           },
           null,
@@ -311,21 +312,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     try {
       const p = await prepare();
       if (!p) return;
-      if (
-        p.plan.order.some((id) => {
-          const s = p.data.manifest.services[id]!;
-          return (
-            s.mode === "managed" &&
-            s.kind !== "job" &&
-            process.platform === "win32"
-          );
-        })
-      ) {
-        // Windows tree ownership is not yet validated: fail closed for managed processes.
-        throw new Error(
-          "Managed Windows lifecycle is pending safe process-tree validation",
-        );
-      }
+      if (p.plan.windowsExecutables.size) await checkGradleHost();
       const choice = await vscode.window.showWarningMessage(
         "Execute reviewed commands in " +
           p.folder.name +
@@ -358,6 +345,9 @@ export function activate(ctx: vscode.ExtensionContext) {
         refresh,
         (id, line) => output.appendLine("[" + id + "] " + line),
         ensureApproved,
+        windowsHelper
+          ? { helper: windowsHelper, executables: p.plan.windowsExecutables }
+          : undefined,
       );
       await session.start();
       refresh();
