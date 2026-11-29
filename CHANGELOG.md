@@ -9,3 +9,5 @@ Manage Database Credentials stores, replaces and removes per-workspace database 
 PostgreSQL and PostGIS attachments with a stored credential become ready only after an authenticated query, which unblocks healthy dependencies.
 
 Redis and Valkey attachments support authenticated readiness with `AUTH` and `PING`.
+
+MySQL and MariaDB attachments support authenticated readiness with an authenticated `SELECT 1`.

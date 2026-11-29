@@ -229,6 +229,10 @@ A PostgreSQL or PostGIS attachment with a stored credential becomes ready only a
 
 Redis and Valkey attachments with a stored credential become ready after `AUTH` and `PING` succeed over a bounded loopback connection. Only those two commands are sent; no keys are read or written. Loading servers are retried; authentication, permission and unexpected-protocol replies fail with fixed codes. CI runs disposable Redis 7.4.5 and Valkey 8.1.3 containers. DB03 and J05 remain in progress: TLS, servers without a password, database index selection, MySQL/MariaDB, MongoDB and SQL Server are pending.
 
+## Authenticated MySQL and MariaDB readiness
+
+MySQL and MariaDB attachments with a stored credential become ready after the pinned `mysql2` driver authenticates and runs `SELECT 1`. The driver's clear-text password plugin stays disabled, `LOCAL INFILE` and multiple statements are off, and access, permission and missing-database errors fail immediately with fixed codes. CI runs disposable MySQL 8.4.6 and MariaDB 11.8.3 containers. The three socket probes now share one bounded attempt helper. D04 and DB03 remain in progress: a data persistence fixture, managed lifecycle, TLS and pilot evidence are pending.
+
 ## Release blockers
 
 - C04: Windows process tree ownership and safe batch runner.

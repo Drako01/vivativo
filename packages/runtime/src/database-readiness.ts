@@ -11,6 +11,7 @@ import {
 import type { Manifest, ServiceSpec } from "../../contracts/src/manifest";
 import { probePostgres } from "./postgres-probe";
 import { probeRedis } from "./redis-probe";
+import { probeMysql } from "./mysql-probe";
 
 /**
  * "retry" covers a server that is not accepting queries yet. Any other failure
@@ -44,6 +45,8 @@ export interface CredentialSource {
 
 const probes: Readonly<Record<AuthenticatedEngine, DatabaseProbe>> = {
   postgresql: probePostgres,
+  mysql: probeMysql,
+  mariadb: probeMysql,
   redis: probeRedis,
   valkey: probeRedis,
 };

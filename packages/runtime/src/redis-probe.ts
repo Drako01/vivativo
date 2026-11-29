@@ -1,8 +1,8 @@
 import { connect } from "node:net";
 import type { DatabaseProbe } from "./database-readiness";
+import { probeAttempt } from "./probe-attempt";
 
 const maxReplyBytes = 4096;
-const attemptMs = 1500;
 
 /** RESP array of bulk strings; byte lengths make escaping unnecessary. */
 export function encodeCommand(parts: readonly string[]): string {
@@ -28,23 +28,11 @@ export function redisVerdict(reply: string): "ready" | "retry" | undefined {
 }
 
 /** Authenticates and sends PING. Works for Redis and Valkey. */
-export const probeRedis: DatabaseProbe = (binding, credential, signal) => {
-  signal.throwIfAborted();
-  const bounded = AbortSignal.any([signal, AbortSignal.timeout(attemptMs)]);
-  return new Promise((resolve, reject) => {
+export const probeRedis: DatabaseProbe = async (binding, credential, signal) =>
+  probeAttempt(signal, 1500, (settle) => {
     const socket = connect({ host: binding.host, port: binding.port });
     let reply = "";
-    let settled = false;
-    const finish = (outcome: () => void) => {
-      if (settled) return;
-      settled = true;
-      bounded.removeEventListener("abort", abort);
-      socket.destroy();
-      outcome();
-    };
-    const retry = () => finish(() => resolve("retry"));
-    const abort = () =>
-      signal.aborted ? finish(() => reject(signal.reason)) : retry();
+    const retry = () => settle(() => "retry");
     socket.setEncoding("utf8");
     socket.once("connect", () => {
       const auth = credential.username
@@ -54,18 +42,20 @@ export const probeRedis: DatabaseProbe = (binding, credential, signal) => {
     });
     socket.on("data", (chunk: string) => {
       reply += chunk;
+      let verdict: ReturnType<typeof redisVerdict>;
       try {
         if (reply.length > maxReplyBytes)
           throw new Error("database-protocol-unexpected");
-        const verdict = redisVerdict(reply);
-        if (verdict) finish(() => resolve(verdict));
+        verdict = redisVerdict(reply);
       } catch (error) {
-        finish(() => reject(error));
+        settle(() => {
+          throw error;
+        });
+        return;
       }
+      if (verdict) settle(() => verdict);
     });
     socket.once("error", retry);
     socket.once("close", retry);
-    bounded.addEventListener("abort", abort, { once: true });
-    if (bounded.aborted) abort();
+    return () => void socket.destroy();
   });
-};
