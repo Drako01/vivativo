@@ -1,0 +1,74 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFile, readdir } from "node:fs/promises";
+import { join } from "node:path";
+
+const folder = "packages/extension";
+const json = async (name: string): Promise<Record<string, string>> =>
+  JSON.parse(await readFile(join(folder, name), "utf8"));
+
+async function sources() {
+  const files = await readdir(join(folder, "src"));
+  return Promise.all(
+    files.map(async (name) => ({
+      name,
+      text: await readFile(join(folder, "src", name), "utf8"),
+    })),
+  );
+}
+
+const placeholders = (text: string) =>
+  [...text.matchAll(/\{\d+\}/g)].map((match) => match[0]).sort();
+
+test("every runtime message is translated with the same placeholders", async () => {
+  const used = new Set<string>();
+  for (const { text } of await sources())
+    for (const match of text.matchAll(/l10n\.t\(\s*("(?:[^"\\]|\\.)*")/g))
+      used.add(JSON.parse(match[1]!));
+  assert.ok(used.size > 100);
+  for (const locale of ["es", "pt-br"]) {
+    const bundle = await json(`l10n/bundle.l10n.${locale}.json`);
+    assert.deepEqual(
+      [...used].filter((key) => !bundle[key]),
+      [],
+      locale + " is missing messages",
+    );
+    for (const [key, value] of Object.entries(bundle))
+      assert.deepEqual(
+        placeholders(value),
+        placeholders(key),
+        `${locale}: ${key}`,
+      );
+  }
+});
+
+test("dialogs and pickers contain no untranslated text", async () => {
+  // Examples of identifiers are the same in every language.
+  const examples = new Set(["com.example.app", "core/ui,feature/login"]);
+  const found: string[] = [];
+  for (const { name, text } of await sources())
+    for (const pattern of [
+      /show(?:Warning|Information|Error)Message\(\s*"([^"]+)"/g,
+      /(?:placeHolder|prompt|title|openLabel): "([^"]+)"/g,
+    ])
+      for (const match of text.matchAll(pattern))
+        if (!examples.has(match[1]!)) found.push(`${name}: ${match[1]}`);
+  assert.deepEqual(found, []);
+});
+
+test("manifest contributions are translated in every language", async () => {
+  const manifest = await readFile(join(folder, "package.json"), "utf8");
+  const keys = [...manifest.matchAll(/"%([\w.]+)%"/g)].map((m) => m[1]!);
+  assert.ok(keys.length > 20);
+  const base = Object.keys(await json("package.nls.json")).sort();
+  for (const locale of ["es", "pt-br"])
+    assert.deepEqual(
+      Object.keys(await json(`package.nls.${locale}.json`)).sort(),
+      base,
+      locale,
+    );
+  assert.deepEqual(
+    keys.filter((key) => !base.includes(key)),
+    [],
+  );
+});
