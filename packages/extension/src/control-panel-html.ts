@@ -6,6 +6,7 @@ export const PANEL_ACTIONS = [
   "stop",
   "restart",
   "toggleReload",
+  "androidSmartReload",
   "web",
   "doctor",
   "android",
@@ -50,6 +51,7 @@ export interface PanelState {
   device: string;
   profile: string;
   reload: boolean;
+  androidReload: string;
   services: { name: string; phase: string; ownership: string }[];
 }
 
@@ -62,6 +64,7 @@ export interface PanelLabels {
   device: string;
   profile: string;
   reload: string;
+  androidReload: string;
   services: string;
   restricted: string;
   empty: string;
@@ -108,7 +111,7 @@ const api = acquireVsCodeApi();
 const el = id => document.getElementById(id);
 const groups = [
   ["scan","generateManifest","review","start","stop","restart"],
-  ["toggleReload","web","doctor"],
+  ["toggleReload","androidSmartReload","web","doctor"],
   ["android","androidImages","listAvds","bootAvd","buildAndroid","deployAndroid"],
   ["androidLiveView","androidNavigate","androidLogcat"]
 ];
@@ -157,7 +160,8 @@ function render(next) {
     [labels.workspace,state.workspace],
     [labels.device,state.device],
     [labels.profile,state.profile],
-    [labels.reload,state.reload ? labels.on : labels.off]
+    [labels.reload,state.reload ? labels.on : labels.off],
+    [labels.androidReload,state.androidReload]
   ]) {
     const box = document.createElement("div");
     const title = document.createElement("strong");

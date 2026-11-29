@@ -123,3 +123,7 @@ The Control Panel also offers Open floating window using VS Code's native editor
 Interactive Live View includes Back, Home, Recent Apps, Enter and Backspace controls. Focus the Canvas for Escape (Back), Enter and Backspace shortcuts. Arbitrary text and clipboard remain disabled; physical input acceptance is pending.
 
 Live View displays local Canvas rendering rate and writes aggregate packet/acknowledgement metrics to the Vivativo output channel. Known transport endings can offer an explicit retry with fresh approval; uncertain cleanup and integrity failures do not. Metrics are not end-to-end Android latency or release benchmark evidence.
+
+## Smart Reload
+
+The workspace toggle serializes managed service restarts and delegates native HMR. Sensitive configuration changes pause reload. Android Smart Reload separately reviews a specific Gradle debug assemble task and existing matching APK metadata, then watches that module's source on POSIX. It builds before installing with install -r, revalidates the reviewed plan and emulator, and pauses on failure. Windows is review-only pending process-tree ownership validation. This is not Android hot-swap; app relaunch and real device acceptance remain pending.

@@ -130,6 +130,11 @@
         "command": "vivativo.androidNavigate",
         "title": "%command.androidNavigate%",
         "category": "Vivativo"
+      },
+      {
+        "command": "vivativo.androidSmartReload",
+        "title": "%command.androidSmartReload%",
+        "category": "Vivativo"
       }
     ],
     "viewsContainers": {
