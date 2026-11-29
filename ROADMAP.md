@@ -23,7 +23,7 @@
 | C01 | implemented |
 | C02 | in-progress |
 | C03 | implemented |
-| C04 | blocked     |
+| C04 | in-progress |
 | C05 | in-progress |
 | C06 | in-progress |
 | C07 | in-progress |
@@ -184,6 +184,10 @@ Known transport endings offer an explicit new Live View session, after the old s
 ## Smart Reload coordination and Android incremental pipeline
 
 Sensitive configuration changes pause reload even when excluded by user patterns. Generated directories are ignored, native HMR is delegated, and a bounded shared coordinator serializes managed service restarts. External services, database adapters and jobs are not auto-restarted. Android Smart Reload is a separate explicitly approved debug-module workflow bound to an existing APK variant, Gradle fingerprint and selected emulator. On POSIX, source changes trigger build then install -r and foreground verification; a failed build never reaches install. Stop, configuration changes and execution errors pause the watcher. Windows remains review-only until safe process-tree cancellation is established. G01–G06/G08 and H01/H08 remain in progress pending physical acceptance, measured reload evidence and broader module dependency handling.
+
+## Windows native job supervisor
+
+A Windows 10+ Job Object supervisor and isolated Node adapter are implemented. Process membership is atomic at creation; explicit handle inheritance, kill-on-close, parent-pipe cancellation and bounded job drain avoid image-name and stale-PID termination. A Windows integration fixture compiles the supervisor and checks descendants, independent processes, exit codes and argument quoting. C04/C06 remain in progress; production helper packaging, trusted provenance, Gradle integration, batch execution and real pilot acceptance remain gated.
 
 ## Release blockers
 

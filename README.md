@@ -127,3 +127,5 @@ Live View displays local Canvas rendering rate and writes aggregate packet/ackno
 ## Smart Reload
 
 The workspace toggle serializes managed service restarts and delegates native HMR. Sensitive configuration changes pause reload. Android Smart Reload separately reviews a specific Gradle debug assemble task and existing matching APK metadata, then watches that module's source on POSIX. It builds before installing with install -r, revalidates the reviewed plan and emulator, and pauses on failure. Windows is review-only pending process-tree ownership validation. This is not Android hot-swap; app relaunch and real device acceptance remain pending.
+
+A Windows native Job Object supervisor is under development. Its isolated integration fixture exercises process-tree ownership and argument handling. It is not yet used by the production Gradle or service runner; Windows managed execution remains gated.

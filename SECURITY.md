@@ -1,3 +1,5 @@
 # Security
 
 Use private vulnerability reporting via repository security settings if available; otherwise contact the maintainer privately. Do not include secrets, device screenshots or personal data in public issues. Local-first. No telemetry. The initial implementation accepts only loopback HTTP/TCP probes and does not automatically execute detected scripts. Redaction is best effort, not a guarantee. Windows process-tree control, full script fingerprinting, secret storage, bridge authorization and security review are release blockers.
+
+The experimental Windows supervisor uses atomic Job Object membership and a restricted inherited handle list. Its adapter requires a trusted absolute helper path; no workspace binary discovery or shell fallback is permitted. Packaging provenance and production integration remain release gates.
