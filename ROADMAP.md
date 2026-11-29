@@ -28,10 +28,10 @@
 | C06 | verified    |
 | C07 | verified    |
 | C08 | implemented |
-| D01 | in-progress |
-| D02 | in-progress |
-| D03 | in-progress |
-| D04 | in-progress |
+| D01 | verified    |
+| D02 | implemented |
+| D03 | verified    |
+| D04 | verified    |
 | D05 | implemented |
 | D06 | implemented |
 | D07 | implemented |
@@ -348,6 +348,10 @@ A JSON Schema generated from the runtime manifest schema validates `vivativo.jso
 ## Android module detection and multi-root identity
 
 The scanner reports Android application modules from Gradle scripts with their literal application ID and candidate variants from build types and one flavor dimension, as medium confidence evidence; Gradle is not run. Build and Android Smart Reload offer those assemble tasks and accept a typed one. In multi-root windows Scan Workspace covers every folder, each with a stable identity and a unique label, and the panel names services with their folder. One workspace session runs at a time. B04 and B06 are implemented; Extension Host coverage of a multi-root window and real project evidence remain pending.
+
+## Compose completion and database persistence evidence
+
+Plan approval now covers files reached through `include`, `extends` and `env_file`, inside the workspace; remote or interpolated references are refused. A failed start reports container state and exit code, container output joins the unified log, and a missing image leads to Download Compose Image, which lists the image names and downloads only after approval. CI runs real Compose PostgreSQL and MySQL: a dependent job waits for authenticated readiness and data survives stop and start. An integration test proves a launcher runs exactly once with several dependents. D01, D03 and D04 are verified; D02 is implemented, with Windows pilot evidence pending.
 
 ## Release blockers
 

@@ -65,3 +65,5 @@ Live View no longer forwards a local port.
 Editor validation for the Vivativo configuration.
 
 Detects Android application modules and variants; clearer multi-root identities.
+
+Compose logs, failure detail, approved image download and tracking of included files.

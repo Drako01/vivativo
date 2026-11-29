@@ -25,6 +25,7 @@ export const PANEL_ACTIONS = [
   "androidLogcat",
   "androidFollowLogcat",
   "databaseCredentials",
+  "composePull",
   "exportDiagnostics",
   "serviceLogs",
 ] as const;
@@ -139,7 +140,7 @@ const groups = [
   ["toggleReload","serviceReload","androidSmartReload","web","doctor","serviceLogs","exportDiagnostics"],
   ["android","androidImages","listAvds","createAvd","bootAvd","buildAndroid","deployAndroid"],
   ["androidLiveView","androidExternalViewer","androidSnapshot","androidSaveScreenshot","androidNavigate","androidLogcat","androidFollowLogcat"],
-  ["databaseCredentials"]
+  ["databaseCredentials","composePull"]
 ];
 let state;
 let busy = false;
