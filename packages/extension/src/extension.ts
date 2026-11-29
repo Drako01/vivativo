@@ -100,6 +100,8 @@ import {
 } from "../../adapter-android/src/gradle";
 
 import { verifyWindowsHelper } from "../../runtime/src/windows-helper";
+import { composeImages } from "../../runtime/src/compose";
+import { confined, directory } from "../../runtime/src/paths";
 import { CredentialVault } from "../../runtime/src/credential-vault";
 import {
   credentialRecipients,
@@ -627,6 +629,63 @@ export function activate(ctx: vscode.ExtensionContext) {
         content: entries.map(formatEntry).join("\n"),
       }),
       { preview: false },
+    );
+  });
+  command("composePull", async () => {
+    trusted();
+    const folder = await selectRoot();
+    const base = await realpath(folder.uri.fsPath);
+    const { manifest: current } = await load(base);
+    const services = Object.entries(current.services).filter(
+      ([, spec]) => spec.compose,
+    );
+    const picked = await vscode.window.showQuickPick(
+      services.map(([id]) => id),
+      { placeHolder: vscode.l10n.t("Choose the Compose service") },
+    );
+    if (!picked) return;
+    const spec = current.services[picked]!;
+    const cwd = await directory(base, spec.cwd);
+    const controller = new AbortController();
+    const target = {
+      cwd,
+      file: await confined(cwd, spec.compose!.file),
+      service: spec.compose!.service,
+    };
+    trusted();
+    const plan = await composeImages(target, controller.signal);
+    const download = vscode.l10n.t("Download image");
+    if (
+      (await vscode.window.showWarningMessage(
+        vscode.l10n.t(
+          "Download {0} from its registry? The image comes from a third party and uses disk space and network.",
+          plan.images.join(", "),
+        ),
+        { modal: true },
+        download,
+      )) !== download
+    )
+      return;
+    trusted();
+    await vscode.window.withProgress(
+      {
+        location: vscode.ProgressLocation.Notification,
+        title: vscode.l10n.t("Downloading Compose image"),
+        cancellable: true,
+      },
+      async (_, token) => {
+        const subscription = token.onCancellationRequested(() =>
+          controller.abort(),
+        );
+        try {
+          await plan.pull();
+        } finally {
+          subscription.dispose();
+        }
+      },
+    );
+    void vscode.window.showInformationMessage(
+      vscode.l10n.t("Image downloaded. Start the workspace again."),
     );
   });
   command("databaseCredentials", async () => {

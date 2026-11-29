@@ -289,5 +289,15 @@
   "Run {0} to view and control {1}? It is your program with its own features and permissions. Run this command again to close it.": "Executar {0} para ver e controlar {1}? É o seu programa, com recursos e permissões próprios. Execute este comando novamente para fechá-lo.",
   "Open or close external viewer": "Abrir ou fechar visualizador externo",
   "Check /data/local/tmp on the emulator before retrying.": "Verifique /data/local/tmp no emulador antes de tentar de novo.",
-  "Type another task": "Digitar outra tarefa"
+  "Type another task": "Digitar outra tarefa",
+  "The Compose service image is not on this computer.": "A imagem do serviço do Compose não está neste computador.",
+  "Run Download Compose Image to review the image name and download it.": "Execute Baixar imagem do Compose para revisar o nome e baixá-la.",
+  "The Compose file refers to something that cannot be reviewed.": "O arquivo Compose referencia algo que não pode ser revisado.",
+  "Use literal local paths inside the workspace for include, extends and env_file.": "Use caminhos locais literais dentro do workspace em include, extends e env_file.",
+  "Choose the Compose service": "Escolha o serviço do Compose",
+  "Download image": "Baixar imagem",
+  "Download {0} from its registry? The image comes from a third party and uses disk space and network.": "Baixar {0} do registro? A imagem é de terceiros e usa disco e rede.",
+  "Downloading Compose image": "Baixando imagem do Compose",
+  "Image downloaded. Start the workspace again.": "Imagem baixada. Inicie o workspace novamente.",
+  "Download Compose image": "Baixar imagem do Compose"
 }

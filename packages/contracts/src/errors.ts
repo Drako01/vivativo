@@ -425,6 +425,18 @@ export const PROBLEMS = [
   ),
   problem(
     "process",
+    "The Compose service image is not on this computer.",
+    "Run Download Compose Image to review the image name and download it.",
+    ["compose-image-missing"],
+  ),
+  problem(
+    "configuration",
+    "The Compose file refers to something that cannot be reviewed.",
+    "Use literal local paths inside the workspace for include, extends and env_file.",
+    ["compose-input-unsupported"],
+  ),
+  problem(
+    "process",
     "Docker Compose could not complete the request.",
     "Check that the local Docker engine is running and that the image already exists.",
     [

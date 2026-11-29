@@ -124,6 +124,26 @@ for (const fixture of fixtures) {
   }
 }
 
+// Real databases managed by Compose: readiness gates a dependent job and data
+// survives a stop and a new start.
+for (const engine of ["postgresql", "mysql"]) {
+  const fixture = fixtures.find((item) => item.engine === engine);
+  console.log(`Compose persistence: ${engine}`);
+  execFileSync(
+    process.execPath,
+    ["--import", "tsx", "--test", "tests/integration/compose-database.test.ts"],
+    {
+      stdio: "inherit",
+      timeout: 600000,
+      env: {
+        ...process.env,
+        VIVATIVO_TEST_COMPOSE_ENGINE: engine,
+        VIVATIVO_TEST_COMPOSE_DB_IMAGE: fixture.image,
+      },
+    },
+  );
+}
+
 // The Redis image pulled above also backs the real Compose lifecycle test.
 const composeImage = fixtures.find((item) => item.engine === "redis").image;
 execFileSync(

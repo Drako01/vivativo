@@ -13,6 +13,8 @@ export interface ComposeTarget {
 export interface ComposeResource {
   /** True when this start left at least one container running that was not. */
   owned: boolean;
+  /** The command that follows this service's log from now on. */
+  logsCommand: string[];
   /** Stops only the services this start brought up; keeps containers and data. */
   stop(): Promise<void>;
 }
@@ -84,6 +86,7 @@ export async function startCompose(
     throw new Error("compose-service-invalid");
   signal.throwIfAborted();
   await assertLocalEngine(target.cwd, signal, run);
+  const since = new Date().toISOString();
   // Compose chooses its usual project name, so existing volumes are reused.
   const compose = (args: string[], timeoutMs: number, cancel?: AbortSignal) =>
     run(
@@ -138,10 +141,101 @@ export async function startCompose(
   } catch (error) {
     const stderr = (error as { stderr?: string }).stderr;
     if (stderr) log(redact(stderr.slice(-8192)));
+    // Read before stopping, so the state describes the failure.
+    const detail = await compose(
+      ["ps", "--all", "--format", "json", target.service],
+      queryMs,
+    ).then(
+      (result) => composeStatus(result.stdout),
+      () => undefined,
+    );
+    if (detail) log(`\n${detail}\n`);
     await track();
     await stop();
     signal.throwIfAborted();
-    throw new Error("compose-up-failed");
+    throw new Error(
+      stderr && /No such image/i.test(stderr)
+        ? "compose-image-missing"
+        : "compose-up-failed",
+    );
   }
-  return { owned: started.length > 0, stop };
+  return {
+    owned: started.length > 0,
+    logsCommand: [
+      "compose",
+      "--file",
+      target.file,
+      "logs",
+      "--follow",
+      "--no-color",
+      "--no-log-prefix",
+      "--since",
+      since,
+      target.service,
+    ],
+    stop,
+  };
+}
+
+/** One line per container from `compose ps --format json`. */
+export function composeStatus(output: string): string | undefined {
+  const lines = output.split(/\r?\n/).flatMap((line) => {
+    try {
+      const item = JSON.parse(line) as Record<string, unknown>;
+      const text = (value: unknown) =>
+        typeof value === "string" ? value.slice(0, 64) : "";
+      return [
+        [
+          `${text(item.Service)}: state ${text(item.State) || "unknown"}`,
+          text(item.Health) && `health ${text(item.Health)}`,
+          typeof item.ExitCode === "number" && item.ExitCode
+            ? `exit code ${item.ExitCode}`
+            : "",
+        ]
+          .filter(Boolean)
+          .join(", "),
+      ];
+    } catch {
+      return [];
+    }
+  });
+  return lines.length ? lines.slice(0, 8).join("\n") : undefined;
+}
+
+/**
+ * Downloads the image of one declared service. Only called after the developer
+ * approved the exact image names.
+ */
+export async function composeImages(
+  target: Pick<ComposeTarget, "cwd" | "file" | "service">,
+  signal: AbortSignal,
+  run: DockerRunner = runDocker,
+): Promise<{ images: string[]; pull: () => Promise<void> }> {
+  if (!serviceName.test(target.service))
+    throw new Error("compose-service-invalid");
+  await assertLocalEngine(target.cwd, signal, run);
+  const base = ["compose", "--file", target.file];
+  const images = (
+    await run(
+      [...base, "config", "--images", target.service],
+      target.cwd,
+      queryMs,
+      signal,
+    )
+  ).stdout
+    .split(/\r?\n/)
+    .filter(Boolean)
+    .slice(0, 16);
+  return {
+    images,
+    pull: async () => {
+      await assertLocalEngine(target.cwd, signal, run);
+      await run(
+        [...base, "pull", "--quiet", target.service],
+        target.cwd,
+        30 * 60 * 1000,
+        signal,
+      );
+    },
+  };
 }

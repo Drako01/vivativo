@@ -155,6 +155,11 @@
         "category": "Vivativo"
       },
       {
+        "command": "vivativo.composePull",
+        "title": "%command.composePull%",
+        "category": "Vivativo"
+      },
+      {
         "command": "vivativo.buildAndroid",
         "title": "%command.buildAndroid%",
         "category": "Vivativo"

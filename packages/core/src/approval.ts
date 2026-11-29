@@ -9,6 +9,7 @@ import {
   type Manifest,
 } from "../../contracts/src/manifest";
 import { dependencyOrder } from "./dag";
+import { composeInputs } from "../../runtime/src/compose-inputs";
 import {
   resolveWindowsExecutable,
   type WindowsExecutable,
@@ -87,8 +88,12 @@ export async function review(
     add(cwd);
     add(JSON.stringify(spec));
     if (spec.compose) {
-      await fingerprint(join(relative(base, cwd), spec.compose.file), true);
-      // Compose interpolates from this file; only its digest is recorded.
+      const file = join(relative(base, cwd), spec.compose.file);
+      await fingerprint(file, true);
+      // Included, extended and env files change what Compose would run. Only
+      // their digests are recorded.
+      for (const input of await composeInputs(base, file))
+        await fingerprint(input.path, input.required);
       await fingerprint(join(relative(base, cwd), ".env"), false);
     }
     const checks = healthCommands(spec.health);

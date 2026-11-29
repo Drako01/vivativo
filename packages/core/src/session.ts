@@ -54,6 +54,8 @@ type Entry = {
   ownership: "managed" | "external";
   process?: OwnedProcess;
   compose?: ComposeResource;
+  /** Follows the log of a Compose service. */
+  composeLogs?: OwnedProcess;
   /** Binary built by this session for a go service. */
   binary?: string;
   error?: string;
@@ -103,6 +105,8 @@ export class Session {
   }
   /** Stops whatever this session started for a service. */
   private async release(entry: Entry) {
+    await entry.composeLogs?.stop();
+    entry.composeLogs = undefined;
     await entry.process?.stop();
     entry.process = undefined;
     await entry.compose?.stop();
@@ -135,6 +139,25 @@ export class Session {
       signal,
       log,
     );
+  }
+  /** Container output joins the unified log; failing to follow is not fatal. */
+  private async followComposeLogs(id: string, entry: Entry, cwd: string) {
+    try {
+      const args = entry.compose!.logsCommand;
+      const log = (chunk: string) => this.record(id, chunk);
+      entry.composeLogs =
+        process.platform === "win32"
+          ? await this.spawnOwned(
+              "docker",
+              args,
+              cwd,
+              log,
+              await resolveWindowsExecutable("docker"),
+            )
+          : await this.spawnOwned("docker", args, cwd, log, undefined);
+    } catch {
+      this.logs.note(id, "compose-logs-unavailable");
+    }
   }
   /** Exit status, or null when the process outlives the limit. */
   private exitWithin(owned: OwnedProcess, timeoutMs: number) {
@@ -210,6 +233,7 @@ export class Session {
         startCompose(target, signal, (line) => this.record(id, line)),
       );
       if (entry.compose.owned) entry.ownership = "managed";
+      await this.followComposeLogs(id, entry, cwd);
     } else if (spec.mode === "managed") {
       if (!spec.exec && !spec.go) throw new Error("missing-command");
       // An occupied port is a conflict even when HTTP readiness fails.
