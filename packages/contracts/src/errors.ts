@@ -265,6 +265,42 @@ export const PROBLEMS = [
     ],
   ),
   problem(
+    "install",
+    "The installed application was signed with a different key.",
+    "Uninstall that application yourself if you can lose its data, or sign the build with the same key.",
+    ["apk-install-signature-mismatch"],
+  ),
+  problem(
+    "install",
+    "The emulator has a newer version of the application.",
+    "Raise the version code, or uninstall the newer version yourself if you can lose its data.",
+    ["apk-install-downgrade"],
+  ),
+  problem(
+    "install",
+    "The emulator does not have enough free storage.",
+    "Free space on the emulator or create a device with more storage.",
+    ["apk-install-no-space"],
+  ),
+  problem(
+    "install",
+    "The package does not match the emulator.",
+    "Build for the emulator ABI and a supported Android API level.",
+    ["apk-install-abi-mismatch", "apk-install-sdk-mismatch"],
+  ),
+  problem(
+    "install",
+    "The package is not signed.",
+    "Build a debug variant, which Gradle signs automatically.",
+    ["apk-install-unsigned"],
+  ),
+  problem(
+    "crash",
+    "The application crashed when it started.",
+    "Read the stack trace in the Vivativo output channel and fix the first cause.",
+    ["android-app-crashed"],
+  ),
+  problem(
     "crash",
     "The application did not stay in the foreground.",
     "Capture the application logs to find the crash.",

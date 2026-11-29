@@ -1,6 +1,43 @@
+import { setTimeout as delay } from "node:timers/promises";
 import { adbCommand, verifyDevice, waitBoot, type DeviceIdentity } from "./adb";
 import { resolveApk } from "./metadata";
 import { waitForeground } from "./foreground";
+import { installApk } from "./install";
+import { findCrash } from "./crash";
+
+async function readCrash(
+  adb: string,
+  identity: DeviceIdentity,
+  applicationId: string,
+  options: { since: number; signal: AbortSignal },
+) {
+  try {
+    return findCrash(
+      await adbCommand(
+        adb,
+        [
+          "-s",
+          identity.serial,
+          "logcat",
+          "-d",
+          "-b",
+          "crash",
+          "-v",
+          "epoch",
+          "-t",
+          "200",
+        ],
+        options.signal,
+      ),
+      applicationId,
+      options.since,
+    );
+  } catch {
+    options.signal.throwIfAborted();
+    // Without the log the original launch result stands.
+    return undefined;
+  }
+}
 
 export interface DeploymentResult {
   deviceReady: boolean;
@@ -18,19 +55,14 @@ export async function deployApk(
   metadataPath: string,
   signal: AbortSignal,
   assertApproved?: () => Promise<void>,
+  log: (line: string) => void = () => {},
 ): Promise<DeploymentResult> {
   await waitBoot(adb, identity, 120000, signal);
   const artifact = await resolveApk(root, metadataPath);
   await verifyDevice(adb, identity, signal);
   await assertApproved?.();
   signal.throwIfAborted();
-  const result = await adbCommand(
-    adb,
-    ["-s", identity.serial, "install", "-r", artifact.apk],
-    signal,
-    120000,
-  );
-  if (!/^Success$/m.test(result)) throw new Error("apk-install-failed");
+  await installApk(adb, identity, artifact.apk, signal);
   await verifyDevice(adb, identity, signal);
   const activity = await adbCommand(
     adb,
@@ -55,27 +87,49 @@ export async function deployApk(
   await verifyDevice(adb, identity, signal);
   await assertApproved?.();
   signal.throwIfAborted();
-  const launch = await adbCommand(
-    adb,
-    ["-s", identity.serial, "shell", "am", "start", "-W", "-n", component],
-    signal,
-    30000,
-  );
-  if (!/^Status: ok\s*$/m.test(launch))
-    throw new Error("activity-launch-failed");
-  await waitForeground(
-    artifact.applicationId,
-    async (bounded) => {
-      await verifyDevice(adb, identity, bounded);
-      return adbCommand(
-        adb,
-        ["-s", identity.serial, "shell", "dumpsys", "activity", "activities"],
-        bounded,
-      );
-    },
-    15000,
-    signal,
-  );
+  const shell = (args: string[], current: AbortSignal, timeout?: number) =>
+    adbCommand(
+      adb,
+      ["-s", identity.serial, "shell", ...args],
+      current,
+      timeout,
+    );
+  // The device clock bounds the crash search to this launch.
+  const started = Number(await shell(["date", "+%s"], signal));
+  try {
+    const launch = await shell(
+      ["am", "start", "-W", "-n", component],
+      signal,
+      30000,
+    );
+    if (!/^Status: ok\s*$/m.test(launch))
+      throw new Error("activity-launch-failed");
+    await waitForeground(
+      artifact.applicationId,
+      async (bounded) => {
+        await verifyDevice(adb, identity, bounded);
+        return shell(["dumpsys", "activity", "activities"], bounded);
+      },
+      15000,
+      signal,
+    );
+    // An application can reach the foreground and fail right afterwards.
+    await delay(1500, undefined, { signal });
+    const crash = await readCrash(adb, identity, artifact.applicationId, {
+      since: started,
+      signal,
+    });
+    if (crash) throw new Error("android-app-crashed");
+  } catch (error) {
+    signal.throwIfAborted();
+    const crash = await readCrash(adb, identity, artifact.applicationId, {
+      since: started,
+      signal,
+    });
+    if (!crash) throw error;
+    for (const line of crash) log(line);
+    throw new Error("android-app-crashed");
+  }
   return {
     deviceReady: true,
     appInstalled: true,
