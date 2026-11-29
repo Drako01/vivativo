@@ -193,3 +193,5 @@ Smart Reload can be paused per service and shows reload times. A failed Android 
 If the embedded view does not work for you, **Open or Close External scrcpy Viewer** runs the scrcpy client you installed.
 
 VS Code validates `vivativo.json` against the bundled schema; for `vivativo.yaml` a YAML extension such as Red Hat YAML applies it.
+
+Build and Android Smart Reload offer the assemble tasks found in your Gradle modules. In a multi-root window every folder is scanned separately; one workspace session runs at a time.

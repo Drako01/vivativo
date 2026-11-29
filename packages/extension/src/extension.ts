@@ -3,6 +3,8 @@ import { randomBytes } from "node:crypto";
 import { realpath } from "node:fs/promises";
 import { basename, dirname, join, relative } from "node:path";
 import { scan } from "../../scanner/src/scan";
+import { assembleTask } from "../../scanner/src/android-project";
+import { serviceKey, workspaceIdentities } from "../../scanner/src/workspaces";
 import { proposeManifest } from "../../scanner/src/proposal";
 import { parseManifest, type Manifest } from "../../contracts/src/manifest";
 import { review } from "../../core/src/approval";
@@ -250,7 +252,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     reload: auto,
     androidReload: androidState,
     services: [...(session?.states.entries() ?? [])].map(([name, state]) => ({
-      name,
+      name: serviceName(name),
       phase: state.phase,
       ownership: state.ownership ?? "",
       reload: reloadSummary(name),
@@ -394,9 +396,25 @@ export function activate(ctx: vscode.ExtensionContext) {
       }),
     );
   command("scan", async () => {
-    const folder = await selectRoot();
-    const detections = await scan(folder.uri.fsPath);
-    output.appendLine(JSON.stringify(detections, null, 2));
+    const folders = vscode.workspace.workspaceFolders ?? [];
+    if (!folders.length) throw new Error("workspace-missing");
+    if (vscode.env.remoteName || folders.some((f) => f.uri.scheme !== "file"))
+      throw new Error("workspace-not-local");
+    // Every folder is scanned and keeps its own identity in the result.
+    for (const identity of workspaceIdentities(
+      folders.map((folder) => folder.uri.fsPath),
+    ))
+      output.appendLine(
+        JSON.stringify(
+          {
+            workspace: identity.label,
+            id: identity.id,
+            detections: await scan(identity.path),
+          },
+          null,
+          2,
+        ),
+      );
     output.show();
   });
   command("generateManifest", async () => {
@@ -411,6 +429,46 @@ export function activate(ctx: vscode.ExtensionContext) {
       "Review the draft, add readiness probes and save as vivativo.yaml. Nothing has been executed.",
     );
   });
+  /**
+   * Offers the assemble tasks found by reading the project's Android modules,
+   * and always allows typing another one.
+   */
+  const chooseAssembleTask = async (
+    project: string,
+    prompt: string,
+    validate: (task: string) => string | undefined,
+  ): Promise<string | undefined> => {
+    const candidates = (await scan(project)).flatMap((detection) =>
+      (detection.androidVariants ?? []).map((variant) => ({
+        label: assembleTask(detection.androidModule!, variant),
+        description: detection.path,
+      })),
+    );
+    const other = vscode.l10n.t("Type another task");
+    const offered = candidates.filter((item) => !validate(item.label));
+    if (offered.length) {
+      const picked = await vscode.window.showQuickPick(
+        [...offered, { label: other, description: "" }],
+        { placeHolder: prompt },
+      );
+      if (!picked) return;
+      if (picked.label !== other) return picked.label;
+    }
+    return vscode.window.showInputBox({
+      prompt,
+      value: ":app:assembleDebug",
+      validateInput: validate,
+    });
+  };
+  /** In a multi-root window, services are named with their folder. */
+  const serviceName = (name: string) => {
+    const folders = vscode.workspace.workspaceFolders ?? [];
+    if (folders.length < 2 || !root) return name;
+    const identity = workspaceIdentities(
+      folders.map((folder) => folder.uri.fsPath),
+    ).find((item) => item.path === root);
+    return identity ? serviceKey(identity, name) : name;
+  };
   const prepare = async () => {
     const folder = await selectRoot();
     const data = await load(folder.uri.fsPath);
@@ -1033,14 +1091,14 @@ export function activate(ctx: vscode.ExtensionContext) {
       });
       if (!selected?.[0] || selected[0].scheme !== "file") return;
       const project = relative(folder.uri.fsPath, selected[0].fsPath) || ".";
-      const task = await vscode.window.showInputBox({
-        prompt: vscode.l10n.t("Gradle assemble task"),
-        value: ":app:assembleDebug",
-        validateInput: (value) =>
+      const task = await chooseAssembleTask(
+        selected[0].fsPath,
+        vscode.l10n.t("Gradle assemble task"),
+        (value) =>
           validAssembleTask(value)
             ? undefined
             : vscode.l10n.t("Enter an explicit assemble task"),
-      });
+      );
       if (!task) return;
       const plan = await prepareGradleBuild(folder.uri.fsPath, project, task);
       output.appendLine(redact(JSON.stringify(plan, null, 2)));
@@ -1851,19 +1909,20 @@ export function activate(ctx: vscode.ExtensionContext) {
       });
       if (!selected?.[0] || selected[0].scheme !== "file") return;
       const project = relative(base, selected[0].fsPath) || ".";
-      const task = await vscode.window.showInputBox({
-        prompt: vscode.l10n.t("Android Smart Reload debug assemble task"),
-        value: ":app:assembleDebug",
-        validateInput: (value) => {
+      const task = await chooseAssembleTask(
+        selected[0].fsPath,
+        vscode.l10n.t("Android Smart Reload debug assemble task"),
+        (value) => {
           try {
             reloadVariant(value);
+            return undefined;
           } catch {
             return vscode.l10n.t(
               "Enter an explicit module debug assemble task",
             );
           }
         },
-      });
+      );
       if (!task) return;
       const variant = reloadVariant(task).variant;
       const candidates = await catalogApks(base, AbortSignal.timeout(15000));

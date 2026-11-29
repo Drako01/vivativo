@@ -10,6 +10,10 @@ export interface Detection {
   databaseEngine?: DatabaseEngine;
   databaseSource?: "compose" | "dependency" | "sqlite-file";
   databaseService?: string;
+  /** Module folder of an Android application, relative to the workspace. */
+  androidModule?: string;
+  /** Candidate variant names read without running Gradle. */
+  androidVariants?: string[];
   /** Literal loopback-reachable port published by Compose. */
   databasePort?: number;
 }

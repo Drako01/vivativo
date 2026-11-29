@@ -3,8 +3,11 @@ import { join, relative } from "node:path";
 import type { Detection } from "../../contracts/src/adapter";
 import { detectNodeProject } from "./node-project";
 import { composeDatabases, isSQLiteFile } from "./database";
+import { androidModule } from "./android-project";
 const ignored = new Set([
   ".git",
+  // Git worktrees duplicate the project and would exhaust the file budget.
+  ".worktrees",
   "node_modules",
   "build",
   "dist",
@@ -96,6 +99,21 @@ export async function scan(root: string): Promise<Detection[]> {
             detail: "Declarative evidence",
           });
         try {
+          if (
+            /^build\.gradle(?:\.kts)?$/.test(entry.name) &&
+            (await stat(path)).size <= 256 * 1024
+          ) {
+            const found = androidModule(await readFile(path, "utf8"));
+            if (found)
+              detections.push({
+                path: rel,
+                kind: "android-app",
+                confidence: "medium",
+                detail: `${found.applicationId ?? "application ID not literal"}; candidate variants: ${found.variants.join(", ")}`,
+                androidModule: relative(root, dir) || ".",
+                androidVariants: found.variants,
+              });
+          }
           if (kind === "compose" && (await stat(path)).size <= 256 * 1024)
             detections.push(
               ...composeDatabases(await readFile(path, "utf8"), rel),

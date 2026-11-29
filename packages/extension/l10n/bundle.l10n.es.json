@@ -288,5 +288,6 @@
   "Open external viewer": "Abrir visor externo",
   "Run {0} to view and control {1}? It is your program with its own features and permissions. Run this command again to close it.": "¿Ejecutar {0} para ver y controlar {1}? Es tu programa, con sus propias funciones y permisos. Ejecutá este comando de nuevo para cerrarlo.",
   "Open or close external viewer": "Abrir o cerrar visor externo",
-  "Check /data/local/tmp on the emulator before retrying.": "Revisá /data/local/tmp en el emulador antes de reintentar."
+  "Check /data/local/tmp on the emulator before retrying.": "Revisá /data/local/tmp en el emulador antes de reintentar.",
+  "Type another task": "Escribir otra tarea"
 }

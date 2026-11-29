@@ -63,3 +63,5 @@ External scrcpy viewer fallback; stream reports include bitrate and extension ho
 Live View no longer forwards a local port.
 
 Editor validation for the Vivativo configuration.
+
+Detects Android application modules and variants; clearer multi-root identities.
