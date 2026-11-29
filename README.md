@@ -86,6 +86,10 @@ See [database management](docs/database-management.md) for engine evidence, exte
 
 The Navigate Selected Android Emulator command sends an individually approved Back, Home or Recent Apps key through ADB. Live View remains read-only; touch encoding is not yet connected to the control transport.
 
+## Control Panel
+
+Click the Vivativo Activity Bar icon to open the full Control Panel in the editor area. The sidebar is only a launcher; a single central tab contains workspace actions, Android lifecycle, Live View and service status. Use Open Control Panel from the command palette as an alternative. Existing trust and approval requirements remain active.
+
 ## Product direction
 
 - Android lifecycle: SDK/JDK discovery, AVD creation, Gradle build, install and interactive Live View.

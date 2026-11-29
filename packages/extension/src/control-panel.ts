@@ -1,0 +1,123 @@
+import * as vscode from "vscode";
+import { randomBytes } from "node:crypto";
+import {
+  controlPanelHtml,
+  panelAction,
+  type PanelState,
+} from "./control-panel-html";
+
+export class ControlPanel implements vscode.Disposable {
+  private panel?: vscode.WebviewPanel;
+  private busy = false;
+
+  constructor(private readonly snapshot: () => PanelState) {}
+
+  show(): void {
+    if (this.panel) {
+      this.panel.reveal(vscode.ViewColumn.One);
+      this.refresh();
+      return;
+    }
+    const panel = vscode.window.createWebviewPanel(
+      "vivativo.controlPanel",
+      vscode.l10n.t("Vivativo Control Panel"),
+      vscode.ViewColumn.One,
+      { enableScripts: true, localResourceRoots: [] },
+    );
+    this.panel = panel;
+    const receiver = panel.webview.onDidReceiveMessage(
+      async (value: unknown) => {
+        if (this.panel !== panel) return;
+        if (
+          value &&
+          typeof value === "object" &&
+          Object.keys(value).length === 1 &&
+          "ready" in value &&
+          value.ready === true
+        ) {
+          this.refresh();
+          if (!this.busy) void panel.webview.postMessage({ kind: "done" });
+          return;
+        }
+        const action = panelAction(value);
+        if (!action || this.busy) return;
+        if (
+          !vscode.workspace.isTrusted &&
+          !["scan", "generateManifest", "review", "doctor", "stop"].includes(
+            action,
+          )
+        ) {
+          void panel.webview.postMessage({ kind: "done" });
+          return;
+        }
+        this.busy = true;
+        try {
+          await vscode.commands.executeCommand("vivativo." + action);
+        } finally {
+          this.busy = false;
+          this.refresh();
+          if (this.panel)
+            void this.panel.webview.postMessage({ kind: "done" });
+        }
+      },
+    );
+    panel.onDidDispose(() => {
+      receiver.dispose();
+      if (this.panel === panel) this.panel = undefined;
+    });
+    panel.webview.html = controlPanelHtml(randomBytes(16).toString("hex"), {
+      title: vscode.l10n.t("Vivativo Control Panel"),
+      description: vscode.l10n.t(
+        "Manage your development workspace and Android emulator from the editor.",
+      ),
+      workspace: vscode.l10n.t("Workspace"),
+      device: vscode.l10n.t("Selected emulator"),
+      profile: vscode.l10n.t("Active profile"),
+      reload: vscode.l10n.t("Smart Reload"),
+      services: vscode.l10n.t("Services and lifecycle"),
+      restricted: vscode.l10n.t("Restricted Mode: execution is disabled."),
+      empty: vscode.l10n.t("No active services"),
+      on: vscode.l10n.t("Enabled"),
+      off: vscode.l10n.t("Disabled"),
+      unset: vscode.l10n.t("Not selected"),
+      groups: [
+        vscode.l10n.t("Workspace orchestration"),
+        vscode.l10n.t("Reload and diagnostics"),
+        vscode.l10n.t("Android lifecycle"),
+        vscode.l10n.t("Android Live View"),
+      ],
+      actions: {
+        scan: vscode.l10n.t("Scan workspace"),
+        generateManifest: vscode.l10n.t("Generate manifest"),
+        review: vscode.l10n.t("Review execution plan"),
+        start: vscode.l10n.t("Start workspace"),
+        stop: vscode.l10n.t("Stop workspace"),
+        restart: vscode.l10n.t("Restart service"),
+        toggleReload: vscode.l10n.t("Toggle Smart Reload"),
+        web: vscode.l10n.t("Open web preview"),
+        doctor: vscode.l10n.t("Run Doctor"),
+        android: vscode.l10n.t("Select emulator"),
+        androidImages: vscode.l10n.t("Review installed images"),
+        listAvds: vscode.l10n.t("List installed AVDs"),
+        bootAvd: vscode.l10n.t("Boot installed AVD"),
+        buildAndroid: vscode.l10n.t("Build Android"),
+        deployAndroid: vscode.l10n.t("Deploy APK"),
+        androidLiveView: vscode.l10n.t("Open experimental Live View"),
+        androidNavigate: vscode.l10n.t("Navigate emulator"),
+        androidLogcat: vscode.l10n.t("Capture application logs"),
+      },
+    });
+  }
+
+  refresh(): void {
+    if (this.panel)
+      void this.panel.webview.postMessage({
+        kind: "state",
+        state: this.snapshot(),
+      });
+  }
+
+  dispose(): void {
+    this.panel?.dispose();
+  }
+}

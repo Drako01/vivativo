@@ -157,6 +157,10 @@ The extension exposes an explicitly approved, local emulator preview using the e
 
 A separate explicitly approved command sends Back, Home or Recent Apps through ADB to the selected emulator, with identity and workspace approval revalidation. A generation-bound single-pointer gesture tracker maps aspect-fit coordinates, cancels on rotation or leaving the display and serializes the pinned scrcpy touch packet. F05/F06 remain in progress: the gesture encoder is not connected to a live control socket; keyboard text, transport isolation and real device acceptance remain pending. Live View itself remains read-only.
 
+## Editor-first Control Panel
+
+The Activity Bar is a launcher, not the working surface. Selecting its view opens or reveals a singleton Control Panel in editor column one and closes the temporary primary sidebar, following Vinculivo/Noditrivo patterns. The central responsive dashboard groups existing workspace, Android and diagnostics commands and displays selected device, profile, reload and service state. Webview actions are allowlisted and existing approval checks are preserved. H01/H02/H06/H08 remain in progress: actual Extension Host click, focus, restored visibility and accessibility acceptance are pending.
+
 ## Release blockers
 
 - C04: Windows process tree ownership and safe batch runner.
