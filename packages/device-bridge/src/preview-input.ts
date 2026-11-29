@@ -1,8 +1,4 @@
-import {
-  GestureTracker,
-  type GestureFrame,
-  type TouchPacket,
-} from "./gesture";
+import { GestureTracker, type GestureFrame, type TouchPacket } from "./gesture";
 
 export type PreviewInput =
   | { kind: "cancelTouch" }
