@@ -1,7 +1,7 @@
 {
   "name": "vivativo",
   "displayName": "Vivativo",
-  "description": "Android development companion for VS Code: orchestrate workspaces, services and devices.",
+  "description": "Android development companion: start your project, use your emulator and see what is happening, from one panel. Nothing runs without your approval.",
   "version": "0.1.0",
   "publisher": "armotusitio",
   "author": {
@@ -15,6 +15,23 @@
   },
   "engines": {
     "vscode": "^1.99.0"
+  },
+  "preview": true,
+  "keywords": [
+    "android",
+    "emulator",
+    "adb",
+    "gradle",
+    "scrcpy",
+    "docker compose",
+    "database",
+    "live reload",
+    "web preview",
+    "full stack"
+  ],
+  "galleryBanner": {
+    "color": "#102A2A",
+    "theme": "dark"
   },
   "categories": [
     "Other"
@@ -251,7 +268,6 @@
       ]
     }
   },
-  "private": true,
   "icon": "assets/icon.png",
   "bugs": {
     "url": "https://github.com/Drako01/vivativo/issues"

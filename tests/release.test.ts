@@ -59,12 +59,13 @@ test("only a prepared release passes the check", async () => {
     );
 });
 
-test("today's repository is not publishable by accident", async () => {
+test("the version in the tree is a prepared release", async () => {
+  // Publishing itself still needs the manual run guarded by the tests above.
   const { releaseProblems } = await import("../scripts/release-check.mjs");
   const manifest = JSON.parse(
     await readFile("packages/extension/package.json", "utf8"),
   );
-  assert.notDeepEqual(
+  assert.deepEqual(
     releaseProblems({
       requested: manifest.version,
       manifest,
