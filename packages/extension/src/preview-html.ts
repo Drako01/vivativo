@@ -5,6 +5,12 @@ export interface PreviewLabels {
   failed: string;
   screen: string;
   interactive?: boolean;
+  back?: string;
+  home?: string;
+  overview?: string;
+  enter?: string;
+  delete?: string;
+  keyboardHint?: string;
 }
 
 const client = String.raw`
@@ -29,11 +35,45 @@ function touch(event, action) {
     width:rect.width,height:rect.height
   });
 }
+const navigation = document.getElementById("navigation");
+const navButtons = [];
+function sendKey(key) {
+  if (!rendered || failed || !document.hasFocus()) return;
+  cancelTouch();
+  vscode.postMessage({kind:"key",key});
+}
+function updateNavigation() {
+  for (const button of navButtons) button.disabled = !rendered || failed;
+}
 if (labels.interactive) {
+  navigation.hidden = false;
+  canvas.tabIndex = 0;
+  canvas.setAttribute("aria-describedby","keyboardHint");
+  document.getElementById("keyboardHint").textContent = labels.keyboardHint;
+  for (const key of ["back","home","overview","enter","delete"]) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = labels[key];
+    button.disabled = true;
+    button.addEventListener("click", () => sendKey(key));
+    navButtons.push(button);
+    navigation.append(button);
+  }
+  canvas.addEventListener("keydown", event => {
+    if (event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
+        event.shiftKey || event.isComposing) return;
+    const key = event.key === "Escape" ? "back" :
+      event.key === "Enter" ? "enter" :
+      event.key === "Backspace" ? "delete" : undefined;
+    if (!key || !rendered || failed) return;
+    event.preventDefault();
+    sendKey(key);
+  });
   canvas.style.touchAction = "none";
   canvas.addEventListener("pointerdown", event => {
     if (!rendered || failed || pointer !== undefined ||
         event.button !== 0 || !event.isPrimary) return;
+    canvas.focus();
     pointer = event.pointerId;
     canvas.setPointerCapture(pointer);
     event.preventDefault();
@@ -64,6 +104,7 @@ if (labels.interactive) {
 function fail(message) {
   if (failed) return;
   failed = true;
+  updateNavigation();
   cancelTouch();
   status.textContent = message;
   try { decoder?.close(); } catch {}
@@ -91,6 +132,7 @@ if (!ctx || typeof VideoDecoder !== "function" ||
         decoder = undefined;
         cancelTouch();
         rendered = false;
+        updateNavigation();
         generation = m.generation;
         canvas.width = m.width;
         canvas.height = m.height;
@@ -115,6 +157,7 @@ if (!ctx || typeof VideoDecoder !== "function" ||
                 if (!failed && decoder === next && generation === currentGeneration) {
                   ctx.drawImage(frame, 0, 0, canvas.width, canvas.height);
                   rendered = true;
+                  updateNavigation();
                   status.textContent = labels.live;
                 }
               } catch { fail(labels.failed); }
@@ -152,12 +195,16 @@ const template = `<!doctype html>
 <style nonce="__NONCE__">
 html,body { height:100%; margin:0; }
 body { display:flex; flex-direction:column; color:var(--vscode-foreground); background:var(--vscode-editor-background); }
-#status { margin:8px; overflow-wrap:anywhere; }
+#status,#keyboardHint { margin:8px; overflow-wrap:anywhere; }
+#navigation:not([hidden]) { display:flex; flex-wrap:wrap; gap:8px; padding:8px; }
+button { min-height:40px; padding:6px 12px; font:inherit; color:var(--vscode-button-foreground); background:var(--vscode-button-background); border:1px solid var(--vscode-button-border,transparent); }
+button:disabled { opacity:.5; }
+button:focus-visible,canvas:focus-visible { outline:2px solid var(--vscode-focusBorder); outline-offset:-2px; }
 main { flex:1; min-height:0; display:flex; justify-content:center; align-items:center; }
 canvas { width:100%; height:100%; object-fit:contain; background:#000; }
 </style>
 </head>
-<body><p id="status" role="status"></p><main><canvas id="screen"></canvas></main>
+<body><p id="status" role="status"></p><div id="navigation" hidden></div><p id="keyboardHint"></p><main><canvas id="screen"></canvas></main>
 <script nonce="__NONCE__">
 const labels = __LABELS__;
 document.getElementById("status").textContent = labels.waiting;

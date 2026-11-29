@@ -52,6 +52,14 @@ export async function showLivePreview(
       inputFailed = true;
       controller.abort();
     },
+    async (key) => {
+      if (!approveInput || !sender || !panel.active || !panel.visible) return;
+      approveInput();
+      await verifyDevice(adb, identity, signal);
+      approveInput();
+      signal.throwIfAborted();
+      if (panel.active && panel.visible) await sender({ key });
+    },
   );
   const wait = (seq: number) => {
     const bounded = AbortSignal.any([signal, AbortSignal.timeout(5000)]);
@@ -113,6 +121,14 @@ export async function showLivePreview(
         ? vscode.l10n.t("Live video — touch enabled")
         : vscode.l10n.t("Live video — read only"),
       interactive: !!approveInput,
+      back: vscode.l10n.t("Back"),
+      home: vscode.l10n.t("Home"),
+      overview: vscode.l10n.t("Recent apps"),
+      enter: vscode.l10n.t("Enter"),
+      delete: vscode.l10n.t("Backspace"),
+      keyboardHint: vscode.l10n.t(
+        "Focus the Android display to use Escape, Enter or Backspace.",
+      ),
       unsupported: vscode.l10n.t("WebCodecs is unavailable"),
       failed: vscode.l10n.t("Android video decoding failed"),
       screen: vscode.l10n.t("Android emulator display"),

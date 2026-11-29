@@ -173,6 +173,10 @@ An opt-in transport plan now supports the pinned server's video-then-control soc
 
 Select read-only or explicitly approve interactive touch for the selected emulator. The Canvas sends bounded single-pointer messages only after rendering a frame; the host validates generation and coordinates, serializes the queue, revalidates selection/trust before writes and device identity before each down. Rotation, focus loss and pointer cancellation request gesture cancellation. Queue overflow or transport errors abort the session; remote cancellation on abrupt disconnect is best effort. F05/F06/H06 remain in progress: real emulator touch, keyboard input and local adversary isolation are not verified.
 
+## Live View navigation and contribution standard
+
+Interactive preview now exposes Back, Home, Recent Apps, Enter and Backspace as allowlisted paired scrcpy key events, serialized with touch input. Keyboard shortcuts apply only to the focused Canvas; arbitrary text and clipboard remain disabled. F06 remains in progress pending real Android input tests. All future pull requests must use the descriptive public contribution contract and template, including evidence, security impact and outstanding acceptance checks.
+
 ## Release blockers
 
 - C04: Windows process tree ownership and safe batch runner.
