@@ -134,7 +134,7 @@ const TOGGLES = {
 } as const satisfies Partial<Record<PanelAction, keyof PanelFacts>>;
 
 export type ToggleAction = keyof typeof TOGGLES;
-const TOGGLE_ACTIONS = Object.keys(TOGGLES) as ToggleAction[];
+export const TOGGLE_ACTIONS = Object.keys(TOGGLES) as ToggleAction[];
 
 const NEEDS_EMULATOR: readonly PanelAction[] = [
   "deployAndroid",

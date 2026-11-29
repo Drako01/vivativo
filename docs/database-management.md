@@ -83,7 +83,7 @@ Declare both names in the profile, and make the API depend on `db` with `conditi
 - **Stop Workspace** runs `docker compose stop` only for services that were not running before. Containers and volumes are kept. Services that were already running stay running.
 - If another tool starts services of the same project while Vivativo is starting, they can be attributed to Vivativo. After a cancelled start, check `docker compose ps`: the engine may finish starting a container after the command is cancelled.
 - Review the whole Compose file before approving: it can mount host paths or request privileges. Changes to it, to files it reaches through `include`, `extends` or `env_file`, or to their `.env` files require a new approval; remote or interpolated references are refused.
-- A failed start reports the container state and exit code, container output appears in the service log, and a missing image can be downloaded with **Download Compose Image** after you approve its name.
+- A failed start reports the container state and exit code, container output appears in the service log, and a missing image can be downloaded with **Download Docker image** after you approve its name.
 
 ## Current limits
 

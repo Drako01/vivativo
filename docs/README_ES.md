@@ -44,9 +44,9 @@ VS Code de escritorio 1.99 o posterior, en Windows x64, Linux o macOS (macOS sin
 ## Primeros pasos
 
 1. Instalá el VSIX: `code --install-extension vivativo-<version>.vsix`.
-2. Ejecutá **Escanear workspace** y después **Generar borrador de manifiesto**.
+2. Usá **Analizar proyecto** y después **Crear configuración**.
 3. Revisá los comandos, agregá las comprobaciones de disponibilidad y guardalo como `vivativo.yaml`.
-4. Ejecutá **Revisar plan de ejecución** y después **Iniciar workspace**.
+4. Usá **Ver qué se va a ejecutar** y después **Iniciar proyecto**.
 
 Los ejemplos de configuración están en el [README en inglés](../README.md#configuration) y en la [guía de bases de datos](database-management.md).
 

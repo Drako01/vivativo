@@ -48,7 +48,7 @@ export const PROBLEMS = [
   problem(
     "configuration",
     "No Vivativo configuration was found.",
-    "Run Generate Manifest, review the draft and save it as vivativo.yaml.",
+    "Use Create configuration, review the draft and save it as vivativo.yaml.",
     ["config-missing"],
   ),
   problem(
@@ -110,8 +110,8 @@ export const PROBLEMS = [
   ),
   problem(
     "configuration",
-    "Smart Reload is not active.",
-    "Start the workspace and enable Smart Reload first.",
+    "Automatic reload is off.",
+    "Start the project and turn on automatic reload first.",
     ["reload-not-active"],
   ),
   problem(
@@ -123,7 +123,7 @@ export const PROBLEMS = [
   problem(
     "workspace",
     "Another operation is still running.",
-    "Wait for it to finish or run Stop Workspace.",
+    "Wait for it to finish or use Stop.",
     [
       "operation-in-progress",
       "session-already-active",
@@ -144,7 +144,7 @@ export const PROBLEMS = [
   problem(
     "sdk",
     "A required Android SDK tool was not found.",
-    "Run Doctor and install the missing component with Android Studio's SDK Manager.",
+    "Use Check my computer and install the missing component with Android Studio's SDK Manager.",
     [
       "android-sdk-missing",
       "android-emulator-tool-missing",
@@ -170,7 +170,7 @@ export const PROBLEMS = [
   problem(
     "device",
     "No emulator is selected for this workspace.",
-    "Run Select Emulator and try again.",
+    "Use Choose emulator and try again.",
     ["android-device-not-selected", "android-selection-changed"],
   ),
   problem(
@@ -339,8 +339,8 @@ export const PROBLEMS = [
   ),
   problem(
     "stream",
-    "Live View lost its connection.",
-    "Check the emulator and start a new Live View session.",
+    "The live screen lost its connection.",
+    "Check the emulator and start Live screen again.",
     [
       "scrcpy-video-ended",
       "scrcpy-video-idle-timeout",
@@ -363,7 +363,7 @@ export const PROBLEMS = [
   ),
   problem(
     "stream",
-    "Cleanup of the Live View session could not be confirmed.",
+    "The live screen cleanup could not be confirmed.",
     "Check /data/local/tmp on the emulator before retrying.",
     ["scrcpy-session-cleanup-unconfirmed", "scrcpy-remote-ownership-uncertain"],
   ),
@@ -393,7 +393,7 @@ export const PROBLEMS = [
   problem(
     "database",
     "The database rejected the stored credential or database name.",
-    "Run Manage Database Credentials and check the user, password, database and permissions.",
+    "Open Database passwords and check the user, password, database and permissions.",
     [
       "database-authentication-failed",
       "database-authentication-method-rejected",
@@ -432,7 +432,7 @@ export const PROBLEMS = [
   problem(
     "process",
     "The Compose service image is not on this computer.",
-    "Run Download Compose Image to review the image name and download it.",
+    "Use Download Docker image to review the name and download it.",
     ["compose-image-missing"],
   ),
   problem(

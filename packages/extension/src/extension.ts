@@ -134,7 +134,7 @@ class Launcher implements vscode.TreeDataProvider<vscode.TreeItem> {
     return item;
   }
   getChildren(): vscode.TreeItem[] {
-    const label = t("Open Vivativo Control Panel");
+    const label = t("Open Vivativo");
     const item = new vscode.TreeItem(label);
     item.command = { command: "vivativo.openControlPanel", title: label };
     item.iconPath = new vscode.ThemeIcon("dashboard");
@@ -271,7 +271,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       value.cpuPercent === undefined ? "" : t("CPU: {0}%", value.cpuPercent),
       value.pressure === "high"
         ? t(
-            "High load: choose the light profile for the emulator and Live View.",
+            "High load: choose the light profile for the emulator and the live screen.",
           )
         : "",
     ]
@@ -312,7 +312,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     );
   const activeViews = () =>
     [
-      liveAbort ? t("Embedded Live View is streaming") : "",
+      liveAbort ? t("The live screen is open") : "",
       externalViewer ? t("External viewer window is open") : "",
       logcatAbort ? t("Live application log is following") : "",
     ].filter(Boolean);
@@ -849,7 +849,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       },
     );
     void vscode.window.showInformationMessage(
-      t("Image downloaded. Start the workspace again."),
+      t("Image downloaded. Start the project again."),
     );
   });
   command("inspectDatabase", async () => {
@@ -1176,7 +1176,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       );
       await bootRunning;
       void vscode.window.showInformationMessage(
-        t("AVD {0} created. Use Boot installed AVD to start it.", name),
+        t("Emulator {0} created. Use Start emulator to turn it on.", name),
       );
     } finally {
       bootBusy = false;
@@ -1242,7 +1242,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       const message =
         mode === managed
           ? t(
-              "Boot {0} on port {1} as a managed emulator? Stop Workspace closes this instance without wiping its data.",
+              "Start {0} on port {1}, managed by Vivativo? Stop closes it without erasing its data.",
               avd,
               portText,
             )
@@ -1701,7 +1701,7 @@ export function activate(ctx: vscode.ExtensionContext) {
           { label: t("Read-only video"), interactive: false },
           { label: t("Interactive touch"), interactive: true },
         ],
-        { placeHolder: t("Choose Android Live View mode") },
+        { placeHolder: t("Choose how to use the live screen") },
       );
       if (!mode) return;
       const duration = await vscode.window.showQuickPick(
@@ -1709,7 +1709,7 @@ export function activate(ctx: vscode.ExtensionContext) {
           label: t("{0} minutes", seconds / 60),
           seconds,
         })),
-        { placeHolder: t("Choose Live View duration") },
+        { placeHolder: t("Choose how long the live screen lasts") },
       );
       if (!duration) return;
       const light = await chooseLight(
@@ -1717,8 +1717,8 @@ export function activate(ctx: vscode.ExtensionContext) {
       );
       if (light === undefined) return;
       const approve = mode.interactive
-        ? t("Start interactive Live View")
-        : t("Start read-only Live View");
+        ? t("Start interactive live screen")
+        : t("Start read-only live screen");
       if (
         (await vscode.window.showWarningMessage(
           mode.interactive
@@ -1775,12 +1775,12 @@ export function activate(ctx: vscode.ExtensionContext) {
       await liveRunning;
     } catch (error) {
       if (!canOfferSnapshot(error)) throw error;
-      const again = t("Retry Live View");
+      const again = t("Retry live screen");
       const capture = t("Capture read-only snapshot");
       output.appendLine(redact(String(error)));
       const viewer = t("Open external viewer");
       const choice = await vscode.window.showWarningMessage(
-        t("Live View ended. Choose a new session or snapshot."),
+        t("The live screen ended. Start it again or take a picture."),
         ...(canOfferPreviewRetry(error)
           ? [again, viewer, capture]
           : [viewer, capture]),
@@ -2014,7 +2014,7 @@ export function activate(ctx: vscode.ExtensionContext) {
         channel.appendLine(
           reason === "app-exited"
             ? t(
-                "The application process ended. Use Deploy APK or capture the logs to look for a crash.",
+                "The app closed. Use Install and open app, or get the recent messages to find the cause.",
               )
             : reason === "disconnected"
               ? t("The log connection closed.")
@@ -2206,7 +2206,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       const project = relative(base, selected[0].fsPath) || ".";
       const task = await chooseAssembleTask(
         selected[0].fsPath,
-        t("Android Smart Reload debug assemble task"),
+        t("Debug assemble task for Android auto-update"),
         (value) => {
           try {
             reloadVariant(value);
@@ -2262,7 +2262,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       output.appendLine(redact(JSON.stringify(plan, null, 2)));
       output.show();
       await checkGradleHost();
-      const enable = t("Enable Android Smart Reload");
+      const enable = t("Turn on Android auto-update");
       if (
         (await vscode.window.showWarningMessage(
           t(

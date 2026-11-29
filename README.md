@@ -71,10 +71,10 @@ Open the repository in VS Code and press F5.
 
 In your project:
 
-1. **Scan Workspace**, then **Generate Manifest Draft**.
+1. **Analyze project**, then **Create configuration**.
 2. Review the commands, add real readiness probes and save the file as `vivativo.yaml`.
-3. **Review Execution Plan**, then **Start Workspace** and approve.
-4. **Stop Workspace** stops only what Vivativo started.
+3. **Preview what will run**, then **Start project** and approve.
+4. **Stop** ends only what Vivativo started.
 
 ## Configuration
 

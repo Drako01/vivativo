@@ -44,7 +44,7 @@ export async function showLivePreview(
   signal.throwIfAborted();
   const panel = vscode.window.createWebviewPanel(
     "vivativo.androidLiveView",
-    t("Android Live View: {0}", identity.avd),
+    t("Live screen: {0}", identity.avd),
     vscode.ViewColumn.Beside,
     { enableScripts: true, localResourceRoots: [] },
   );

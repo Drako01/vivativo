@@ -151,7 +151,7 @@ export function panelLabels(): PanelLabels {
         t("Table and collection names. No records are read."),
       ),
       databaseCredentials: action(
-        t("Passwords"),
+        t("Database passwords"),
         t("Kept in VS Code's secure storage."),
       ),
       composePull: action(

@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import {
+  PANEL_ACTIONS,
+  TOGGLE_ACTIONS,
+} from "../packages/extension/src/control-panel-model";
+import {
   formatMessage,
   languageChoice,
 } from "../packages/extension/src/messages";
@@ -97,4 +101,32 @@ test("manifest contributions are translated in every language", async () => {
     keys.filter((key) => !base.includes(key)),
     [],
   );
+});
+
+test("a command is called the same as its panel button in every language", async () => {
+  const labels = await readFile(
+    join(folder, "src", "control-panel-labels.ts"),
+    "utf8",
+  );
+  const actions = labels.slice(
+    labels.indexOf("    actions: {"),
+    labels.indexOf("    toggled: {"),
+  );
+  const names = [...actions.matchAll(/(\w+): action\(\s*t\("([^"]+)"\)/g)];
+  assert.equal(names.length, PANEL_ACTIONS.length);
+  // A switch has one command for both directions, so it names both.
+  const switches = new Set<string>(TOGGLE_ACTIONS);
+  for (const locale of ["", ".es", ".pt-br"]) {
+    const titles = await json(`package.nls${locale}.json`);
+    const bundle = locale
+      ? await json(`l10n/bundle.l10n${locale}.json`)
+      : undefined;
+    for (const [, action, name] of names)
+      if (!switches.has(action!))
+        assert.equal(
+          titles["command." + action],
+          bundle?.[name!] ?? name,
+          `${locale || "en"}: ${action}`,
+        );
+  }
 });
