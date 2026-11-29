@@ -19,6 +19,7 @@ import {
   runAndroidReload,
 } from "../../adapter-android/src/incremental-reload";
 import { parseReloadModules } from "../../adapter-android/src/reload-modules";
+import { suggestReloadModules } from "../../adapter-android/src/module-discovery";
 import { redact } from "../../runtime/src/redact";
 import { readBoundedFile } from "../../runtime/src/bounded-file";
 import { discoverJdk, discoverSdk } from "../../adapter-android/src/discovery";
@@ -1413,10 +1414,20 @@ export function activate(ctx: vscode.ExtensionContext) {
         { placeHolder: vscode.l10n.t("Select existing debug APK metadata") },
       );
       if (!chosen) return;
+      const suggested = await suggestReloadModules(
+        base,
+        project,
+        reloadVariant(task).module,
+      );
       const extra = await vscode.window.showInputBox({
-        prompt: vscode.l10n.t(
-          "Additional Android modules (comma-separated, optional)",
-        ),
+        prompt: suggested.length
+          ? vscode.l10n.t(
+              "Additional Android modules detected from Gradle files; review them",
+            )
+          : vscode.l10n.t(
+              "Additional Android modules (comma-separated, optional)",
+            ),
+        value: suggested.join(","),
         placeHolder: "core/ui,feature/login",
         validateInput: (value) => {
           try {

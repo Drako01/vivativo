@@ -281,6 +281,10 @@ A job marked `migration: true` requires its own modal confirmation at every star
 
 `pnpm package:vsix` builds a VSIX, collects the license texts of bundled production dependencies and fails if required files are missing or sources, tests, source maps or environment files would be included. `pnpm test:vsix` installs and uninstalls it in a clean VS Code 1.99.0. CI does both on Windows, so the package carries the Job Object supervisor, and keeps it as a 14 day artifact for manual acceptance. I07 is verified for installation; behavior of the installed package is part of owner acceptance. Nothing is published; I08 remains planned and requires authorization.
 
+## Gradle module suggestions
+
+Android Smart Reload now prefills the additional modules by following `project(...)` dependencies from the application module's Groovy or Kotlin build scripts, ignoring comments and test-only configurations. It is static analysis without running Gradle: type-safe `projects.*` accessors, relocated `projectDir` modules, version catalogs and logic in convention plugins are not resolved. The user still reviews the list and the approval binds it. G01/G03/G05 remain in progress.
+
 ## Release blockers
 
 - C04: Windows process tree ownership and safe batch runner.
