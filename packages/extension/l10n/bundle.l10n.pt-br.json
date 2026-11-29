@@ -141,5 +141,12 @@
   "Remove all workspace credentials": "Remover todas as credenciais do workspace",
   "Stored database credentials will be sent to: {0}": "As credenciais salvas serão enviadas para: {0}",
   "Export diagnostics": "Exportar diagnóstico",
-  "Review the report before sharing it; redaction is best effort.": "Revise o relatório antes de compartilhá-lo; a ocultação de dados sensíveis não é infalível."
+  "Review the report before sharing it; redaction is best effort.": "Revise o relatório antes de compartilhá-lo; a ocultação de dados sensíveis não é infalível.",
+  "Run migration": "Executar migração",
+  "Run migration {0}?": "Executar a migração {0}?",
+  "Command: {0}": "Comando: {0}",
+  "Folder: {0}": "Pasta: {0}",
+  "Declared databases: {0}": "Bancos de dados declarados: {0}",
+  "none": "nenhum",
+  "Migrations change data and Vivativo cannot undo them. Make sure you have a backup.": "Migrações alteram dados e o Vivativo não pode desfazê-las. Confirme que você tem um backup."
 }

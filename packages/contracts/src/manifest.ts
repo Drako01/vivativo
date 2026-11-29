@@ -83,6 +83,8 @@ export const serviceSchema = z
     cwd: z.string().default("."),
     exec: command.optional(),
     compose: composeTarget.optional(),
+    /** A job that changes data and needs its own approval. */
+    migration: z.boolean().optional(),
     go: z
       .object({
         // A relative package directory; never an option or a wildcard.
@@ -157,6 +159,11 @@ export const serviceSchema = z
         message: "Compose target requires the docker-compose adapter",
       });
     }
+    if (s.migration && (s.kind !== "job" || !serviceCommand(s)))
+      ctx.addIssue({
+        code: "custom",
+        message: "Migration requires a command job",
+      });
     if (
       s.go &&
       (s.adapter !== "go" ||

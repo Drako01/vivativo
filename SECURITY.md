@@ -37,3 +37,5 @@ Export Diagnostics produces a local unsaved document from allowlisted fields and
 Command readiness checks execute repeatedly as part of the approved plan, without a shell, only for managed services. On timeout only the direct process is killed; use checks that do not leave child processes.
 
 A `go` service compiles and runs workspace code, including build-time tools invoked by the Go toolchain; approving it is approving code execution. Source files are intentionally not part of the plan digest, as with any development server. Binaries are written to a temporary folder removed on Stop.
+
+Migration jobs need a separate confirmation per run. The listed databases come from declared dependencies only; Vivativo cannot verify which database the command actually changes and provides no backup or rollback.

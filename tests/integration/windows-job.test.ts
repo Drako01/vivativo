@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile, realpath } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -167,10 +167,11 @@ test(
       "dev",
       () => {},
       () => {},
-      undefined,
       {
-        helper: { extensionRoot, sha256: digest },
-        executables: plan.windowsExecutables,
+        windowsRuntime: {
+          helper: { extensionRoot, sha256: digest },
+          executables: plan.windowsExecutables,
+        },
       },
     );
     try {
@@ -213,7 +214,11 @@ test(
   { skip: process.platform !== "win32" },
   async () => {
     const target = await resolveWindowsExecutable(process.execPath);
-    assert.equal(target.path.toLowerCase(), process.execPath.toLowerCase());
+    // The resolver returns the real path; version managers expose a link.
+    assert.equal(
+      target.path.toLowerCase(),
+      (await realpath(process.execPath)).toLowerCase(),
+    );
     await assert.rejects(
       resolveWindowsExecutable("pnpm.cmd"),
       /windows-batch-runner-not-supported/,

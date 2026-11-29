@@ -81,18 +81,19 @@ test(
       "dev",
       () => {},
       () => {},
-      undefined,
       process.platform === "win32"
         ? {
-            helper: {
-              extensionRoot,
-              sha256: createHash("sha256")
-                .update(readFileSync(helper))
-                .digest("hex"),
+            windowsRuntime: {
+              helper: {
+                extensionRoot,
+                sha256: createHash("sha256")
+                  .update(readFileSync(helper))
+                  .digest("hex"),
+              },
+              executables: plan.windowsExecutables,
             },
-            executables: plan.windowsExecutables,
           }
-        : undefined,
+        : {},
     );
     try {
       await session.start();
