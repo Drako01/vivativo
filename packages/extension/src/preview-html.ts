@@ -74,13 +74,19 @@ if (labels.interactive) {
   }
   canvas.addEventListener("keydown", event => {
     if (event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
-        event.shiftKey || event.isComposing) return;
-    const key = event.key === "Escape" ? "back" :
-      event.key === "Enter" ? "enter" :
-      event.key === "Backspace" ? "delete" : undefined;
-    if (!key || !rendered || failed) return;
-    event.preventDefault();
-    sendKey(key);
+        event.isComposing || !rendered || failed || !document.hasFocus()) return;
+    const key = ({
+      Escape:"back", Enter:"enter", Backspace:"delete", Delete:"forwardDelete",
+      ArrowLeft:"left", ArrowRight:"right", ArrowUp:"up", ArrowDown:"down"
+    })[event.key];
+    if (typeof key === "string" && !event.shiftKey) {
+      event.preventDefault();
+      sendKey(key);
+    } else if (/^[ -~]$/.test(event.key)) {
+      event.preventDefault();
+      cancelTouch();
+      vscode.postMessage({kind:"text",text:event.key});
+    }
   });
   canvas.style.touchAction = "none";
   canvas.addEventListener("pointerdown", event => {

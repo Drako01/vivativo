@@ -1,9 +1,14 @@
 import { GestureTracker, type GestureFrame, type TouchPacket } from "./gesture";
-import { isPreviewKey, type PreviewKey } from "./navigation-wire";
+import {
+  isPreviewKey,
+  isPreviewText,
+  type PreviewKey,
+} from "./navigation-wire";
 
 export type PreviewInput =
   | { kind: "cancelTouch" }
   | { kind: "key"; key: PreviewKey }
+  | { kind: "text"; text: string }
   | {
       kind: "touch";
       action: "down" | "move" | "up";
@@ -21,6 +26,8 @@ export function parsePreviewInput(value: unknown): PreviewInput | undefined {
     return { kind: "cancelTouch" };
   if (m.kind === "key" && Object.keys(m).length === 2 && isPreviewKey(m.key))
     return { kind: "key", key: m.key };
+  if (m.kind === "text" && Object.keys(m).length === 2 && isPreviewText(m.text))
+    return { kind: "text", text: m.text };
   if (
     m.kind !== "touch" ||
     Object.keys(m).length !== 7 ||
@@ -62,6 +69,7 @@ export class PreviewInputQueue {
     private readonly send: (packet: TouchPacket) => Promise<void>,
     private readonly fail: () => void,
     private readonly sendKey?: (key: PreviewKey) => Promise<void>,
+    private readonly sendText?: (text: string) => Promise<void>,
   ) {}
 
   private enqueue(packet?: TouchPacket): void {
@@ -103,6 +111,13 @@ export class PreviewInputQueue {
       if (!send) return;
       this.cancel();
       this.schedule(() => send(input.key));
+      return;
+    }
+    if (input.kind === "text") {
+      const send = this.sendText;
+      if (!send || !isPreviewText(input.text)) return;
+      this.cancel();
+      this.schedule(() => send(input.text));
       return;
     }
     this.enqueue(

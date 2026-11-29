@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   encodeKeyPress,
+  encodeText,
   type PreviewKey,
 } from "../packages/device-bridge/src/navigation-wire";
 import {
@@ -16,6 +17,12 @@ test("key presses encode complete down and up messages", () => {
     ["overview", 187],
     ["enter", 66],
     ["delete", 67],
+    ["forwardDelete", 112],
+    ["left", 21],
+    ["right", 22],
+    ["up", 19],
+    ["down", 20],
+    ["tab", 61],
   ] as const;
   for (const [key, code] of keys) {
     const bytes = encodeKeyPress({ key });
@@ -69,4 +76,52 @@ test("navigation cancels a gesture before key dispatch", async () => {
   queue.accept({ kind: "key", key: "home" });
   await queue.drain();
   assert.deepEqual(order, ["down", "cancel", "home"]);
+});
+
+test("typed ASCII uses the pinned text message without clipboard", () => {
+  assert.deepEqual([...encodeText({ text: "A" })], [1, 0, 0, 0, 1, 65]);
+  assert.deepEqual([...encodeText({ text: " " })], [1, 0, 0, 0, 1, 32]);
+  assert.deepEqual(parsePreviewInput({ kind: "text", text: "!" }), {
+    kind: "text",
+    text: "!",
+  });
+  for (const text of ["", "abc", "é", "\n", "\0", "😀"]) {
+    assert.throws(() => encodeText({ text }), /text-invalid/);
+    assert.equal(parsePreviewInput({ kind: "text", text }), undefined);
+  }
+  assert.equal(
+    parsePreviewInput({ kind: "text", text: "x", paste: true }),
+    undefined,
+  );
+  assert.equal(parsePreviewInput({ kind: "key", key: "__proto__" }), undefined);
+});
+
+test("typed characters share the serialized gesture and navigation queue", async () => {
+  const order: string[] = [];
+  const queue = new PreviewInputQueue(
+    async (packet) => {
+      order.push(packet.action);
+    },
+    () => assert.fail("unexpected error"),
+    async (key) => {
+      order.push(key);
+    },
+    async (text) => {
+      order.push(text);
+    },
+  );
+  queue.setFrame({ generation: 1, width: 400, height: 800 });
+  queue.accept({
+    kind: "touch",
+    action: "down",
+    generation: 1,
+    x: 200,
+    y: 400,
+    width: 400,
+    height: 800,
+  });
+  queue.accept({ kind: "text", text: "A" });
+  queue.accept({ kind: "key", key: "left" });
+  await queue.drain();
+  assert.deepEqual(order, ["down", "cancel", "A", "left"]);
 });

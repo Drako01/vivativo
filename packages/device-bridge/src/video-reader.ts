@@ -1,7 +1,12 @@
 import { connect, type Socket } from "node:net";
 import { once } from "node:events";
 import { encodeTouch, type TouchPacket } from "./gesture";
-import { encodeKeyPress, type KeyPacket } from "./navigation-wire";
+import {
+  encodeKeyPress,
+  encodeText,
+  type KeyPacket,
+  type TextPacket,
+} from "./navigation-wire";
 import { VideoFramer, type VideoEvent } from "./video-framing";
 
 export async function readVideo(
@@ -40,7 +45,9 @@ export async function readVideo(
   framer.finish();
 }
 
-export type ControlSender = (packet: TouchPacket | KeyPacket) => Promise<void>;
+export type ControlSender = (
+  packet: TouchPacket | KeyPacket | TextPacket,
+) => Promise<void>;
 
 interface SessionHooks {
   onHandshake?: () => void;
@@ -54,7 +61,11 @@ function sender(socket: Socket, signal: AbortSignal): ControlSender {
     if (busy || socket.destroyed || !socket.writable)
       throw new Error("scrcpy-control-unavailable");
     const bytes =
-      "key" in packet ? encodeKeyPress(packet) : encodeTouch(packet);
+      "key" in packet
+        ? encodeKeyPress(packet)
+        : "text" in packet
+          ? encodeText(packet)
+          : encodeTouch(packet);
     busy = true;
     const bounded = AbortSignal.any([signal, AbortSignal.timeout(2000)]);
     try {
