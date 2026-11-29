@@ -6,7 +6,7 @@
 
 El compañero de desarrollo Android para VS Code. Vivativo busca coordinar el emulador, Gradle, ADB, backend, frontend, bases de datos y herramientas existentes desde un workspace, con visualización interactiva y actualización selectiva.
 
-**Estado:** candidato interno en desarrollo. Live View Android interactivo, procesos Windows gestionados, ciclo de vida completo de bases y pilotos reales aún no están verificados. No hay publicación estable autorizada.
+**Estado:** candidato interno en desarrollo. El uso manual de Live View, los procesos Windows gestionados, el ciclo de vida completo de bases y los pilotos reales aún no están verificados. No hay publicación estable autorizada.
 
 ## Empezar
 
@@ -33,7 +33,7 @@ Desarrollado por Alejandro Daniel Di Stefano / [ArmoTuSitio.com.ar](https://armo
 
 ## Live View experimental
 
-Seleccionar un emulador y ejecutar Open Experimental Android Live View. Elegir el servidor scrcpy 5.0.1 de la [publicación oficial](https://github.com/Genymobile/scrcpy/releases/tag/v5.0.1). Se valida su hash y se solicita autorización para el modo de solo lectura o control táctil interactivo. No hay audio, grabación ni portapapeles. La compatibilidad real con WebCodecs en VS Code aún debe verificarse.
+Seleccionar un emulador y ejecutar Open Experimental Android Live View. Elegir el servidor scrcpy 5.0.1 de la [publicación oficial](https://github.com/Genymobile/scrcpy/releases/tag/v5.0.1). Se valida su hash y se solicita autorización para el modo de solo lectura o control táctil interactivo. No hay audio, grabación ni portapapeles. La reproducción y el control se verificaron en Windows con un emulador API 35 sin ventana; falta la prueba de uso manual.
 
 El comando Navegar emulador Android seleccionado permite aprobar y enviar Atrás, Inicio o Aplicaciones recientes mediante ADB. El modo interactivo conecta gestos de un solo puntero al transporte scrcpy; falta verificarlo en un emulador real.
 
@@ -43,7 +43,7 @@ Al seleccionar el icono de Vivativo en la Activity Bar se abre una pestaña de p
 
 El botón Abrir ventana flotante utiliza las ventanas auxiliares nativas de VS Code. También se puede arrastrar la pestaña fuera del editor o usar su menú Mover a una nueva ventana. El lanzador vuelve a mostrar el mismo panel. La validación real de desacople y continuidad de estado sigue pendiente.
 
-Live View interactivo incluye Atrás, Inicio, Aplicaciones recientes, Enter y Retroceso. Con el Canvas enfocado se pueden usar Escape, Enter y Retroceso. No se transmite texto arbitrario ni portapapeles; falta la validación física.
+Live View interactivo incluye Atrás, Inicio, Aplicaciones recientes, Enter y Retroceso. Con el Canvas enfocado se pueden usar Escape, Enter y Retroceso. No se transmite texto arbitrario ni portapapeles; falta probar los botones a mano.
 
 Live View muestra la tasa local de renderizado y registra métricas agregadas de paquetes y confirmaciones en el canal de salida Vivativo. Los cierres de transporte conocidos permiten reintentar con nueva autorización; no se reintenta ante limpieza incierta o fallos de integridad. No son mediciones de latencia extremo a extremo.
 
@@ -61,9 +61,9 @@ El inicio de AVD permite elegir gestión administrada o externa. La instancia ad
 
 Live View ofrece sesiones autorizadas de 2, 10 o 30 minutos. Las pruebas físicas y el fallback interactivo externo siguen pendientes.
 
-El panel permite capturar una imagen Android de solo lectura mediante ADB, también como recuperación ante determinados fallos de Live View. No es streaming interactivo. La aceptación física sigue pendiente.
+El panel permite capturar una imagen Android de solo lectura mediante ADB, también como recuperación ante determinados fallos de Live View. No es streaming interactivo. La prueba de uso manual sigue pendiente.
 
-Live View interactivo acepta caracteres ASCII escritos con foco, flechas y borrado hacia adelante. Sin portapapeles, pegado ni IME. La aceptación física sigue pendiente.
+Live View interactivo acepta caracteres ASCII escritos con foco, flechas y borrado hacia adelante. Sin portapapeles, pegado ni IME. La escritura se verificó en un emulador sin ventana; falta la prueba manual.
 
 Android Smart Reload permite indicar módulos adicionales de Gradle separados por comas, por ejemplo `core/ui,feature/login`. Se revisan las rutas y los archivos de compilación antes de actualizar el APK debug. No implica detección automática de dependencias ni Compose Hot Reload.
 

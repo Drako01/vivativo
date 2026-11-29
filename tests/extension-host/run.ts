@@ -1,14 +1,9 @@
 // Launches a real VS Code, the minimum supported version by default, once with
 // a trusted workspace and once in Restricted Mode.
-import { downloadAndUnzipVSCode } from "@vscode/test-electron";
-import { build } from "esbuild";
-import { spawn } from "node:child_process";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
-
-const version = process.env.VIVATIVO_VSCODE_VERSION ?? "1.99.0";
-const suite = resolve("tests/extension-host/dist/suite.js");
+import { join } from "node:path";
+import { bundleSuite, vscodeLauncher } from "./launch";
 
 async function workspace(root: string) {
   const folder = join(root, "workspace");
@@ -42,36 +37,12 @@ async function workspace(root: string) {
   return folder;
 }
 
-// runTests() always disables Workspace Trust, so VS Code is launched directly.
-function launch(executable: string, args: string[], trusted: boolean) {
-  return new Promise<void>((done, fail) => {
-    const child = spawn(executable, args, {
-      stdio: "inherit",
-      timeout: 240000,
-      env: { ...process.env, VIVATIVO_EXPECT_TRUSTED: String(trusted) },
-    });
-    child.once("error", fail);
-    child.once("exit", (code, signal) =>
-      code === 0
-        ? done()
-        : fail(new Error(`VS Code exited with ${code ?? signal}`)),
-    );
-  });
-}
-
 async function main() {
-  // Set by editors and terminals; it would start Electron as plain Node.
-  delete process.env.ELECTRON_RUN_AS_NODE;
-  await build({
-    entryPoints: ["tests/extension-host/suite.ts"],
-    bundle: true,
-    platform: "node",
-    target: "node20",
-    format: "cjs",
-    external: ["vscode"],
-    outfile: suite,
-  });
-  const executable = await downloadAndUnzipVSCode(version);
+  const suite = await bundleSuite(
+    "tests/extension-host/suite.ts",
+    "tests/extension-host/dist/suite.js",
+  );
+  const launch = await vscodeLauncher();
   for (const trusted of [true, false]) {
     const root = await mkdtemp(join(tmpdir(), "vivativo-host-"));
     try {
@@ -88,22 +59,14 @@ async function main() {
         }),
       );
       await launch(
-        executable,
-        [
+        {
           folder,
-          "--no-sandbox",
-          "--disable-gpu-sandbox",
-          "--disable-updates",
-          "--disable-extensions",
-          "--skip-welcome",
-          "--skip-release-notes",
-          `--user-data-dir=${profile}`,
-          `--extensions-dir=${join(root, "extensions")}`,
-          `--extensionDevelopmentPath=${resolve("packages/extension")}`,
-          `--extensionTestsPath=${suite}`,
-          ...(trusted ? ["--disable-workspace-trust"] : []),
-        ],
-        trusted,
+          profile,
+          extensions: join(root, "extensions"),
+          suite,
+          args: trusted ? ["--disable-workspace-trust"] : [],
+        },
+        { VIVATIVO_EXPECT_TRUSTED: String(trusted) },
       );
     } finally {
       await rm(root, { recursive: true, force: true, maxRetries: 10 }).catch(

@@ -37,3 +37,5 @@ Android Smart Reload suggests dependency modules from Gradle build scripts.
 Create AVD from installed system images, without overwriting or downloading. Detect `android-37.0` style system images.
 
 Save screenshots in the emulator's Pictures/Vivativo folder.
+
+Embedded Android video verified on a real emulator; opt-in `pnpm test:android` acceptance suite.

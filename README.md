@@ -30,7 +30,7 @@ The intended workflow is: open a project, review its execution plan, start autho
 - Explicit selection of a running Android emulator and installation of an existing single APK using Gradle metadata.
 - Read-only inventory and compatibility filtering of installed Android system images.
 - Selective restart, bounded logs and reload coalescing.
-- Experimental Android Live View with read-only and explicitly approved touch modes using an explicitly supplied, hash-verified scrcpy 5.0.1 server; actual host decoding remains unverified.
+- Experimental Android Live View with read-only and explicitly approved touch modes using an explicitly supplied, hash-verified scrcpy 5.0.1 server; playback and input were verified with a headless API 35 emulator on Windows (see ADR-005).
 - Explicit Gradle assemble plan review and cancellable wrapper execution on POSIX and Windows x64 with the verified native supervisor.
 - Explicit, bounded Android application Logcat snapshots for a selected running emulator and application PID.
 - Detection of PostgreSQL, MySQL, MariaDB, MongoDB, Redis, Valkey, SQL Server and SQLite evidence. External database TCP attachment is deliberately not authenticated readiness.
@@ -84,7 +84,7 @@ services:
 
 See [database management](docs/database-management.md) for engine evidence, external attachment and planned authenticated health. A database dependency is not proof of a running or healthy instance.
 
-The Navigate Selected Android Emulator command sends an individually approved Back, Home or Recent Apps key through ADB. Live View also offers an explicitly approved single-pointer touch mode; real emulator input is not yet verified.
+The Navigate Selected Android Emulator command sends an individually approved Back, Home or Recent Apps key through ADB. Live View also offers an explicitly approved single-pointer touch mode; touch input was verified on a headless emulator; manual acceptance is pending.
 
 ## Control Panel
 
@@ -120,7 +120,7 @@ Developed by Alejandro Daniel Di Stefano / [ArmoTuSitio.com.ar](https://armotusi
 
 The Control Panel also offers Open floating window using VS Code's native editor-window command. Dragging the tab or using its Move into New Window menu are alternatives. Reopening the launcher reveals the existing panel. Actual floating-window behavior and state continuity require Extension Host verification.
 
-Interactive Live View includes Back, Home, Recent Apps, Enter and Backspace controls. Focus the Canvas for Escape (Back), Enter and Backspace shortcuts. Arbitrary text and clipboard remain disabled; physical input acceptance is pending.
+Interactive Live View includes Back, Home, Recent Apps, Enter and Backspace controls. Focus the Canvas for Escape (Back), Enter and Backspace shortcuts. Arbitrary text and clipboard remain disabled; the Home key was verified on a headless emulator; manual acceptance of the buttons is pending.
 
 Live View displays local Canvas rendering rate and writes aggregate packet/acknowledgement metrics to the Vivativo output channel. Known transport endings can offer an explicit retry with fresh approval; uncertain cleanup and integrity failures do not. Metrics are not end-to-end Android latency or release benchmark evidence.
 
@@ -136,9 +136,9 @@ Boot Installed AVD now offers explicit managed or external ownership. Managed bo
 
 Live View offers 2, 10 or 30 minute approved sessions. The host allows a brief graceful shutdown before stopping its owned ADB launcher. Actual long-session and external interactive fallback acceptance remain pending.
 
-The Control Panel can capture one explicitly approved Android screen image through ADB. Eligible Live View failures also offer this read-only diagnostic fallback. It requires no WebCodecs and does not record to disk. External interactive fallback and real emulator acceptance remain pending.
+The Control Panel can capture one explicitly approved Android screen image through ADB. Eligible Live View failures also offer this read-only diagnostic fallback. It requires no WebCodecs and does not record to disk. An external interactive fallback remains pending.
 
-Interactive Live View supports focused printable ASCII typing, arrow keys and forward delete without clipboard access. IME, paste and modifier shortcuts are not enabled. Actual Android keyboard acceptance remains pending.
+Interactive Live View supports focused printable ASCII typing, arrow keys and forward delete without clipboard access. IME, paste and modifier shortcuts are not enabled. ASCII typing was verified on a headless emulator; manual keyboard acceptance is pending.
 
 Android Smart Reload accepts optional comma-separated Gradle module paths such as `core/ui,feature/login`. Reviewed modules must have source and build metadata; their changes rebuild the same approved debug APK. This is explicit dependency selection, not automatic Gradle graph discovery or Compose Hot Reload.
 
