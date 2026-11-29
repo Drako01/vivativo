@@ -201,6 +201,10 @@ Windows x64 sessions now use the verified packaged Job Object supervisor for rev
 
 An explicit ownership selector offers the existing external AVD launch or a managed launch through the POSIX process group or verified Windows Job Object supervisor. Both paths reject active AVD identities and occupied console/ADB ports. Managed startup failures close only the owned process; a successful startup is not tied to a lifetime timeout. Stop Workspace and extension deactivation close the owned emulator after stopping its Live View and reload operations; no AVD wipe or deletion is requested. The Control Panel distinguishes managed and external selections. E04/C06/H02 remain in progress pending real emulator lifecycle validation, AVD creation and physical pilot evidence.
 
+## Longer Live View sessions
+
+Live View offers explicitly reviewed 2, 10 or 30 minute sessions, with a bounded remote timeout and local deadline. Socket closure receives a short normal-exit grace period before the owned ADB launcher is stopped. Read-only video also revalidates the approved workspace and selected device. F03/F07/H06 remain in progress pending physical streaming, external interactive fallback, long-session measurements and stronger local isolation.
+
 ## Release blockers
 
 - C04: Windows process tree ownership and safe batch runner.

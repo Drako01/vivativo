@@ -9,3 +9,5 @@ The Windows x64 build binds the native helper SHA-256 to the bundled extension. 
 Managed Windows services and jobs now require the verified helper and an executable identity bound to the plan. The resolution excludes implicit working-directory search and batch launchers. Canonical path, size and modification time are not cryptographic executable attestation and do not eliminate filesystem races.
 
 Managed emulator launch requires explicit ownership approval, an installed AVD identity, free console/ADB ports and the verified Windows helper where applicable. Stop acts on the owned process, not a discovered PID, and never requests AVD wipe or deletion. Port and ADB identity checks remain advisory against external races; real emulator shutdown and persistence acceptance are pending.
+
+Longer Live View sessions remain explicitly bounded; the remote timeout includes a 30-second safety margin. Cleanup uncertainty prevents automatic recovery. Both read-only and interactive streams revalidate the selected device and workspace before delivering events.
