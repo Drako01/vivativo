@@ -14,7 +14,7 @@ export type ServerDatabase = z.infer<typeof serverDatabaseSchema>;
 export type DatabaseEngine = ServerDatabase | "sqlite";
 
 /** Engines whose readiness can be proven with an authenticated query. */
-export const authenticatedEngines = ["postgresql"] as const;
+export const authenticatedEngines = ["postgresql", "redis", "valkey"] as const;
 export type AuthenticatedEngine = (typeof authenticatedEngines)[number];
 
 export function supportsAuthenticatedReadiness(

@@ -12,7 +12,7 @@
     "test": "tsx --test tests/*.test.ts",
     "test:integration": "tsx --test tests/integration/*.test.ts",
     "lint": "eslint packages tests scripts",
-    "test:postgres": "node scripts/test-postgres.mjs",
+    "test:databases": "node scripts/test-databases.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "verify:fast": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",

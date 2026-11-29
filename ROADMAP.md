@@ -225,6 +225,10 @@ Manage Database Credentials saves, replaces and removes credentials for declared
 
 A PostgreSQL or PostGIS attachment with a stored credential becomes ready only after the pinned `pg` driver authenticates and runs a constant `SELECT 1`. Starting servers are retried within the service timeout; authentication, missing database and permission errors fail immediately with fixed codes. Without a credential, or for other engines, the attachment stays degraded and does not unblock dependents. The planner allows `healthy` dependencies only for engines with an authenticated check. CI runs the check against a disposable PostgreSQL 17.6 container. D03 and DB03 remain in progress: PostGIS image fixtures, managed lifecycle with data preservation, TLS and physical pilot evidence are pending, as are the other engines.
 
+## Authenticated Redis and Valkey readiness
+
+Redis and Valkey attachments with a stored credential become ready after `AUTH` and `PING` succeed over a bounded loopback connection. Only those two commands are sent; no keys are read or written. Loading servers are retried; authentication, permission and unexpected-protocol replies fail with fixed codes. CI runs disposable Redis 7.4.5 and Valkey 8.1.3 containers. DB03 and J05 remain in progress: TLS, servers without a password, database index selection, MySQL/MariaDB, MongoDB and SQL Server are pending.
+
 ## Release blockers
 
 - C04: Windows process tree ownership and safe batch runner.

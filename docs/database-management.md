@@ -7,7 +7,7 @@ Android development is the product's primary workflow. Vivativo must also orches
 | PostgreSQL / PostGIS | Compose image, Node driver | External attachment, authenticated readiness |
 | MySQL / MariaDB      | Compose image, Node driver | External TCP attachment                      |
 | MongoDB              | Compose image, Node driver | External TCP attachment                      |
-| Redis / Valkey       | Compose image, Node driver | External TCP attachment                      |
+| Redis / Valkey       | Compose image, Node driver | External attachment, authenticated readiness |
 | SQL Server           | Compose image, Node driver | External TCP attachment                      |
 | SQLite               | File signature, dependency | Discovery only                               |
 
@@ -37,7 +37,7 @@ Run **Vivativo: Manage Database Credentials** in a trusted workspace after decla
 
 ## Authenticated readiness
 
-Currently available for `postgresql` (including PostGIS servers). When the workspace starts, Vivativo waits for the TCP probe and then authenticates with the stored credential and runs `SELECT 1`. The approval dialog lists which services and endpoints will receive a stored credential.
+Available for `postgresql` (including PostGIS servers), `redis` and `valkey`. When the workspace starts, Vivativo waits for the TCP probe and then authenticates with the stored credential. PostgreSQL then runs `SELECT 1`; Redis and Valkey receive only `AUTH` and `PING`. The approval dialog lists which services and endpoints will receive a stored credential.
 
 | Result                                                                                                             | Service state                              |
 | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
@@ -46,9 +46,9 @@ Currently available for `postgresql` (including PostGIS servers). When the works
 | `database-authentication-failed`, `database-not-found`, `database-permission-denied`, `database-username-required` | `failed` immediately                       |
 | Server not accepting queries before `timeoutMs`                                                                    | `failed` with `database-readiness-timeout` |
 
-The TCP probe and the authenticated check each use up to the service `timeoutMs`. The user name is required for PostgreSQL; the database name defaults to the user name. Connections are loopback only and do not use TLS. Readiness is checked at start and is not continuously monitored.
+The TCP probe and the authenticated check each use up to the service `timeoutMs`. The user name is required for PostgreSQL; the database name defaults to the user name. For Redis and Valkey leave the user name empty to use password-only `AUTH`; the database name is ignored, and a server without a password cannot be verified. `database-protocol-unexpected` means the port did not answer like Redis. Connections are loopback only and do not use TLS. Readiness is checked at start and is not continuously monitored.
 
-Maintainers can run the real-server test with Docker using `pnpm test:postgres`. It publishes a throwaway container on a random loopback port and removes only that container.
+Maintainers can run the real-server test with Docker using `pnpm test:databases`. For each engine it publishes a throwaway container on a random loopback port and removes only that container.
 
 ## Follow-up acceptance
 
