@@ -65,3 +65,16 @@ test("the page can only ask for a language Vivativo ships", () => {
   ])
     assert.equal(languageRequest(value), undefined);
 });
+
+test("every class in the page markup has a style rule", () => {
+  // A rule lost while moving styles shows hidden text or breaks the layout.
+  const html = controlPanelHtml("a".repeat(32), {} as PanelLabels);
+  const style = /<style[^>]*>([\s\S]*?)<\/style>/.exec(html)![1]!;
+  const markup = html.slice(html.indexOf("<body"), html.indexOf("<script"));
+  const used = [...markup.matchAll(/ class="([^"]+)"/g)].flatMap((match) =>
+    match[1]!.split(" "),
+  );
+  assert.ok(used.includes("visually-hidden"));
+  for (const name of used)
+    assert.match(style, new RegExp(`\.${name}(?![\w-])`), name);
+});

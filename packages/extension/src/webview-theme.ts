@@ -26,6 +26,8 @@ button,select { font:inherit; }
 button:focus-visible,select:focus-visible,summary:focus-visible,canvas:focus-visible { outline:2px solid var(--vscode-focusBorder); outline-offset:2px; }
 .icon { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 
+.visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+
 .logo { display:grid; place-items:center; flex:none; width:36px; height:36px; border-radius:10px; color:#65E8AB; background:#102A2A; }
 .logo svg { width:24px; height:24px; }
 
