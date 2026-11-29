@@ -22,8 +22,11 @@ export async function resolveWindowsExecutable(
     throw new Error("windows-job-executable-required");
   const paths = absolute
     ? [file]
-    : (Object.entries(env).find(([key]) => key.toLowerCase() === "path")?.[1] ??
-        "")
+    : (
+        Object.entries(env).find(
+          ([key]) => key.toLowerCase() === "path",
+        )?.[1] ?? ""
+      )
         .split(";")
         .filter((dir) => /^[a-z]:[\\/]/i.test(dir))
         .slice(0, 256)
