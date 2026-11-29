@@ -1,4 +1,4 @@
-import { page, SITE } from "../layout.mjs";
+import { INSTALL_BUTTONS, page, SITE } from "../layout.mjs";
 
 /**
  * The home page. Its areas and icons mirror the Control Panel; the icons come
@@ -131,7 +131,7 @@ ${area.items.map(([path, title, text]) => `<li>${icon(path)}<div><h4>${title}</h
   const FAQ = [
     [
       "¿Ya la puedo instalar?",
-      "Todavía no está publicada en Visual Studio Marketplace ni en Open VSX. El código es público y está en desarrollo.",
+      "Sí. Buscá Vivativo, del editor armotusitio, en la vista de extensiones, o instalala desde Visual Studio Marketplace u Open VSX. Necesitás VS Code de escritorio 1.99 o posterior.",
     ],
     [
       "¿Reemplaza a Android Studio, Gradle o Docker?",
@@ -205,12 +205,11 @@ ${capture("panel.png", 972, 605, "El panel de control de Vivativo con un proyect
       body: `<section class="hero">
 <div class="wrap hero-grid">
 <div>
-<p class="pill">En desarrollo · Todavía sin publicar</p>
+<p class="pill">Ya disponible · Gratis y de código abierto</p>
 <h1>Todo tu proyecto Android, <span>en vivo</span> en un solo panel</h1>
 <p class="lead">El emulador, el backend, las bases de datos y la recarga, coordinados desde VS Code. Siempre sabés qué está pasando y cuál es el próximo paso.</p>
 <p class="actions">
-<a class="button" href="#funciones">Ver qué hace</a>
-<a class="button button-ghost" href="${SITE.repository}" rel="noopener">Código en GitHub</a>
+${INSTALL_BUTTONS}
 </p>
 <ul class="hero-facts">
 <li>Libre, licencia MIT</li>
@@ -311,11 +310,11 @@ ${faq}
 <div class="wrap">
 <div class="cta">
 <h2>Estado del proyecto</h2>
-<p>Vivativo es un candidato de desarrollo. <strong>Todavía no está publicado en Visual Studio Marketplace ni en Open VSX</strong> y no tiene una versión estable. Algunas funciones están en validación.</p>
+<p>Vivativo <strong>ya está publicada en Visual Studio Marketplace y en Open VSX</strong>. Es un proyecto nuevo: la pantalla en vivo es experimental y algunas configuraciones, como macOS, todavía no están verificadas.</p>
 <p class="actions">
-<a class="button" href="${SITE.repository}/blob/main/ROADMAP.md" rel="noopener">Ver el avance detallado</a>
-<a class="button button-ghost" href="/soporte.html">Contacto y soporte</a>
+${INSTALL_BUTTONS}
 </p>
+<p><a href="${SITE.repository}/blob/main/ROADMAP.md" rel="noopener">Ver el avance detallado</a> · <a href="/soporte.html">Contacto y soporte</a></p>
 </div>
 </div>
 </section>`,

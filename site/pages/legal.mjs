@@ -47,7 +47,7 @@ const terms = {
 <p>Estos términos se aplican al uso de este sitio. El uso, la copia, la modificación y la distribución del software se rigen por la <a href="/licencia.html">licencia MIT</a>. Si algo de esta página contradice la licencia respecto del software, prevalece la licencia.</p>
 
 <h2>Estado del software</h2>
-<p>Vivativo está en desarrollo, no tiene una versión estable y puede tener errores o cambiar sin aviso. La descripción de funciones refleja el proyecto al momento de la última actualización y no es una promesa de disponibilidad.</p>
+<p>Vivativo está en desarrollo y puede tener errores o cambiar sin aviso. La descripción de funciones refleja el proyecto al momento de la última actualización y no es una promesa de disponibilidad.</p>
 
 <h2>Tu responsabilidad</h2>
 <ul>
@@ -164,7 +164,7 @@ const support = {
 
 <h2>Preguntas frecuentes</h2>
 <h3>¿Ya puedo instalarla desde el Marketplace?</h3>
-<p>Todavía no. Vivativo no está publicado. El <a href="${SITE.repository}" rel="noopener">repositorio</a> explica cómo compilarla para probarla.</p>
+<p>Sí. Está en <a href="${SITE.marketplace}" rel="noopener">Visual Studio Marketplace</a> y en <a href="${SITE.openVsx}" rel="noopener">Open VSX</a>, publicada por <strong>armotusitio</strong>.</p>
 <h3>¿Tiene costo?</h3>
 <p>El código es libre bajo <a href="/licencia.html">licencia MIT</a> y no requiere cuenta.</p>
 <h3>¿Descarga componentes de Android?</h3>

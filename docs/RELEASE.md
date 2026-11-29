@@ -48,7 +48,7 @@ Las pantallas de ambas tiendas cambian: ante una diferencia, manda su documentac
 
 ## La versión 0.1.0
 
-Se publicó el 2026-11-29 subiendo a mano el mismo VSIX a las dos tiendas. No tiene una versión creada en GitHub y no hace falta lanzar el flujo para ella.
+Se publicó el 2026-11-29 subiendo a mano el mismo VSIX a las dos tiendas. No tiene una versión creada en GitHub y no hace falta lanzar el flujo para ella. La 0.1.1, publicada el mismo día por el flujo, quitó la etiqueta preliminar.
 
 ## En cada versión siguiente
 
@@ -57,7 +57,7 @@ Se publicó el 2026-11-29 subiendo a mano el mismo VSIX a las dos tiendas. No ti
 3. Integrar el PR cuando quieras publicar. **Integrarlo publica.**
 4. Seguir el flujo en **Actions → publish** y comprobar las tiendas. El Marketplace verifica cada versión antes de mostrarla.
 
-La publicación de confianza todavía no se probó: la primera publicación por el flujo lo va a demostrar.
+La publicación de confianza funciona en las dos tiendas desde la 0.1.1. Esa versión se completó lanzando el flujo a mano, porque la ejecución automática falló al revisar el formato en Windows (corregido); todavía no hubo una publicación completa sin intervención.
 
 ## Si algo falla
 
