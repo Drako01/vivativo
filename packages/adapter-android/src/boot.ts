@@ -3,7 +3,7 @@ import { dirname } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { occupied } from "../../runtime/src/ports";
 import { inventory, waitBoot, type DeviceIdentity } from "./adb";
-import { listInstalledAvds } from "./avds";
+import { avdNamePattern, listInstalledAvds } from "./avds";
 import { startProcess, type OwnedProcess } from "../../runtime/src/process";
 import { startWindowsJob } from "../../runtime/src/windows-job";
 import {
@@ -26,8 +26,7 @@ export async function assertBootTarget(
   devices: Device[],
   probe: (port: number) => Promise<boolean>,
 ): Promise<DeviceIdentity> {
-  if (!/^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/.test(avd))
-    throw new Error("invalid-avd-name");
+  if (!avdNamePattern.test(avd)) throw new Error("invalid-avd-name");
   if (!installed.includes(avd)) throw new Error("avd-not-installed");
   const ports = emulatorPorts(port);
   const serial = "emulator-" + port;

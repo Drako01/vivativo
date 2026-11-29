@@ -14,6 +14,7 @@
   "command.deployAndroid": "Deploy Android APK",
   "command.generateManifest": "Generate Manifest Draft",
   "command.listAvds": "List Installed AVDs",
+  "command.createAvd": "Create AVD",
   "command.bootAvd": "Boot Installed AVD",
   "command.androidLogcat": "Capture Android App Logs",
   "command.buildAndroid": "Build Android with Gradle",

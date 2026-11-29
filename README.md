@@ -173,3 +173,5 @@ Mark data-changing jobs with `kind: job` and `migration: true`. Vivativo asks fo
 Every pull request run attaches a **vivativo-vsix** artifact to the Windows integration job. Download it from the run page, unzip it and install it with `code --install-extension vivativo-<version>.vsix`. To build it locally on Windows x64, run `pnpm package:vsix`. These are unreleased development builds.
 
 Android Smart Reload suggests dependency modules found in Gradle build scripts. Type-safe `projects.*` accessors and dependencies added by convention plugins are not detected; add those by hand.
+
+**Create AVD** builds an emulator from a system image you already installed. It needs the Android command-line tools and a JDK, never overwrites an existing AVD and never downloads anything.

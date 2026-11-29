@@ -35,7 +35,10 @@ export async function installedSystemImages(
     return found.sort();
   };
   const results: InstalledImage[] = [];
-  for (const api of await subdirs("system-images", /^android-\d{1,3}$/)) {
+  for (const api of await subdirs(
+    "system-images",
+    /^android-\d{1,3}(?:\.\d{1,2})?$/,
+  )) {
     const apiPath = join("system-images", api);
     const tags = await subdirs(
       apiPath,
@@ -65,10 +68,11 @@ export async function installedSystemImages(
           await confined(root, payload);
           const data = await readBoundedFile(root, metadata, 65536);
           const source = data.toString("utf8");
+          // Minor SDK releases such as 37.0 are declared with the same text.
+          const version = api.slice("android-".length);
           const revision = readProperty(source, "Pkg.Revision");
           if (
-            readProperty(source, "AndroidVersion.ApiLevel") !==
-              String(image.api) ||
+            readProperty(source, "AndroidVersion.ApiLevel") !== version ||
             readProperty(source, "SystemImage.TagId") !== tag ||
             readProperty(source, "SystemImage.Abi") !== abi ||
             !revision ||

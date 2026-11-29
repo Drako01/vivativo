@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
 const execute = promisify(execFile);
+export const avdNamePattern = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/;
 
 export function parseAvdNames(output: string): string[] {
   return [
@@ -9,7 +10,7 @@ export function parseAvdNames(output: string): string[] {
       output
         .split(/\r?\n/)
         .map((line) => line.trim())
-        .filter((name) => /^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/.test(name)),
+        .filter((name) => avdNamePattern.test(name)),
     ),
   ].sort();
 }

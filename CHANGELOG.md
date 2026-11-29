@@ -33,3 +33,5 @@ Go services can build first and swap the running binary only after a successful 
 Migration jobs require explicit confirmation and block dependents when declined or failed.
 
 Android Smart Reload suggests dependency modules from Gradle build scripts.
+
+Create AVD from installed system images, without overwriting or downloading. Detect `android-37.0` style system images.
