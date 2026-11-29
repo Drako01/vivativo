@@ -6,6 +6,8 @@ import { proposeManifest } from "../../scanner/src/proposal";
 import { parseManifest, type Manifest } from "../../contracts/src/manifest";
 import { review } from "../../core/src/approval";
 import { Session, type MigrationRequest } from "../../core/src/session";
+import { formatEntry } from "../../core/src/service-logs";
+import { RotatingLog } from "../../runtime/src/rotating-log";
 import {
   changeKind,
   normalizeReloadPath,
@@ -170,6 +172,7 @@ export function activate(ctx: vscode.ExtensionContext) {
   let bootAbort: AbortController | undefined;
   let bootRunning: Promise<void> | undefined;
   let managedEmulator: ManagedEmulator | undefined;
+  let logFile: RotatingLog | undefined;
   let logcatAbort: AbortController | undefined;
   let logcatChannel: vscode.OutputChannel | undefined;
   ctx.subscriptions.push({
@@ -463,7 +466,11 @@ export function activate(ctx: vscode.ExtensionContext) {
         manifest,
         profile,
         refresh,
-        (id, line) => output.appendLine("[" + id + "] " + line),
+        (_id, _line, entry) => {
+          const text = formatEntry(entry);
+          output.appendLine(text);
+          logFile?.append(text);
+        },
         {
           assertApproved: ensureApproved,
           windowsRuntime: windowsHelper
@@ -474,6 +481,23 @@ export function activate(ctx: vscode.ExtensionContext) {
         },
       );
       lastSession = { run: session, manifest };
+      // Only the user setting enables it; a workspace cannot.
+      logFile = vscode.workspace
+        .getConfiguration("vivativo")
+        .get<boolean>("logs.writeToFile")
+        ? new RotatingLog(ctx.logUri.fsPath, () =>
+            output.appendLine(
+              vscode.l10n.t("The log file could not be written"),
+            ),
+          )
+        : undefined;
+      if (logFile)
+        output.appendLine(
+          vscode.l10n.t(
+            "Service logs are also written to {0}",
+            ctx.logUri.fsPath,
+          ),
+        );
       await session.start();
       refresh();
     } finally {
@@ -493,6 +517,24 @@ export function activate(ctx: vscode.ExtensionContext) {
       await ensureApproved();
       await session.restart(id);
     }
+  });
+  command("serviceLogs", async () => {
+    const run = lastSession?.run;
+    if (!run) throw new Error("plan-missing");
+    const all = vscode.l10n.t("All services");
+    const picked = await vscode.window.showQuickPick(
+      [all, ...run.states.keys()],
+      { placeHolder: vscode.l10n.t("Choose which service logs to open") },
+    );
+    if (!picked) return;
+    const entries = run.logs.entries(picked === all ? undefined : picked);
+    await vscode.window.showTextDocument(
+      await vscode.workspace.openTextDocument({
+        language: "log",
+        content: entries.map(formatEntry).join("\n"),
+      }),
+      { preview: false },
+    );
   });
   command("databaseCredentials", async () => {
     trusted();
@@ -529,7 +571,9 @@ export function activate(ctx: vscode.ExtensionContext) {
             phase: state.phase,
             ownership: state.ownership,
             error: state.error,
-            logs: sameWorkspace!.run.logs.get(name)?.snapshot() ?? [],
+            logs: sameWorkspace!.run.logs
+              .entries(name)
+              .map((entry) => entry.line),
           }),
         ),
         storedCredentials: vault.list(),

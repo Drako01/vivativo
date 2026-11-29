@@ -183,3 +183,5 @@ Interactive Live View scrolls with the mouse wheel and types Spanish and Portugu
 When Android rejects an installation or the application crashes on launch, Vivativo says why and prints the redacted stack trace. It never uninstalls or downgrades to work around a rejection.
 
 **Run Doctor** checks the Android toolchain and explains each problem. **Start or Stop Live Android App Log** streams a running application's log into its own output channel.
+
+Service logs carry time, order, service and launch attempt; **Open Service Logs** shows one or all of them. The user setting `vivativo.logs.writeToFile` keeps up to five 1 MB files.

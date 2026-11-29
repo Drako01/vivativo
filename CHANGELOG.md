@@ -51,3 +51,5 @@ Explains Android installation rejections and detects crashes at launch.
 Android Doctor with explained checks and a live application log.
 
 Fixes `npm`, `pnpm` and `yarn` services on Windows, which previously could not start.
+
+Correlated service logs with optional rotating files.

@@ -118,6 +118,7 @@ export class ControlPanel implements vscode.Disposable {
         web: vscode.l10n.t("Open web preview"),
         doctor: vscode.l10n.t("Run Doctor"),
         exportDiagnostics: vscode.l10n.t("Export diagnostics"),
+        serviceLogs: vscode.l10n.t("Open service logs"),
         android: vscode.l10n.t("Select emulator"),
         androidImages: vscode.l10n.t("Review installed images"),
         listAvds: vscode.l10n.t("List installed AVDs"),

@@ -24,6 +24,7 @@ export const PANEL_ACTIONS = [
   "androidFollowLogcat",
   "databaseCredentials",
   "exportDiagnostics",
+  "serviceLogs",
 ] as const;
 
 export type PanelAction = (typeof PANEL_ACTIONS)[number];
@@ -36,6 +37,7 @@ export const READ_ONLY_ACTIONS: readonly PanelAction[] = [
   "doctor",
   "stop",
   "exportDiagnostics",
+  "serviceLogs",
 ];
 
 export function panelAction(value: unknown): PanelAction | undefined {
@@ -127,7 +129,7 @@ const api = acquireVsCodeApi();
 const el = id => document.getElementById(id);
 const groups = [
   ["scan","generateManifest","review","start","stop","restart"],
-  ["toggleReload","androidSmartReload","web","doctor","exportDiagnostics"],
+  ["toggleReload","androidSmartReload","web","doctor","serviceLogs","exportDiagnostics"],
   ["android","androidImages","listAvds","createAvd","bootAvd","buildAndroid","deployAndroid"],
   ["androidLiveView","androidSnapshot","androidSaveScreenshot","androidNavigate","androidLogcat","androidFollowLogcat"],
   ["databaseCredentials"]

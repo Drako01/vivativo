@@ -3,6 +3,7 @@ import type { DeviceIdentity } from "./adb";
 import { adbCommand, verifyDevice } from "./adb";
 import { parseSinglePid, validApplicationId } from "./logcat";
 import { redact } from "../../runtime/src/redact";
+import { lineSplitter } from "../../runtime/src/lines";
 
 const maxLineLength = 4096;
 
@@ -20,11 +21,10 @@ export function lineSink(
   emit: (line: string) => void,
   { perSecond, now = Date.now }: LineLimit,
 ) {
-  let pending = "";
   let second = 0;
   let sent = 0;
   let dropped = 0;
-  const flush = (line: string) => {
+  const lines = lineSplitter((line) => {
     const current = Math.floor(now() / 1000);
     if (current !== second) {
       if (dropped) emit(`… ${dropped} lines omitted`);
@@ -37,15 +37,9 @@ export function lineSink(
       return;
     }
     sent++;
-    emit(redact(line.slice(0, maxLineLength)));
-  };
-  return (chunk: string) => {
-    pending += chunk;
-    const lines = pending.split("\n");
-    // A runaway line without a break is cut rather than accumulated.
-    pending = lines.pop()!.slice(-maxLineLength);
-    for (const line of lines) if (line.trim()) flush(line.replace(/\r$/, ""));
-  };
+    emit(redact(line));
+  }, maxLineLength);
+  return lines.push;
 }
 
 export type LogcatEnd = "stopped" | "app-exited" | "disconnected";

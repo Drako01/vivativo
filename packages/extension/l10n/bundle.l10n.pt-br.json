@@ -259,5 +259,10 @@
   "The application process ended. Use Deploy APK or capture the logs to look for a crash.": "O processo do aplicativo terminou. Use Implantar APK ou capture os logs para procurar uma falha.",
   "The log connection closed.": "A conexão do log foi encerrada.",
   "Live log stopped.": "Log ao vivo interrompido.",
-  "Start or stop live app log": "Iniciar ou parar o log ao vivo"
+  "Start or stop live app log": "Iniciar ou parar o log ao vivo",
+  "The log file could not be written": "Não foi possível gravar o arquivo de log",
+  "Service logs are also written to {0}": "Os logs dos serviços também são gravados em {0}",
+  "All services": "Todos os serviços",
+  "Choose which service logs to open": "Escolha quais logs de serviços abrir",
+  "Open service logs": "Abrir logs dos serviços"
 }
