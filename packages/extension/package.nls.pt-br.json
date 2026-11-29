@@ -1,4 +1,5 @@
 {
+  "command.databaseCredentials": "Gerenciar credenciais de bancos de dados",
   "command.scan": "Escanear workspace",
   "command.review": "Revisar plano de execução",
   "command.start": "Iniciar workspace",

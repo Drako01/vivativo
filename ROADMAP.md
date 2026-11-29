@@ -217,6 +217,10 @@ Interactive Live View accepts single printable ASCII characters using the pinned
 
 Android Smart Reload can include up to 16 explicitly selected Gradle dependency module paths in addition to the target APK module. The reviewed plan binds canonical source paths and build metadata hashes; each build/deploy rechecks these values. Changes in the selected source trees trigger the same approved debug assemble and install pipeline. Unselected modules and generated outputs do not trigger redeploy; configuration changes pause it. G01/G03/G05/G06 remain in progress: automatic dependency graph discovery, Compose-specific behavior and physical pilot evidence are pending.
 
+## Workspace database credentials
+
+Manage Database Credentials saves, replaces and removes credentials for declared database services in VS Code Secret Storage. Keys are scoped by a hash of the canonical workspace root; each record is bound to the engine, loopback host and port shown at approval time and loading fails if the manifest endpoint changed. A non-secret index of service names allows removing entries that are no longer declared. H05 and DB05 remain in progress: no adapter consumes credentials yet, and diagnostics export, log redaction of stored values and Extension Host acceptance are pending.
+
 ## Release blockers
 
 - C04: Windows process tree ownership and safe batch runner.

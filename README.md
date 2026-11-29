@@ -141,3 +141,5 @@ The Control Panel can capture one explicitly approved Android screen image throu
 Interactive Live View supports focused printable ASCII typing, arrow keys and forward delete without clipboard access. IME, paste and modifier shortcuts are not enabled. Actual Android keyboard acceptance remains pending.
 
 Android Smart Reload accepts optional comma-separated Gradle module paths such as `core/ui,feature/login`. Reviewed modules must have source and build metadata; their changes rebuild the same approved debug APK. This is explicit dependency selection, not automatic Gradle graph discovery or Compose Hot Reload.
+
+**Manage Database Credentials** keeps per-workspace database credentials in VS Code Secret Storage, bound to the declared local endpoint. Authenticated readiness checks that use them are still pending. See [database management](docs/database-management.md).

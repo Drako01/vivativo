@@ -19,6 +19,7 @@ export const PANEL_ACTIONS = [
   "androidSnapshot",
   "androidNavigate",
   "androidLogcat",
+  "databaseCredentials",
 ] as const;
 
 export type PanelAction = (typeof PANEL_ACTIONS)[number];
@@ -114,7 +115,8 @@ const groups = [
   ["scan","generateManifest","review","start","stop","restart"],
   ["toggleReload","androidSmartReload","web","doctor"],
   ["android","androidImages","listAvds","bootAvd","buildAndroid","deployAndroid"],
-  ["androidLiveView","androidSnapshot","androidNavigate","androidLogcat"]
+  ["androidLiveView","androidSnapshot","androidNavigate","androidLogcat"],
+  ["databaseCredentials"]
 ];
 let state;
 let busy = false;

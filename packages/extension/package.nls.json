@@ -1,4 +1,5 @@
 {
+  "command.databaseCredentials": "Manage Database Credentials",
   "command.scan": "Scan Workspace",
   "command.review": "Review Execution Plan",
   "command.start": "Start Workspace",

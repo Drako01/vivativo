@@ -66,6 +66,8 @@ import {
 } from "../../adapter-android/src/gradle";
 
 import { verifyWindowsHelper } from "../../runtime/src/windows-helper";
+import { CredentialVault } from "../../runtime/src/credential-vault";
+import { manageDatabaseCredentials } from "./credential-commands";
 
 declare const __VIVATIVO_WINDOWS_HELPER_SHA256__: string;
 
@@ -401,6 +403,16 @@ export function activate(ctx: vscode.ExtensionContext) {
       await ensureApproved();
       await session.restart(id);
     }
+  });
+  command("databaseCredentials", async () => {
+    trusted();
+    const folder = await selectRoot();
+    const base = await realpath(folder.uri.fsPath);
+    await manageDatabaseCredentials({
+      vault: new CredentialVault(ctx.secrets, ctx.workspaceState, base),
+      manifest: async () => (await load(base)).manifest,
+      trusted,
+    });
   });
   command("doctor", async () => {
     const folder = await selectRoot();
