@@ -138,7 +138,7 @@ Not verified: SQL Server against a real server, a real external scrcpy client, b
 
 ## Development
 
-Contributions follow [CONTRIBUTING](CONTRIBUTING.md) and [AGENTS](AGENTS.md). The TypeScript monorepo separates contracts, scanning, orchestration, runtime adapters, Android tooling, the device bridge and the VS Code extension; the core does not import VS Code APIs. Decisions are recorded in [docs/architecture](docs/architecture).
+Contributions follow [CONTRIBUTING](CONTRIBUTING.md) and [AGENTS](AGENTS.md); publishing follows the [release guide](docs/RELEASE.md) (in Spanish). The TypeScript monorepo separates contracts, scanning, orchestration, runtime adapters, Android tooling, the device bridge and the VS Code extension; the core does not import VS Code APIs. Decisions are recorded in [docs/architecture](docs/architecture).
 
 The sources of the website, including the privacy and legal pages, are in [site](site/README.md).
 
