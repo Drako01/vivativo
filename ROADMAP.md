@@ -221,6 +221,10 @@ Android Smart Reload can include up to 16 explicitly selected Gradle dependency 
 
 Manage Database Credentials saves, replaces and removes credentials for declared database services in VS Code Secret Storage. Keys are scoped by a hash of the canonical workspace root; each record is bound to the engine, loopback host and port shown at approval time and loading fails if the manifest endpoint changed. A non-secret index of service names allows removing entries that are no longer declared. H05 and DB05 remain in progress: no adapter consumes credentials yet, and diagnostics export, log redaction of stored values and Extension Host acceptance are pending.
 
+## Authenticated PostgreSQL readiness
+
+A PostgreSQL or PostGIS attachment with a stored credential becomes ready only after the pinned `pg` driver authenticates and runs a constant `SELECT 1`. Starting servers are retried within the service timeout; authentication, missing database and permission errors fail immediately with fixed codes. Without a credential, or for other engines, the attachment stays degraded and does not unblock dependents. The planner allows `healthy` dependencies only for engines with an authenticated check. CI runs the check against a disposable PostgreSQL 17.6 container. D03 and DB03 remain in progress: PostGIS image fixtures, managed lifecycle with data preservation, TLS and physical pilot evidence are pending, as are the other engines.
+
 ## Release blockers
 
 - C04: Windows process tree ownership and safe batch runner.

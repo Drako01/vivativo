@@ -87,7 +87,7 @@ test("TCP alone cannot satisfy authenticated database readiness", () => {
       services: {
         db: {
           adapter: "database",
-          databaseEngine: "postgresql",
+          databaseEngine: "redis",
           mode: "attach",
           health: { type: "tcp", port: 5432 },
         },

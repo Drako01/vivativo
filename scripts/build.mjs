@@ -40,7 +40,8 @@ await build({
   platform: "node",
   target: "node20",
   format: "cjs",
-  external: ["vscode"],
+  // pg loads this optional native binding only on explicit request.
+  external: ["vscode", "pg-native"],
   outfile: "packages/extension/dist/extension.js",
   sourcemap: true,
   define: {

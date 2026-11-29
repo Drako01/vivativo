@@ -6,6 +6,7 @@ import { directory } from "../../runtime/src/paths";
 import { waitHealthy } from "../../runtime/src/health";
 import { assertPortsAvailable } from "../../runtime/src/ports";
 import { LogBuffer } from "../../runtime/src/redact";
+import type { DatabaseCheck } from "../../runtime/src/database-readiness";
 import { startWindowsJob } from "../../runtime/src/windows-job";
 import {
   verifyWindowsHelper,
@@ -43,6 +44,7 @@ export class Session {
     private output: (id: string, line: string) => void,
     private assertApproved?: () => Promise<void>,
     private windowsRuntime?: WindowsSessionRuntime,
+    private checkDatabase?: DatabaseCheck,
   ) {
     this.order = dependencyOrder(manifest, profile);
     for (const id of this.order) {
@@ -147,7 +149,17 @@ export class Session {
     } else if (spec.mode === "attach") throw new Error("attach-requires-probe");
     signal.throwIfAborted();
     if (spec.adapter === "database") {
-      this.update(id, "degraded", "tcp-connected-not-authenticated");
+      // Approval is rechecked before a stored credential leaves the vault.
+      await this.assertApproved?.();
+      const verdict = await this.checkDatabase?.(id, spec, signal);
+      signal.throwIfAborted();
+      if (verdict?.verified) {
+        this.update(id, "ready");
+      } else {
+        const reason = verdict?.reason ?? "tcp-connected-not-authenticated";
+        this.output(id, reason);
+        this.update(id, "degraded", reason);
+      }
     } else {
       this.update(id, "ready");
     }

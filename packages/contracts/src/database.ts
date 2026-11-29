@@ -13,6 +13,16 @@ export const serverDatabaseSchema = z.enum([
 export type ServerDatabase = z.infer<typeof serverDatabaseSchema>;
 export type DatabaseEngine = ServerDatabase | "sqlite";
 
+/** Engines whose readiness can be proven with an authenticated query. */
+export const authenticatedEngines = ["postgresql"] as const;
+export type AuthenticatedEngine = (typeof authenticatedEngines)[number];
+
+export function supportsAuthenticatedReadiness(
+  engine: string | undefined,
+): engine is AuthenticatedEngine {
+  return authenticatedEngines.some((item) => item === engine);
+}
+
 export const defaultDatabasePorts: Readonly<Record<ServerDatabase, number>> =
   Object.freeze({
     postgresql: 5432,

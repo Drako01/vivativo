@@ -67,6 +67,10 @@ import {
 
 import { verifyWindowsHelper } from "../../runtime/src/windows-helper";
 import { CredentialVault } from "../../runtime/src/credential-vault";
+import {
+  credentialRecipients,
+  databaseCheck,
+} from "../../runtime/src/database-readiness";
 import { manageDatabaseCredentials } from "./credential-commands";
 
 declare const __VIVATIVO_WINDOWS_HELPER_SHA256__: string;
@@ -348,10 +352,27 @@ export function activate(ctx: vscode.ExtensionContext) {
       const p = await prepare();
       if (!p) return;
       if (p.plan.windowsExecutables.size) await checkGradleHost();
+      const vault = new CredentialVault(
+        ctx.secrets,
+        ctx.workspaceState,
+        await realpath(p.folder.uri.fsPath),
+      );
+      const recipients = credentialRecipients(
+        p.data.manifest,
+        p.plan.order,
+        vault.list(),
+      );
       const choice = await vscode.window.showWarningMessage(
         "Execute reviewed commands in " +
           p.folder.name +
-          "? Review the Vivativo output first.",
+          "? Review the Vivativo output first." +
+          (recipients.length
+            ? "\n\n" +
+              vscode.l10n.t(
+                "Stored database credentials will be sent to: {0}",
+                recipients.join(", "),
+              )
+            : ""),
         { modal: true },
         "Approve and start",
       );
@@ -383,6 +404,7 @@ export function activate(ctx: vscode.ExtensionContext) {
         windowsHelper
           ? { helper: windowsHelper, executables: p.plan.windowsExecutables }
           : undefined,
+        databaseCheck(vault),
       );
       await session.start();
       refresh();
