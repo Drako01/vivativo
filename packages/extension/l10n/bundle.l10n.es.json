@@ -243,5 +243,21 @@
   "The package is not signed.": "El paquete no está firmado.",
   "Build a debug variant, which Gradle signs automatically.": "Compilá una variante de depuración, que Gradle firma automáticamente.",
   "The application crashed when it started.": "La aplicación se cerró por un error al iniciar.",
-  "Read the stack trace in the Vivativo output channel and fix the first cause.": "Leé la traza del error en el canal de salida de Vivativo y corregí la primera causa."
+  "Read the stack trace in the Vivativo output channel and fix the first cause.": "Leé la traza del error en el canal de salida de Vivativo y corregí la primera causa.",
+  "Hardware acceleration for the emulator is not available.": "La aceleración por hardware del emulador no está disponible.",
+  "Enable virtualization in the BIOS and install the hypervisor that the emulator documentation lists for your system.": "Activá la virtualización en el BIOS e instalá el hipervisor que indica la documentación del emulador para tu sistema.",
+  "Android SDK": "SDK de Android",
+  "Emulator tool": "Herramienta del emulador",
+  "Command-line tools": "Herramientas de línea de comandos",
+  "JDK": "JDK",
+  "System images": "Imágenes de sistema",
+  "Virtual devices": "Dispositivos virtuales",
+  "Connected devices": "Dispositivos conectados",
+  "Hardware acceleration": "Aceleración por hardware",
+  "Follow app logs": "Seguir registros de la app",
+  "Show the live log of {0} on {1} until you run this command again? Logs may contain sensitive data; redaction is best effort.": "¿Mostrar el registro en vivo de {0} en {1} hasta que ejecutes este comando de nuevo? Los registros pueden contener datos sensibles; la ocultación no es infalible.",
+  "The application process ended. Use Deploy APK or capture the logs to look for a crash.": "El proceso de la aplicación terminó. Usá Desplegar APK o capturá los registros para buscar un error.",
+  "The log connection closed.": "Se cerró la conexión del registro.",
+  "Live log stopped.": "Registro en vivo detenido.",
+  "Start or stop live app log": "Iniciar o detener el registro en vivo"
 }

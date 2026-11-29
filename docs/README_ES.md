@@ -92,3 +92,5 @@ Smart Reload propone los módulos dependientes que encuentra en los scripts de G
 La vista en vivo interactiva desplaza con la rueda del mouse y escribe letras con tilde y la `ñ`. No puede escribir `ç`, `¿`, `¡` ni emojis.
 
 Si Android rechaza una instalación o la aplicación se cierra al abrir, Vivativo explica el motivo y muestra la traza con los secretos ocultos. Nunca desinstala ni instala una versión anterior para esquivar un rechazo.
+
+**Ejecutar Doctor** revisa las herramientas de Android y explica cada problema. **Iniciar o detener el registro en vivo** muestra el registro de una aplicación en ejecución en un canal propio.

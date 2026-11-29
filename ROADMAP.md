@@ -36,14 +36,14 @@
 | D06 | implemented |
 | D07 | implemented |
 | D08 | in-progress |
-| E01 | in-progress |
-| E02 | in-progress |
-| E03 | in-progress |
+| E01 | implemented |
+| E02 | implemented |
+| E03 | implemented |
 | E04 | implemented |
 | E05 | implemented |
-| E06 | in-progress |
+| E06 | implemented |
 | E07 | verified    |
-| E08 | in-progress |
+| E08 | implemented |
 | F01 | verified    |
 | F02 | verified    |
 | F03 | in-progress |
@@ -312,6 +312,10 @@ Owner-requested addition to the plan. `site/` generates a static website into `l
 ## Installation diagnostics and real deployment
 
 Package manager rejections (signature, downgrade, storage, ABI, SDK level, unsigned) map to their own error codes, and a crash at launch is detected in the crash buffer after the launch time, printing the redacted stack trace. `pnpm test:android` builds a small application with only the SDK build tools and the JDK and verifies install, launch, foreground, log capture, two rejections and a crash on a real emulator. E07 is verified; E05 is implemented, with Gradle-produced packages still pending owner pilots. E08 stays in progress.
+
+## Android Doctor and live log
+
+Doctor reports SDK, emulator tool, command-line tools, JDK, system images, virtual devices, connected devices and hardware acceleration, each failed check with its catalog explanation; SDK tools run only in a trusted workspace. The live application log follows one process into its own output channel, redacted and rate limited, and ends when the process exits, on Stop Workspace or after 30 minutes. Verified on a real emulator on Windows. E01, E02, E03 and E08 are implemented; E06 is marked implemented on existing code, but a real Gradle build is still unverified and is part of the owner pilots.
 
 ## Release blockers
 

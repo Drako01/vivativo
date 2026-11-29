@@ -59,6 +59,8 @@ import {
   validApplicationId,
 } from "../../adapter-android/src/logcat";
 import { catalogApks } from "../../adapter-android/src/catalog";
+import { androidDoctor, type CheckId } from "../../adapter-android/src/doctor";
+import { followAppLogcat } from "../../adapter-android/src/logcat-stream";
 import { resolveApk } from "../../adapter-android/src/metadata";
 import {
   assertPinnedServer,
@@ -168,6 +170,14 @@ export function activate(ctx: vscode.ExtensionContext) {
   let bootAbort: AbortController | undefined;
   let bootRunning: Promise<void> | undefined;
   let managedEmulator: ManagedEmulator | undefined;
+  let logcatAbort: AbortController | undefined;
+  let logcatChannel: vscode.OutputChannel | undefined;
+  ctx.subscriptions.push({
+    dispose: () => {
+      logcatAbort?.abort();
+      logcatChannel?.dispose();
+    },
+  });
   let liveBusy = false;
   let liveAbort: AbortController | undefined;
   let liveRunning: Promise<void> | undefined;
@@ -295,6 +305,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       throw new Error("plan-changed");
   };
   const stop = async () => {
+    logcatAbort?.abort();
     snapshotAbort?.abort();
     snapshotPanel?.dispose();
     bootAbort?.abort();
@@ -542,22 +553,36 @@ export function activate(ctx: vscode.ExtensionContext) {
   });
   command("doctor", async () => {
     const folder = await selectRoot();
-    const sdk = await discoverSdk(folder.uri.fsPath);
-    const jdk = await discoverJdk(folder.uri.fsPath);
-    output.appendLine(
-      JSON.stringify(
-        {
-          host: process.platform,
-          arch: process.arch,
-          remote: vscode.env.remoteName ?? null,
-          trusted: vscode.workspace.isTrusted,
-          android: sdk ?? "SDK not found",
-          jdk: jdk ?? "JDK not found",
-        },
-        null,
-        2,
-      ),
+    const labels: Record<CheckId, string> = {
+      sdk: vscode.l10n.t("Android SDK"),
+      emulator: vscode.l10n.t("Emulator tool"),
+      commandLineTools: vscode.l10n.t("Command-line tools"),
+      jdk: vscode.l10n.t("JDK"),
+      systemImages: vscode.l10n.t("System images"),
+      virtualDevices: vscode.l10n.t("Virtual devices"),
+      connectedDevices: vscode.l10n.t("Connected devices"),
+      acceleration: vscode.l10n.t("Hardware acceleration"),
+    };
+    const checks = await androidDoctor(
+      folder.uri.fsPath,
+      { runTools: vscode.workspace.isTrusted },
+      AbortSignal.timeout(60000),
     );
+    output.appendLine(
+      `Vivativo Doctor — ${process.platform} ${process.arch}, VS Code ${vscode.version}`,
+    );
+    for (const check of checks) {
+      const mark = { ok: "✓", problem: "✗", skipped: "–" }[check.status];
+      output.appendLine(
+        `${mark} ${labels[check.id]}${check.detail ? ": " + check.detail : ""}`,
+      );
+      if (check.code) {
+        const problem = describeError(new Error(check.code));
+        output.appendLine(
+          `    ${vscode.l10n.t(problem.message)} ${vscode.l10n.t(problem.action)} (${problem.code})`,
+        );
+      }
+    }
     output.show();
   });
   command("androidImages", async () => {
@@ -1364,7 +1389,11 @@ export function activate(ctx: vscode.ExtensionContext) {
       snapshotAbort = undefined;
     }
   });
-  command("androidLogcat", async () => {
+  /** The selected emulator, an application ID and consent to read its logs. */
+  const approveAppLogs = async (
+    action: string,
+    question: (applicationId: string, avd: string) => string,
+  ) => {
     trusted();
     const folder = await selectRoot();
     const identity = selectedDevice;
@@ -1383,27 +1412,39 @@ export function activate(ctx: vscode.ExtensionContext) {
           : vscode.l10n.t("Enter a valid Android application ID"),
     });
     if (!applicationId) return;
-    const capture = vscode.l10n.t("Capture app logs");
     if (
       (await vscode.window.showWarningMessage(
+        question(applicationId, identity.avd),
+        { modal: true },
+        action,
+      )) !== action
+    )
+      return;
+    const assertSelected = async () => {
+      trusted();
+      if (
+        selectedDevice !== identity ||
+        deviceRoot !== folder.uri.fsPath ||
+        selectedAdb !== adb ||
+        (await realpath(sdk.adb)) !== adb
+      )
+        throw new Error("android-selection-changed");
+    };
+    await assertSelected();
+    return { adb, identity, applicationId, assertSelected };
+  };
+  command("androidLogcat", async () => {
+    const approved = await approveAppLogs(
+      vscode.l10n.t("Capture app logs"),
+      (applicationId, avd) =>
         vscode.l10n.t(
           "Read up to 200 recent log lines for {0} on {1}? Logs may contain sensitive data; redaction is best effort.",
           applicationId,
-          identity.avd,
+          avd,
         ),
-        { modal: true },
-        capture,
-      )) !== capture
-    )
-      return;
-    trusted();
-    if (
-      selectedDevice !== identity ||
-      deviceRoot !== folder.uri.fsPath ||
-      selectedAdb !== adb ||
-      (await realpath(sdk.adb)) !== adb
-    )
-      throw new Error("android-selection-changed");
+    );
+    if (!approved) return;
+    const { adb, identity, applicationId, assertSelected } = approved;
     const lines = await vscode.window.withProgress(
       {
         location: vscode.ProgressLocation.Notification,
@@ -1428,9 +1469,7 @@ export function activate(ctx: vscode.ExtensionContext) {
         }
       },
     );
-    trusted();
-    if (selectedDevice !== identity || selectedAdb !== adb)
-      throw new Error("android-selection-changed");
+    await assertSelected();
     output.appendLine(
       vscode.l10n.t(
         "Application log snapshot: {0} ({1})",
@@ -1440,6 +1479,57 @@ export function activate(ctx: vscode.ExtensionContext) {
     );
     for (const line of lines) output.appendLine(line);
     output.show();
+  });
+  command("androidFollowLogcat", async () => {
+    if (logcatAbort) {
+      logcatAbort.abort();
+      return;
+    }
+    const approved = await approveAppLogs(
+      vscode.l10n.t("Follow app logs"),
+      (applicationId, avd) =>
+        vscode.l10n.t(
+          "Show the live log of {0} on {1} until you run this command again? Logs may contain sensitive data; redaction is best effort.",
+          applicationId,
+          avd,
+        ),
+    );
+    if (!approved || logcatAbort) return;
+    const { adb, identity, applicationId } = approved;
+    const controller = new AbortController();
+    logcatAbort = controller;
+    logcatChannel ??= vscode.window.createOutputChannel("Vivativo Logcat");
+    const channel = logcatChannel;
+    channel.appendLine(`— ${applicationId} (${identity.avd}) —`);
+    channel.show(true);
+    // The command returns while the stream continues; running it again stops it.
+    void followAppLogcat(
+      adb,
+      identity,
+      applicationId,
+      controller.signal,
+      (line) => channel.appendLine(line),
+    )
+      .then((reason) => {
+        channel.appendLine(
+          reason === "app-exited"
+            ? vscode.l10n.t(
+                "The application process ended. Use Deploy APK or capture the logs to look for a crash.",
+              )
+            : reason === "disconnected"
+              ? vscode.l10n.t("The log connection closed.")
+              : vscode.l10n.t("Live log stopped."),
+        );
+      })
+      .catch((error: unknown) => {
+        const problem = describeError(error);
+        channel.appendLine(
+          `${vscode.l10n.t(problem.message)} ${vscode.l10n.t(problem.action)} (${problem.code})`,
+        );
+      })
+      .finally(() => {
+        if (logcatAbort === controller) logcatAbort = undefined;
+      });
   });
   command("web", async () => {
     await ensureApproved();
