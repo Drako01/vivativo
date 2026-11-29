@@ -199,3 +199,5 @@ Build and Android Smart Reload offer the assemble tasks found in your Gradle mod
 If a Compose image is missing, **Download Compose Image** shows its name and downloads it only after you approve.
 
 The Control Panel shows services with their dependencies and failures, emulators, active screen views and the computer's memory and CPU. Under load, light emulator and video profiles are suggested first.
+
+**Inspect Database Structure** lists table or collection names, including SQLite files, without reading any record.

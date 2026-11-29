@@ -112,3 +112,5 @@ Al compilar o activar la recarga de Android se ofrecen las tareas encontradas en
 Si falta una imagen de Compose, **Descargar imagen de Compose** muestra su nombre y la descarga solo cuando la aprobás.
 
 El panel muestra los servicios con sus dependencias y fallos, los emuladores, las vistas activas y la memoria y CPU de la computadora. Con la PC cargada se sugiere primero el perfil liviano del emulador y del video.
+
+**Inspeccionar la estructura de una base** lista nombres de tablas o colecciones, también de archivos SQLite, sin leer ningún registro.

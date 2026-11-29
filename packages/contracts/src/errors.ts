@@ -414,6 +414,12 @@ export const PROBLEMS = [
   ),
   problem(
     "database",
+    "The database structure could not be read.",
+    "Check that the database is running and that the user may read its catalog.",
+    ["database-inspection-failed", "sqlite-schema-unreadable"],
+  ),
+  problem(
+    "database",
     "The stored credential cannot be used.",
     "Save the credential again for this service.",
     [

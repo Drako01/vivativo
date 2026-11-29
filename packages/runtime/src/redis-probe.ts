@@ -12,6 +12,15 @@ export function encodeCommand(parts: readonly string[]): string {
   );
 }
 
+export function authCommand(credential: {
+  username: string;
+  password: string;
+}): string[] {
+  return credential.username
+    ? ["AUTH", credential.username, credential.password]
+    : ["AUTH", credential.password];
+}
+
 /** Judges the AUTH and PING replies. Server text is never propagated. */
 export function redisVerdict(reply: string): "ready" | "retry" | undefined {
   const lines = reply.split("\r\n").slice(0, -1);
@@ -35,10 +44,9 @@ export const probeRedis: DatabaseProbe = async (binding, credential, signal) =>
     const retry = () => settle(() => "retry");
     socket.setEncoding("utf8");
     socket.once("connect", () => {
-      const auth = credential.username
-        ? ["AUTH", credential.username, credential.password]
-        : ["AUTH", credential.password];
-      socket.write(encodeCommand(auth) + encodeCommand(["PING"]));
+      socket.write(
+        encodeCommand(authCommand(credential)) + encodeCommand(["PING"]),
+      );
     });
     socket.on("data", (chunk: string) => {
       reply += chunk;

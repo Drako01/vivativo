@@ -71,3 +71,5 @@ Compose logs, failure detail, approved image download and tracking of included f
 All dialogs and messages are available in English, Spanish and Brazilian Portuguese.
 
 Richer Control Panel, resource figures and light emulator and video profiles.
+
+Read-only inspection of database and SQLite structure.
