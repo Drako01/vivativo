@@ -1,4 +1,5 @@
 import { ACCENTED_TEXT } from "../../device-bridge/src/navigation-wire";
+import { BRAND_MARK, STAGE_STYLE } from "./webview-theme";
 
 export interface PreviewLabels {
   waiting: string;
@@ -69,6 +70,7 @@ if (labels.interactive) {
   for (const key of ["back","home","overview","enter","delete"]) {
     const button = document.createElement("button");
     button.type = "button";
+    button.className = "secondary";
     button.textContent = labels[key];
     button.disabled = true;
     button.addEventListener("click", () => sendKey(key));
@@ -154,6 +156,7 @@ function fail(message) {
   updateNavigation();
   cancelTouch();
   status.textContent = message;
+  status.className = "pill problem";
   try { decoder?.close(); } catch {}
   vscode.postMessage({kind:"error"});
 }
@@ -184,6 +187,7 @@ if (!ctx || typeof VideoDecoder !== "function" ||
         canvas.width = m.width;
         canvas.height = m.height;
         status.textContent = labels.waiting;
+        status.className = "pill busy";
       } else if (m.kind === "frame") {
         if (m.generation !== generation ||
             typeof m.codec !== "string" || !/^avc1\.[a-f0-9]{6}$/.test(m.codec) ||
@@ -207,6 +211,7 @@ if (!ctx || typeof VideoDecoder !== "function" ||
                   frameCount++;
                   updateNavigation();
                   status.textContent = labels.live;
+                  status.className = "pill ready";
                 }
               } catch { fail(labels.failed); }
               finally { frame.close(); }
@@ -240,19 +245,17 @@ const template = `<!doctype html>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-__NONCE__'; style-src 'nonce-__NONCE__';">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<style nonce="__NONCE__">
-html,body { height:100%; margin:0; }
-body { display:flex; flex-direction:column; color:var(--vscode-foreground); background:var(--vscode-editor-background); }
-#status,#keyboardHint,#fps { margin:8px; overflow-wrap:anywhere; }
-#navigation:not([hidden]) { display:flex; flex-wrap:wrap; gap:8px; padding:8px; }
-button { min-height:40px; padding:6px 12px; font:inherit; color:var(--vscode-button-foreground); background:var(--vscode-button-background); border:1px solid var(--vscode-button-border,transparent); }
-button:disabled { opacity:.5; }
-button:focus-visible,canvas:focus-visible { outline:2px solid var(--vscode-focusBorder); outline-offset:-2px; }
-main { flex:1; min-height:0; display:flex; justify-content:center; align-items:center; }
-canvas { width:100%; height:100%; object-fit:contain; background:#000; }
+<style nonce="__NONCE__">__STYLE__
+#status.pill { white-space:normal; }
+#fps { color:var(--muted); font-size:.93em; }
+#navigation:not([hidden]) { display:flex; flex-wrap:wrap; gap:8px; padding:10px 16px 0; }
+main { flex:1; min-height:0; max-width:none; width:100%; display:flex; justify-content:center; align-items:center; padding:12px 16px 16px; }
+/* No padding or border: pointer positions are measured on the canvas box. */
+canvas { width:100%; height:100%; object-fit:contain; }
+canvas:focus-visible { outline-offset:-2px; }
 </style>
 </head>
-<body><p id="status" role="status"></p><div id="navigation" hidden></div><p id="keyboardHint"></p><p id="fps"></p><main><canvas id="screen"></canvas></main>
+<body><header class="bar">__MARK__<p id="status" class="pill busy" role="status"></p><span class="grow"></span><p id="fps"></p></header><div id="navigation" hidden></div><p class="hint" id="keyboardHint"></p><main><canvas id="screen"></canvas></main>
 <script nonce="__NONCE__">
 const labels = __LABELS__;
 const accented = __ACCENTED__;
@@ -266,6 +269,8 @@ export function previewHtml(nonce: string, labels: PreviewLabels): string {
   const safe = JSON.stringify(labels).replace(/</g, "\\u003c");
   return template
     .replaceAll("__NONCE__", nonce)
+    .replace("__STYLE__", () => STAGE_STYLE)
+    .replace("__MARK__", () => BRAND_MARK)
     .replace("__CLIENT__", () => client)
     .replace("__ACCENTED__", () => JSON.stringify(ACCENTED_TEXT))
     .replace("__LABELS__", () => safe);

@@ -378,6 +378,7 @@ export const PROBLEMS = [
       "preview-text-invalid",
       "preview-nonce-invalid",
       "report-nonce-invalid",
+      "snapshot-nonce-invalid",
       "panel-nonce-invalid",
       "decoder-h264-sps-missing",
       "decoder-generation-invalid",

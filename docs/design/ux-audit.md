@@ -22,7 +22,7 @@ Gravedad: **alta** impide o confunde una tarea; **media** la hace lenta o poco c
 | 12  | 7. Flexibilidad y eficiencia    | Enviar «Atrás» al emulador pide elegir en una lista y además confirmar.                                             | Media    | Pendiente |
 | 13  | 1. Visibilidad del estado       | Al terminar algunas acciones no hay un aviso con el paso siguiente.                                                 | Media    | Pendiente |
 | 14  | 3. Control y libertad           | Abrir la sección lateral de Vivativo cierra la barra lateral sola.                                                  | Media    | Pendiente |
-| 15  | 4. Consistencia                 | La vista en vivo, la vista web y las capturas no comparten el estilo del panel.                                     | Media    | Pendiente |
+| 15  | 4. Consistencia                 | La vista en vivo, la vista web y las capturas no comparten el estilo del panel.                                     | Media    | Corregido |
 | 16  | 9. Reconocer y recuperarse      | Los errores ya explican causa y solución, pero no ofrecen un botón que lleve a resolverlos.                         | Media    | Pendiente |
 
 ## Principios del rediseño
