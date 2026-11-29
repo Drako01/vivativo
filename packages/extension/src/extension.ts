@@ -21,6 +21,7 @@ import {
 import { parseReloadModules } from "../../adapter-android/src/reload-modules";
 import { suggestReloadModules } from "../../adapter-android/src/module-discovery";
 import { redact } from "../../runtime/src/redact";
+import { describeError } from "../../contracts/src/errors";
 import { readBoundedFile } from "../../runtime/src/bounded-file";
 import { discoverJdk, discoverSdk } from "../../adapter-android/src/discovery";
 import {
@@ -108,13 +109,13 @@ class Launcher implements vscode.TreeDataProvider<vscode.TreeItem> {
 }
 async function selectRoot() {
   const folders = vscode.workspace.workspaceFolders;
-  if (!folders?.length) throw new Error("Open a local workspace first");
+  if (!folders?.length) throw new Error("workspace-missing");
   const folder =
     folders.length === 1
       ? folders[0]
       : await vscode.window.showWorkspaceFolderPick();
   if (!folder || folder.uri.scheme !== "file" || vscode.env.remoteName)
-    throw new Error("Local desktop workspace required");
+    throw new Error("workspace-not-local");
   return folder;
 }
 async function load(root: string) {
@@ -127,10 +128,10 @@ async function load(root: string) {
       if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
     }
   }
-  throw new Error("Create vivativo.yaml or vivativo.json first");
+  throw new Error("config-missing");
 }
 function trusted() {
-  if (!vscode.workspace.isTrusted) throw new Error("Workspace Trust required");
+  if (!vscode.workspace.isTrusted) throw new Error("workspace-trust-required");
 }
 export function activate(ctx: vscode.ExtensionContext) {
   const windowsHelper = __VIVATIVO_WINDOWS_HELPER_SHA256__
@@ -285,13 +286,13 @@ export function activate(ctx: vscode.ExtensionContext) {
   };
   const ensureApproved = async () => {
     trusted();
-    if (!root || !profile || !digest) throw new Error("No active plan");
+    if (!root || !profile || !digest) throw new Error("plan-missing");
     const next = await load(root);
     if (
       (await review(root, next.manifest, profile, next.source)).digest !==
       digest
     )
-      throw new Error("Plan changed: stop and approve again");
+      throw new Error("plan-changed");
   };
   const stop = async () => {
     snapshotAbort?.abort();
@@ -326,9 +327,18 @@ export function activate(ctx: vscode.ExtensionContext) {
         try {
           await handler();
         } catch (e) {
-          const message = redact(e instanceof Error ? e.message : String(e));
-          output.appendLine(message);
-          void vscode.window.showErrorMessage("Vivativo: " + message);
+          const problem = describeError(e);
+          const detail = redact(e instanceof Error ? e.message : String(e));
+          output.appendLine(`[${problem.category}] ${problem.code}: ${detail}`);
+          const show = vscode.l10n.t("Show output");
+          void vscode.window
+            .showErrorMessage(
+              `Vivativo: ${vscode.l10n.t(problem.message)} ${vscode.l10n.t(problem.action)} (${problem.code})`,
+              show,
+            )
+            .then((picked) => {
+              if (picked === show) output.show();
+            });
         } finally {
           panel.refresh();
         }
@@ -389,7 +399,7 @@ export function activate(ctx: vscode.ExtensionContext) {
   });
   command("start", async () => {
     trusted();
-    if (session || busy) throw new Error("Stop existing session first");
+    if (session || busy) throw new Error("session-already-active");
     busy = true;
     try {
       const p = await prepare();
@@ -432,7 +442,7 @@ export function activate(ctx: vscode.ExtensionContext) {
           )
         ).digest !== p.plan.digest
       )
-        throw new Error("Plan changed");
+        throw new Error("plan-changed");
       root = p.folder.uri.fsPath;
       manifest = p.data.manifest;
       profile = p.selected;
@@ -463,7 +473,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     await stop();
   });
   command("restart", async () => {
-    if (auto) throw new Error("Pause Smart Reload before manual restart");
+    if (auto) throw new Error("manual-restart-needs-reload-paused");
     await reloadQueue?.drain();
     await ensureApproved();
     if (!session) return;
@@ -554,7 +564,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     trusted();
     const folder = await selectRoot();
     const sdk = await discoverSdk(folder.uri.fsPath);
-    if (!sdk) throw new Error("Android SDK not found");
+    if (!sdk) throw new Error("android-sdk-missing");
     const min = await vscode.window.showInputBox({
       prompt: vscode.l10n.t("Minimum Android API level required by project"),
       value: "21",
@@ -605,7 +615,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     trusted();
     const folder = await selectRoot();
     const sdk = await discoverSdk(folder.uri.fsPath);
-    if (!sdk?.emulator) throw new Error("Android emulator tool not found");
+    if (!sdk?.emulator) throw new Error("android-emulator-tool-missing");
     const choice = await vscode.window.showWarningMessage(
       vscode.l10n.t("List AVDs using {0}?", sdk.emulator),
       { modal: true },
@@ -631,13 +641,13 @@ export function activate(ctx: vscode.ExtensionContext) {
     try {
       const folder = await selectRoot();
       const sdk = await discoverSdk(folder.uri.fsPath);
-      if (!sdk?.emulator) throw new Error("Android emulator tool not found");
+      if (!sdk?.emulator) throw new Error("android-emulator-tool-missing");
       const jdk = await discoverJdk(folder.uri.fsPath);
-      if (!jdk) throw new Error("JDK not found");
+      if (!jdk) throw new Error("jdk-missing");
       const manager = await discoverAvdManager(sdk.sdk);
-      if (!manager) throw new Error("Android command-line tools not found");
+      if (!manager) throw new Error("android-cmdline-tools-missing");
       const images = await installedSystemImages(sdk.sdk, bounded(15000));
-      if (!images.length) throw new Error("No installed system image found");
+      if (!images.length) throw new Error("android-system-image-missing");
       const picked = await vscode.window.showQuickPick(
         images.map((image) => ({ label: image.packageId, image })),
         { placeHolder: vscode.l10n.t("Choose an installed system image") },
@@ -726,7 +736,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     try {
       const folder = await selectRoot();
       const sdk = await discoverSdk(folder.uri.fsPath);
-      if (!sdk?.emulator) throw new Error("Android emulator tool not found");
+      if (!sdk?.emulator) throw new Error("android-emulator-tool-missing");
       const emulator = sdk.emulator;
       const inspect = vscode.l10n.t("Inspect installed AVDs");
       if (
@@ -787,7 +797,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       controller.signal.throwIfAborted();
       const current = await discoverSdk(folder.uri.fsPath);
       if (current?.emulator !== emulator || current?.adb !== sdk.adb)
-        throw new Error("Android SDK changed: select the device again");
+        throw new Error("android-sdk-changed");
       controller.signal.throwIfAborted();
       await vscode.window.withProgress(
         {
@@ -868,7 +878,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       throw new Error("android-operation-in-progress");
     const folder = await selectRoot();
     const sdk = await discoverSdk(folder.uri.fsPath);
-    if (!sdk) throw new Error("Android SDK not found");
+    if (!sdk) throw new Error("android-sdk-missing");
     if (
       (await vscode.window.showWarningMessage(
         "Query local ADB devices using " + sdk.adb + "?",
@@ -992,11 +1002,11 @@ export function activate(ctx: vscode.ExtensionContext) {
       const folder = await selectRoot();
       const identity = selectedDevice;
       if (!identity || deviceRoot !== folder.uri.fsPath)
-        throw new Error("Select emulator for this workspace first");
+        throw new Error("android-device-not-selected");
       const sdk = await discoverSdk(folder.uri.fsPath);
-      if (!sdk) throw new Error("Android SDK not found");
+      if (!sdk) throw new Error("android-sdk-missing");
       if ((await realpath(sdk.adb)) !== selectedAdb)
-        throw new Error("Android SDK changed: select the device again");
+        throw new Error("android-sdk-changed");
       const candidates = await catalogApks(
         folder.uri.fsPath,
         AbortSignal.timeout(15000),
@@ -1054,7 +1064,7 @@ export function activate(ctx: vscode.ExtensionContext) {
           );
           try {
             if ((await realpath(sdk.adb)) !== selectedAdb)
-              throw new Error("Android SDK changed: select the device again");
+              throw new Error("android-sdk-changed");
             await verifyDevice(sdk.adb, identity, controller.signal);
             const current = await resolveApk(folder.uri.fsPath, path);
             if (JSON.stringify(current) !== JSON.stringify(artifact))
@@ -1087,10 +1097,10 @@ export function activate(ctx: vscode.ExtensionContext) {
       const identity = selectedDevice;
       const adb = selectedAdb;
       if (!identity || !adb || deviceRoot !== folder.uri.fsPath)
-        throw new Error("Select emulator for this workspace first");
+        throw new Error("android-device-not-selected");
       const sdk = await discoverSdk(folder.uri.fsPath);
       if (!sdk || (await realpath(sdk.adb)) !== adb)
-        throw new Error("Android SDK changed: select the device again");
+        throw new Error("android-sdk-changed");
       const choices: { label: string; action: Navigation }[] = [
         { label: vscode.l10n.t("Back"), action: "back" },
         { label: vscode.l10n.t("Home"), action: "home" },
@@ -1126,7 +1136,7 @@ export function activate(ctx: vscode.ExtensionContext) {
             selectedAdb !== adb ||
             (await realpath(sdk.adb)) !== adb
           )
-            throw new Error("Device selection changed");
+            throw new Error("android-selection-changed");
         },
       );
       output.appendLine(
@@ -1148,10 +1158,10 @@ export function activate(ctx: vscode.ExtensionContext) {
       const identity = selectedDevice;
       const adb = selectedAdb;
       if (!identity || !adb || deviceRoot !== folder.uri.fsPath)
-        throw new Error("Select emulator for this workspace first");
+        throw new Error("android-device-not-selected");
       const sdk = await discoverSdk(folder.uri.fsPath);
       if (!sdk || (await realpath(sdk.adb)) !== adb)
-        throw new Error("Android SDK changed: select the device again");
+        throw new Error("android-sdk-changed");
       const selected = await vscode.window.showOpenDialog({
         canSelectMany: false,
         openLabel: vscode.l10n.t("Select pinned scrcpy 5.0.1 server"),
@@ -1208,7 +1218,7 @@ export function activate(ctx: vscode.ExtensionContext) {
         selectedAdb !== adb ||
         (await realpath(sdk.adb)) !== adb
       )
-        throw new Error("Device selection changed");
+        throw new Error("android-selection-changed");
       const guard = () => {
         trusted();
         if (
@@ -1216,7 +1226,7 @@ export function activate(ctx: vscode.ExtensionContext) {
           deviceRoot !== folder.uri.fsPath ||
           selectedAdb !== adb
         )
-          throw new Error("Device selection changed");
+          throw new Error("android-selection-changed");
       };
       const controller = new AbortController();
       liveAbort = controller;
@@ -1261,7 +1271,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     const identity = selectedDevice;
     const adb = selectedAdb;
     if (!identity || !adb || deviceRoot !== folder.uri.fsPath)
-      throw new Error("Select emulator for this workspace first");
+      throw new Error("android-device-not-selected");
     const save = vscode.l10n.t("Save screenshot");
     if (
       (await vscode.window.showWarningMessage(
@@ -1277,7 +1287,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       return;
     trusted();
     if (selectedDevice !== identity || selectedAdb !== adb)
-      throw new Error("Device selection changed");
+      throw new Error("android-selection-changed");
     const saved = await saveScreenshotOnDevice(
       adbScreenshotDevice(adb, identity),
       new Date(),
@@ -1303,7 +1313,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       const identity = selectedDevice;
       const adb = selectedAdb;
       if (!identity || !adb || deviceRoot !== folder.uri.fsPath)
-        throw new Error("Select emulator for this workspace first");
+        throw new Error("android-device-not-selected");
       const approve = vscode.l10n.t("Capture read-only snapshot");
       if (
         (await vscode.window.showWarningMessage(
@@ -1324,12 +1334,12 @@ export function activate(ctx: vscode.ExtensionContext) {
           selectedAdb !== adb ||
           deviceRoot !== folder.uri.fsPath
         )
-          throw new Error("Device selection changed");
+          throw new Error("android-selection-changed");
       };
       guard();
       const sdk = await discoverSdk(folder.uri.fsPath);
       if (!sdk || (await realpath(sdk.adb)) !== adb)
-        throw new Error("Android SDK changed: select the device again");
+        throw new Error("android-sdk-changed");
       guard();
       const bytes = await captureScreenshot(adb, identity, controller.signal);
       guard();
@@ -1358,10 +1368,10 @@ export function activate(ctx: vscode.ExtensionContext) {
     const identity = selectedDevice;
     const adb = selectedAdb;
     if (!identity || !adb || deviceRoot !== folder.uri.fsPath)
-      throw new Error("Select emulator for this workspace first");
+      throw new Error("android-device-not-selected");
     const sdk = await discoverSdk(folder.uri.fsPath);
     if (!sdk || (await realpath(sdk.adb)) !== adb)
-      throw new Error("Android SDK changed: select the device again");
+      throw new Error("android-sdk-changed");
     const applicationId = await vscode.window.showInputBox({
       prompt: vscode.l10n.t("Running Android application ID"),
       placeHolder: "com.example.app",
@@ -1391,7 +1401,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       selectedAdb !== adb ||
       (await realpath(sdk.adb)) !== adb
     )
-      throw new Error("Device selection changed");
+      throw new Error("android-selection-changed");
     const lines = await vscode.window.withProgress(
       {
         location: vscode.ProgressLocation.Notification,
@@ -1418,7 +1428,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     );
     trusted();
     if (selectedDevice !== identity || selectedAdb !== adb)
-      throw new Error("Device selection changed");
+      throw new Error("android-selection-changed");
     output.appendLine(
       vscode.l10n.t(
         "Application log snapshot: {0} ({1})",
@@ -1525,7 +1535,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       const identity = selectedDevice;
       const adb = selectedAdb;
       if (!identity || !adb || deviceRoot !== base)
-        throw new Error("Select emulator for this workspace first");
+        throw new Error("android-device-not-selected");
       const selected = await vscode.window.showOpenDialog({
         defaultUri: folder.uri,
         canSelectFiles: false,
@@ -1621,10 +1631,10 @@ export function activate(ctx: vscode.ExtensionContext) {
             (item) => item.uri.fsPath === base,
           )
         )
-          throw new Error("Device selection changed");
+          throw new Error("android-selection-changed");
         const sdk = await discoverSdk(base);
         if (!sdk || (await realpath(sdk.adb)) !== adb)
-          throw new Error("Android SDK changed: select the device again");
+          throw new Error("android-sdk-changed");
       };
       await guard();
       await verifyDevice(adb, identity, AbortSignal.timeout(15000));
