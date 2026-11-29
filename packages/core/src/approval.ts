@@ -3,7 +3,7 @@ import { realpath } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { directory } from "../../runtime/src/paths";
 import { readBoundedFile } from "../../runtime/src/bounded-file";
-import type { Manifest } from "../../contracts/src/manifest";
+import { healthCommands, type Manifest } from "../../contracts/src/manifest";
 import { dependencyOrder } from "./dag";
 import {
   resolveWindowsExecutable,
@@ -87,13 +87,21 @@ export async function review(
       // Compose interpolates from this file; only its digest is recorded.
       await fingerprint(join(relative(base, cwd), ".env"), false);
     }
-    if (!spec.exec && !spec.compose) continue;
+    const checks = healthCommands(spec.health);
+    if (!spec.exec && !spec.compose && !checks.length) continue;
+    if (process.platform === "win32")
+      for (const check of checks)
+        add(JSON.stringify(await resolveWindowsExecutable(check.file)));
     if (spec.exec && process.platform === "win32" && spec.mode === "managed") {
       const executable = await resolveWindowsExecutable(spec.exec.file);
       windowsExecutables.set(id, executable);
       add(JSON.stringify(executable));
     }
-    for (const arg of spec.exec ? [spec.exec.file, ...spec.exec.args] : []) {
+    const argumentsToTrack = [
+      ...(spec.exec ? [spec.exec] : []),
+      ...checks,
+    ].flatMap((command) => [command.file, ...command.args]);
+    for (const arg of argumentsToTrack) {
       if (arg.startsWith("./") || arg.startsWith(".\\"))
         await fingerprint(join(relative(base, cwd), arg), true);
       else if (/^[\w.-]+\.(?:[cm]?js|ts|sh|py|ps1|cmd|bat)$/i.test(arg))

@@ -23,3 +23,5 @@ SQL Server attachments support authenticated readiness with SQL authentication.
 Export Diagnostics opens a redacted, allowlisted report; log redaction covers more credential formats.
 
 Managed services can opt into bounded crash restarts with exponential backoff.
+
+Added command readiness checks for managed services.
