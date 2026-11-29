@@ -12,6 +12,7 @@ import type { Manifest, ServiceSpec } from "../../contracts/src/manifest";
 import { probePostgres } from "./postgres-probe";
 import { probeRedis } from "./redis-probe";
 import { probeMysql } from "./mysql-probe";
+import { probeMongodb } from "./mongodb-probe";
 
 /**
  * "retry" covers a server that is not accepting queries yet. Any other failure
@@ -47,6 +48,7 @@ const probes: Readonly<Record<AuthenticatedEngine, DatabaseProbe>> = {
   postgresql: probePostgres,
   mysql: probeMysql,
   mariadb: probeMysql,
+  mongodb: probeMongodb,
   redis: probeRedis,
   valkey: probeRedis,
 };

@@ -40,8 +40,19 @@ await build({
   platform: "node",
   target: "node20",
   format: "cjs",
-  // pg loads this optional native binding only on explicit request.
-  external: ["vscode", "pg-native"],
+  // Database drivers load these optional add-ons only on explicit request.
+  external: [
+    "vscode",
+    "pg-native",
+    "kerberos",
+    "@mongodb-js/zstd",
+    "@aws-sdk/credential-providers",
+    "gcp-metadata",
+    "snappy",
+    "socks",
+    "aws4",
+    "mongodb-client-encryption",
+  ],
   outfile: "packages/extension/dist/extension.js",
   sourcemap: true,
   define: {

@@ -5,12 +5,18 @@ import { randomBytes } from "node:crypto";
 
 // Engines whose official image takes the administrator password from the
 // environment; the value is never placed on the docker command line.
-const passwordFromEnvironment = (engine, image, port, variable) => ({
+const passwordFromEnvironment = (
+  engine,
+  image,
+  port,
+  variable,
+  extra = [],
+) => ({
   engine,
   image,
   port,
   options: (password) => ({
-    args: ["--env", variable],
+    args: [...extra, "--env", variable],
     env: { [variable]: password },
     command: [],
   }),
@@ -28,6 +34,13 @@ const fixtures = [
     "mariadb:11.8.3",
     3306,
     "MARIADB_ROOT_PASSWORD",
+  ),
+  passwordFromEnvironment(
+    "mongodb",
+    "mongo:8.0.13",
+    27017,
+    "MONGO_INITDB_ROOT_PASSWORD",
+    ["--env", "MONGO_INITDB_ROOT_USERNAME=root"],
   ),
   ...["redis:7.4.5-alpine", "valkey/valkey:8.1.3-alpine"].map((image) => {
     const engine = image.startsWith("redis") ? "redis" : "valkey";
