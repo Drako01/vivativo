@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   controlPanelHtml,
   isDetachRequest,
+  languageRequest,
   PANEL_ACTIONS,
   panelAction,
   type PanelLabels,
@@ -44,4 +45,16 @@ test("detach accepts only its fixed layout request", () => {
   assert.equal(isDetachRequest({ detach: true, action: "start" }), false);
   assert.equal(isDetachRequest({ action: "detach" }), false);
   assert.equal(isDetachRequest(null), false);
+});
+
+test("the page can only ask for a language Vivativo ships", () => {
+  assert.equal(languageRequest({ language: "es" }), "es");
+  assert.equal(languageRequest({ language: "auto" }), "auto");
+  for (const value of [
+    null,
+    { language: "fr" },
+    { language: "es", action: "start" },
+    { action: "es" },
+  ])
+    assert.equal(languageRequest(value), undefined);
 });

@@ -77,3 +77,5 @@ Read-only inspection of database and SQLite structure.
 Component inventory, licence audit and performance budgets; fixes a `minimatch` advisory.
 
 Documentation rewritten to describe the current behavior.
+
+Vivativo can be shown in Spanish, English or Brazilian Portuguese through its own language selector.

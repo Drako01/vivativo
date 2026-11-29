@@ -361,5 +361,7 @@
   "Structure of {0}": "Estrutura de {0}",
   "No objects found": "Nenhum objeto encontrado",
   "The list was shortened.": "A lista foi encurtada.",
-  "Inspect database structure": "Inspecionar estrutura do banco"
+  "Inspect database structure": "Inspecionar estrutura do banco",
+  "Language": "Idioma",
+  "Automatic (VS Code language)": "Automático (idioma do VS Code)"
 }

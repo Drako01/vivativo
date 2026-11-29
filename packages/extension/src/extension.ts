@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { applyLanguage, t } from "./language";
 import { randomBytes } from "node:crypto";
 import { realpath } from "node:fs/promises";
 import { basename, dirname, join, relative } from "node:path";
@@ -122,11 +123,16 @@ declare const __VIVATIVO_WINDOWS_HELPER_SHA256__: string;
 
 let cleanup: () => Promise<void> = async () => {};
 class Launcher implements vscode.TreeDataProvider<vscode.TreeItem> {
+  private readonly changed = new vscode.EventEmitter<void>();
+  readonly onDidChangeTreeData = this.changed.event;
+  redraw(): void {
+    this.changed.fire();
+  }
   getTreeItem(item: vscode.TreeItem): vscode.TreeItem {
     return item;
   }
   getChildren(): vscode.TreeItem[] {
-    const label = vscode.l10n.t("Open Vivativo Control Panel");
+    const label = t("Open Vivativo Control Panel");
     const item = new vscode.TreeItem(label);
     item.command = { command: "vivativo.openControlPanel", title: label };
     item.iconPath = new vscode.ThemeIcon("dashboard");
@@ -160,6 +166,7 @@ function trusted() {
   if (!vscode.workspace.isTrusted) throw new Error("workspace-trust-required");
 }
 export function activate(ctx: vscode.ExtensionContext) {
+  applyLanguage(ctx.extensionPath);
   const windowsHelper = __VIVATIVO_WINDOWS_HELPER_SHA256__
     ? {
         extensionRoot: ctx.extensionPath,
@@ -172,13 +179,17 @@ export function activate(ctx: vscode.ExtensionContext) {
     await verifyWindowsHelper(windowsHelper);
   };
   const output = vscode.window.createOutputChannel("Vivativo");
+  const launcherItems = new Launcher();
   const launcher = vscode.window.createTreeView("vivativo.services", {
-    treeDataProvider: new Launcher(),
+    treeDataProvider: launcherItems,
   });
   const status = vscode.window.createStatusBarItem(
     vscode.StatusBarAlignment.Left,
   );
-  status.text = "Vivativo: " + vscode.l10n.t("idle");
+  const showIdle = () => {
+    status.text = "Vivativo: " + t("idle");
+  };
+  showIdle();
   status.command = "vivativo.openControlPanel";
   status.show();
   ctx.subscriptions.push(output, launcher, status);
@@ -201,16 +212,12 @@ export function activate(ctx: vscode.ExtensionContext) {
     const metrics = reloadControl.metrics(id);
     return [
       metrics.paused
-        ? vscode.l10n.t("reload paused ({0} changes held)", metrics.held)
-        : vscode.l10n.t("watching"),
+        ? t("reload paused ({0} changes held)", metrics.held)
+        : t("watching"),
       metrics.lastMs === undefined
         ? ""
-        : vscode.l10n.t(
-            "last {0} ms, average {1} ms",
-            metrics.lastMs,
-            metrics.averageMs!,
-          ),
-      metrics.failures ? vscode.l10n.t("{0} failed", metrics.failures) : "",
+        : t("last {0} ms, average {1} ms", metrics.lastMs, metrics.averageMs!),
+      metrics.failures ? t("{0} failed", metrics.failures) : "",
     ]
       .filter(Boolean)
       .join(" · ");
@@ -256,12 +263,10 @@ export function activate(ctx: vscode.ExtensionContext) {
   };
   const resourceText = (value: ResourceSample) =>
     [
-      vscode.l10n.t("Free memory: {0} of {1} MB", value.freeMb, value.totalMb),
-      value.cpuPercent === undefined
-        ? ""
-        : vscode.l10n.t("CPU: {0}%", value.cpuPercent),
+      t("Free memory: {0} of {1} MB", value.freeMb, value.totalMb),
+      value.cpuPercent === undefined ? "" : t("CPU: {0}%", value.cpuPercent),
       value.pressure === "high"
-        ? vscode.l10n.t(
+        ? t(
             "High load: choose the light profile for the emulator and Live View.",
           )
         : "",
@@ -270,44 +275,42 @@ export function activate(ctx: vscode.ExtensionContext) {
       .join(" · ");
   const phaseNames = (phase: string) =>
     ({
-      idle: vscode.l10n.t("idle"),
-      starting: vscode.l10n.t("starting"),
-      "waiting-ready": vscode.l10n.t("waiting for readiness"),
-      ready: vscode.l10n.t("ready"),
-      degraded: vscode.l10n.t("degraded"),
-      reloading: vscode.l10n.t("reloading"),
-      stopping: vscode.l10n.t("stopping"),
-      stopped: vscode.l10n.t("stopped"),
-      failed: vscode.l10n.t("failed"),
+      idle: t("idle"),
+      starting: t("starting"),
+      "waiting-ready": t("waiting for readiness"),
+      ready: t("ready"),
+      degraded: t("degraded"),
+      reloading: t("reloading"),
+      stopping: t("stopping"),
+      stopped: t("stopped"),
+      failed: t("failed"),
     })[phase] ?? phase;
   const problemText = (error: string | undefined) => {
     if (!error) return "";
     const problem = describeError(new Error(error));
     return problem.code === "unexpected-error"
       ? error
-      : `${vscode.l10n.t(problem.message)} (${problem.code})`;
+      : `${t(problem.message)} (${problem.code})`;
   };
   let knownDevices: { serial: string; state: string; avd?: string }[] = [];
   const deviceTexts = () =>
     knownDevices.map((device) =>
       [
-        `${device.avd ?? vscode.l10n.t("unnamed")} (${device.serial})`,
+        `${device.avd ?? t("unnamed")} (${device.serial})`,
         device.state,
-        selectedDevice?.serial === device.serial
-          ? vscode.l10n.t("selected")
-          : "",
+        selectedDevice?.serial === device.serial ? t("selected") : "",
         managedEmulator?.identity.serial === device.serial
-          ? vscode.l10n.t("Managed emulator")
-          : vscode.l10n.t("External emulator"),
+          ? t("Managed emulator")
+          : t("External emulator"),
       ]
         .filter(Boolean)
         .join(" · "),
     );
   const activeViews = () =>
     [
-      liveAbort ? vscode.l10n.t("Embedded Live View is streaming") : "",
-      externalViewer ? vscode.l10n.t("External viewer window is open") : "",
-      logcatAbort ? vscode.l10n.t("Live application log is following") : "",
+      liveAbort ? t("Embedded Live View is streaming") : "",
+      externalViewer ? t("External viewer window is open") : "",
+      logcatAbort ? t("Live application log is following") : "",
     ].filter(Boolean);
   const panel = new ControlPanel(() => ({
     trusted: vscode.workspace.isTrusted,
@@ -318,8 +321,8 @@ export function activate(ctx: vscode.ExtensionContext) {
         selectedDevice.serial +
         ") · " +
         (managedEmulator?.identity === selectedDevice
-          ? vscode.l10n.t("Managed emulator")
-          : vscode.l10n.t("External emulator"))
+          ? t("Managed emulator")
+          : t("External emulator"))
       : "",
     profile: session ? (profile ?? "") : "",
     reload: auto,
@@ -334,14 +337,12 @@ export function activate(ctx: vscode.ExtensionContext) {
         phase: phaseNames(state.phase),
         ownership:
           state.ownership === "managed"
-            ? vscode.l10n.t("started by Vivativo")
+            ? t("started by Vivativo")
             : state.ownership === "external"
-              ? vscode.l10n.t("external")
+              ? t("external")
               : "",
         reload: reloadSummary(name),
-        dependsOn: needs.length
-          ? vscode.l10n.t("depends on {0}", needs.join(", "))
-          : "",
+        dependsOn: needs.length ? t("depends on {0}", needs.join(", ")) : "",
         problem: problemText(state.error),
       };
     }),
@@ -367,8 +368,8 @@ export function activate(ctx: vscode.ExtensionContext) {
   const chooseLight = async (
     placeHolder: string,
   ): Promise<boolean | undefined> => {
-    const standard = { label: vscode.l10n.t("Standard"), light: false };
-    const light = { label: vscode.l10n.t("Light"), light: true };
+    const standard = { label: t("Standard"), light: false };
+    const light = { label: t("Light"), light: true };
     const picked = await vscode.window.showQuickPick(
       resources().pressure === "high" ? [light, standard] : [standard, light],
       { placeHolder },
@@ -388,6 +389,14 @@ export function activate(ctx: vscode.ExtensionContext) {
     ),
     launcher.onDidChangeVisibility(({ visible }) => {
       if (visible) openFromSidebar();
+    }),
+    vscode.workspace.onDidChangeConfiguration((change) => {
+      if (!change.affectsConfiguration("vivativo.language")) return;
+      applyLanguage(ctx.extensionPath);
+      launcherItems.redraw();
+      if (session) refresh();
+      else showIdle();
+      panel.redraw();
     }),
     vscode.workspace.onDidGrantWorkspaceTrust(() => panel.refresh()),
     vscode.workspace.onDidChangeWorkspaceFolders(() => panel.refresh()),
@@ -411,7 +420,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       androidQueue = undefined;
       androidAbort = undefined;
       androidStopping = undefined;
-      androidState = vscode.l10n.t("Paused");
+      androidState = t("Paused");
       panel.refresh();
     })();
     return androidStopping;
@@ -421,27 +430,27 @@ export function activate(ctx: vscode.ExtensionContext) {
     const states = [...(session?.states.values() ?? [])];
     status.text =
       "Vivativo: " +
-      vscode.l10n.t(
+      t(
         "{0}/{1} ready",
         states.filter((s) => s.phase === "ready").length,
         states.length,
       );
   };
   const confirmMigration = async (request: MigrationRequest) => {
-    const run = vscode.l10n.t("Run migration");
+    const run = t("Run migration");
     return (
       (await vscode.window.showWarningMessage(
-        vscode.l10n.t("Run migration {0}?", request.service),
+        t("Run migration {0}?", request.service),
         {
           modal: true,
           detail: [
-            vscode.l10n.t("Command: {0}", JSON.stringify(request.command)),
-            vscode.l10n.t("Folder: {0}", request.cwd),
-            vscode.l10n.t(
+            t("Command: {0}", JSON.stringify(request.command)),
+            t("Folder: {0}", request.cwd),
+            t(
               "Declared databases: {0}",
-              request.databases.join(", ") || vscode.l10n.t("none"),
+              request.databases.join(", ") || t("none"),
             ),
-            vscode.l10n.t(
+            t(
               "Migrations change data and Vivativo cannot undo them. Make sure you have a backup.",
             ),
           ].join("\n"),
@@ -499,10 +508,10 @@ export function activate(ctx: vscode.ExtensionContext) {
           const problem = describeError(e);
           const detail = redact(e instanceof Error ? e.message : String(e));
           output.appendLine(`[${problem.category}] ${problem.code}: ${detail}`);
-          const show = vscode.l10n.t("Show output");
+          const show = t("Show output");
           void vscode.window
             .showErrorMessage(
-              `Vivativo: ${vscode.l10n.t(problem.message)} ${vscode.l10n.t(problem.action)} (${problem.code})`,
+              `Vivativo: ${t(problem.message)} ${t(problem.action)} (${problem.code})`,
               show,
             )
             .then((picked) => {
@@ -544,7 +553,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     });
     await vscode.window.showTextDocument(document, { preview: false });
     void vscode.window.showInformationMessage(
-      vscode.l10n.t(
+      t(
         "Review the draft, add readiness probes and save as vivativo.yaml. Nothing has been executed.",
       ),
     );
@@ -564,7 +573,7 @@ export function activate(ctx: vscode.ExtensionContext) {
         description: detection.path,
       })),
     );
-    const other = vscode.l10n.t("Type another task");
+    const other = t("Type another task");
     const offered = candidates.filter((item) => !validate(item.label));
     if (offered.length) {
       const picked = await vscode.window.showQuickPick(
@@ -594,7 +603,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     const data = await load(folder.uri.fsPath);
     const selected = await vscode.window.showQuickPick(
       Object.keys(data.manifest.profiles),
-      { placeHolder: vscode.l10n.t("Select profile") },
+      { placeHolder: t("Select profile") },
     );
     if (!selected) return;
     const plan = await review(
@@ -642,15 +651,15 @@ export function activate(ctx: vscode.ExtensionContext) {
         p.plan.order,
         vault.list(),
       );
-      const start = vscode.l10n.t("Approve and start");
+      const start = t("Approve and start");
       const choice = await vscode.window.showWarningMessage(
-        vscode.l10n.t(
+        t(
           "Execute reviewed commands in {0}? Review the Vivativo output first.",
           p.folder.name,
         ) +
           (recipients.length
             ? "\n\n" +
-              vscode.l10n.t(
+              t(
                 "Stored database credentials will be sent to: {0}",
                 recipients.join(", "),
               )
@@ -701,17 +710,12 @@ export function activate(ctx: vscode.ExtensionContext) {
         .getConfiguration("vivativo")
         .get<boolean>("logs.writeToFile")
         ? new RotatingLog(ctx.logUri.fsPath, () =>
-            output.appendLine(
-              vscode.l10n.t("The log file could not be written"),
-            ),
+            output.appendLine(t("The log file could not be written")),
           )
         : undefined;
       if (logFile)
         output.appendLine(
-          vscode.l10n.t(
-            "Service logs are also written to {0}",
-            ctx.logUri.fsPath,
-          ),
+          t("Service logs are also written to {0}", ctx.logUri.fsPath),
         );
       await session.start();
       refresh();
@@ -736,10 +740,10 @@ export function activate(ctx: vscode.ExtensionContext) {
   command("serviceLogs", async () => {
     const run = lastSession?.run;
     if (!run) throw new Error("plan-missing");
-    const all = vscode.l10n.t("All services");
+    const all = t("All services");
     const picked = await vscode.window.showQuickPick(
       [all, ...run.states.keys()],
-      { placeHolder: vscode.l10n.t("Choose which service logs to open") },
+      { placeHolder: t("Choose which service logs to open") },
     );
     if (!picked) return;
     const entries = run.logs.entries(picked === all ? undefined : picked);
@@ -761,7 +765,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     );
     const picked = await vscode.window.showQuickPick(
       services.map(([id]) => id),
-      { placeHolder: vscode.l10n.t("Choose the Compose service") },
+      { placeHolder: t("Choose the Compose service") },
     );
     if (!picked) return;
     const spec = current.services[picked]!;
@@ -774,10 +778,10 @@ export function activate(ctx: vscode.ExtensionContext) {
     };
     trusted();
     const plan = await composeImages(target, controller.signal);
-    const download = vscode.l10n.t("Download image");
+    const download = t("Download image");
     if (
       (await vscode.window.showWarningMessage(
-        vscode.l10n.t(
+        t(
           "Download {0} from its registry? The image comes from a third party and uses disk space and network.",
           plan.images.join(", "),
         ),
@@ -790,7 +794,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     await vscode.window.withProgress(
       {
         location: vscode.ProgressLocation.Notification,
-        title: vscode.l10n.t("Downloading Compose image"),
+        title: t("Downloading Compose image"),
         cancellable: true,
       },
       async (_, token) => {
@@ -805,14 +809,14 @@ export function activate(ctx: vscode.ExtensionContext) {
       },
     );
     void vscode.window.showInformationMessage(
-      vscode.l10n.t("Image downloaded. Start the workspace again."),
+      t("Image downloaded. Start the workspace again."),
     );
   });
   command("inspectDatabase", async () => {
     trusted();
     const folder = await selectRoot();
     const base = await realpath(folder.uri.fsPath);
-    const sqlite = vscode.l10n.t("Open a SQLite file…");
+    const sqlite = t("Open a SQLite file…");
     // A missing configuration still allows inspecting a SQLite file.
     const services = await load(base).then(
       ({ manifest: current }) =>
@@ -830,7 +834,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     );
     const picked = await vscode.window.showQuickPick(
       [...services.map((item) => item.id), sqlite],
-      { placeHolder: vscode.l10n.t("Choose a database to inspect") },
+      { placeHolder: t("Choose a database to inspect") },
     );
     if (!picked) return;
     let title: string;
@@ -840,7 +844,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       const selected = await vscode.window.showOpenDialog({
         defaultUri: folder.uri,
         canSelectMany: false,
-        openLabel: vscode.l10n.t("Inspect SQLite file"),
+        openLabel: t("Inspect SQLite file"),
       });
       if (!selected?.[0] || selected[0].scheme !== "file") return;
       const schema = await sqliteSchema(selected[0].fsPath);
@@ -850,10 +854,10 @@ export function activate(ctx: vscode.ExtensionContext) {
     } else {
       const { binding } = services.find((item) => item.id === picked)!;
       const vault = new CredentialVault(ctx.secrets, ctx.workspaceState, base);
-      const read = vscode.l10n.t("Read structure");
+      const read = t("Read structure");
       if (
         (await vscode.window.showWarningMessage(
-          vscode.l10n.t(
+          t(
             "Connect to {0} at {1} with the stored credential and list table or collection names? No records are read.",
             picked,
             `${binding.host}:${binding.port}`,
@@ -881,10 +885,10 @@ export function activate(ctx: vscode.ExtensionContext) {
     await vscode.window.showTextDocument(
       await vscode.workspace.openTextDocument({
         content: [
-          vscode.l10n.t("Structure of {0}", title),
+          t("Structure of {0}", title),
           "",
-          ...(names.length ? names : [vscode.l10n.t("No objects found")]),
-          ...(truncated ? ["", vscode.l10n.t("The list was shortened.")] : []),
+          ...(names.length ? names : [t("No objects found")]),
+          ...(truncated ? ["", t("The list was shortened.")] : []),
         ].join("\n"),
       }),
       { preview: false },
@@ -944,22 +948,20 @@ export function activate(ctx: vscode.ExtensionContext) {
       { preview: false },
     );
     void vscode.window.showInformationMessage(
-      vscode.l10n.t(
-        "Review the report before sharing it; redaction is best effort.",
-      ),
+      t("Review the report before sharing it; redaction is best effort."),
     );
   });
   command("doctor", async () => {
     const folder = await selectRoot();
     const labels: Record<CheckId, string> = {
-      sdk: vscode.l10n.t("Android SDK"),
-      emulator: vscode.l10n.t("Emulator tool"),
-      commandLineTools: vscode.l10n.t("Command-line tools"),
-      jdk: vscode.l10n.t("JDK"),
-      systemImages: vscode.l10n.t("System images"),
-      virtualDevices: vscode.l10n.t("Virtual devices"),
-      connectedDevices: vscode.l10n.t("Connected devices"),
-      acceleration: vscode.l10n.t("Hardware acceleration"),
+      sdk: t("Android SDK"),
+      emulator: t("Emulator tool"),
+      commandLineTools: t("Command-line tools"),
+      jdk: t("JDK"),
+      systemImages: t("System images"),
+      virtualDevices: t("Virtual devices"),
+      connectedDevices: t("Connected devices"),
+      acceleration: t("Hardware acceleration"),
     };
     const checks = await androidDoctor(
       folder.uri.fsPath,
@@ -977,7 +979,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       if (check.code) {
         const problem = describeError(new Error(check.code));
         output.appendLine(
-          `    ${vscode.l10n.t(problem.message)} ${vscode.l10n.t(problem.action)} (${problem.code})`,
+          `    ${t(problem.message)} ${t(problem.action)} (${problem.code})`,
         );
       }
     }
@@ -989,21 +991,21 @@ export function activate(ctx: vscode.ExtensionContext) {
     const sdk = await discoverSdk(folder.uri.fsPath);
     if (!sdk) throw new Error("android-sdk-missing");
     const min = await vscode.window.showInputBox({
-      prompt: vscode.l10n.t("Minimum Android API level required by project"),
+      prompt: t("Minimum Android API level required by project"),
       value: "21",
       validateInput: (value) =>
         /^[1-9]\d{0,2}$/.test(value)
           ? undefined
-          : vscode.l10n.t("Enter an API level from 1 to 999"),
+          : t("Enter an API level from 1 to 999"),
     });
     if (!min) return;
     const abi = await vscode.window.showQuickPick(
       ["x86_64", "arm64-v8a", "x86"],
-      { placeHolder: vscode.l10n.t("Choose emulator image ABI") },
+      { placeHolder: t("Choose emulator image ABI") },
     );
     if (!abi) return;
-    const all = vscode.l10n.t("Any supported image flavor");
-    const play = vscode.l10n.t("Google Play images only");
+    const all = t("Any supported image flavor");
+    const play = t("Google Play images only");
     const flavor = await vscode.window.showQuickPick([all, play]);
     if (!flavor) return;
     trusted();
@@ -1018,20 +1020,20 @@ export function activate(ctx: vscode.ExtensionContext) {
     output.show();
     if (compatible.length === 0) {
       void vscode.window.showWarningMessage(
-        vscode.l10n.t("No installed image matches the selected requirements"),
+        t("No installed image matches the selected requirements"),
       );
       return;
     }
     const picked = await vscode.window.showQuickPick(
       compatible.map((image) => ({
         label: image.packageId,
-        description: vscode.l10n.t("Android API {0}", image.api),
+        description: t("Android API {0}", image.api),
       })),
-      { placeHolder: vscode.l10n.t("Review an installed system image") },
+      { placeHolder: t("Review an installed system image") },
     );
     if (picked)
       output.appendLine(
-        vscode.l10n.t("Reviewed image: {0}. No AVD was created.", picked.label),
+        t("Reviewed image: {0}. No AVD was created.", picked.label),
       );
   });
   command("listAvds", async () => {
@@ -1040,11 +1042,11 @@ export function activate(ctx: vscode.ExtensionContext) {
     const sdk = await discoverSdk(folder.uri.fsPath);
     if (!sdk?.emulator) throw new Error("android-emulator-tool-missing");
     const choice = await vscode.window.showWarningMessage(
-      vscode.l10n.t("List AVDs using {0}?", sdk.emulator),
+      t("List AVDs using {0}?", sdk.emulator),
       { modal: true },
-      vscode.l10n.t("List AVDs"),
+      t("List AVDs"),
     );
-    if (choice !== vscode.l10n.t("List AVDs")) return;
+    if (choice !== t("List AVDs")) return;
     trusted();
     const avds = await listInstalledAvds(
       sdk.emulator,
@@ -1073,13 +1075,13 @@ export function activate(ctx: vscode.ExtensionContext) {
       if (!images.length) throw new Error("android-system-image-missing");
       const picked = await vscode.window.showQuickPick(
         images.map((image) => ({ label: image.packageId, image })),
-        { placeHolder: vscode.l10n.t("Choose an installed system image") },
+        { placeHolder: t("Choose an installed system image") },
       );
       if (!picked) return;
-      const query = vscode.l10n.t("Query device profiles");
+      const query = t("Query device profiles");
       if (
         (await vscode.window.showWarningMessage(
-          vscode.l10n.t(
+          t(
             "Run the Android AVD manager from {0} with {1}?",
             manager.toolsDir,
             jdk.java,
@@ -1094,30 +1096,28 @@ export function activate(ctx: vscode.ExtensionContext) {
       const installed = installedAvds(sdk.emulator);
       const device = await vscode.window.showQuickPick(
         await listDeviceProfiles(run, bounded(60000)),
-        { placeHolder: vscode.l10n.t("Choose a device profile") },
+        { placeHolder: t("Choose a device profile") },
       );
       if (!device) return;
       const existing = await installed(bounded(15000));
       const name = await vscode.window.showInputBox({
-        prompt: vscode.l10n.t("Name for the new AVD"),
+        prompt: t("Name for the new AVD"),
         validateInput: async (value) => {
           if (!avdNamePattern.test(value))
-            return vscode.l10n.t(
-              "Use letters, numbers, dots, dashes and underscores",
-            );
+            return t("Use letters, numbers, dots, dashes and underscores");
           try {
             await assertAvdNameFree(value, existing, avdHome());
           } catch {
-            return vscode.l10n.t("An AVD with this name already exists");
+            return t("An AVD with this name already exists");
           }
           return undefined;
         },
       });
       if (!name) return;
-      const create = vscode.l10n.t("Create AVD");
+      const create = t("Create AVD");
       if (
         (await vscode.window.showWarningMessage(
-          vscode.l10n.t(
+          t(
             "Create {0} with {1} and profile {2} in {3}? Nothing is overwritten or downloaded.",
             name,
             picked.image.packageId,
@@ -1136,10 +1136,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       );
       await bootRunning;
       void vscode.window.showInformationMessage(
-        vscode.l10n.t(
-          "AVD {0} created. Use Boot installed AVD to start it.",
-          name,
-        ),
+        t("AVD {0} created. Use Boot installed AVD to start it.", name),
       );
     } finally {
       bootBusy = false;
@@ -1161,10 +1158,10 @@ export function activate(ctx: vscode.ExtensionContext) {
       const sdk = await discoverSdk(folder.uri.fsPath);
       if (!sdk?.emulator) throw new Error("android-emulator-tool-missing");
       const emulator = sdk.emulator;
-      const inspect = vscode.l10n.t("Inspect installed AVDs");
+      const inspect = t("Inspect installed AVDs");
       if (
         (await vscode.window.showWarningMessage(
-          vscode.l10n.t("Query local Android tools at {0}?", sdk.sdk),
+          t("Query local Android tools at {0}?", sdk.sdk),
           { modal: true },
           inspect,
         )) !== inspect
@@ -1173,11 +1170,11 @@ export function activate(ctx: vscode.ExtensionContext) {
       trusted();
       const avd = await vscode.window.showQuickPick(
         await listInstalledAvds(emulator, AbortSignal.timeout(15000)),
-        { placeHolder: vscode.l10n.t("Select an installed AVD") },
+        { placeHolder: t("Select an installed AVD") },
       );
       if (!avd) return;
       const portText = await vscode.window.showInputBox({
-        prompt: vscode.l10n.t("Even emulator console port (5554–5682)"),
+        prompt: t("Even emulator console port (5554–5682)"),
         value: "5554",
         validateInput: (value) =>
           /^\d{4}$/.test(value) &&
@@ -1185,31 +1182,31 @@ export function activate(ctx: vscode.ExtensionContext) {
           Number(value) <= 5682 &&
           Number(value) % 2 === 0
             ? undefined
-            : vscode.l10n.t("Choose a valid even console port"),
+            : t("Choose a valid even console port"),
       });
       if (!portText) return;
-      const managed = vscode.l10n.t("Managed emulator");
-      const external = vscode.l10n.t("External emulator");
+      const managed = t("Managed emulator");
+      const external = t("External emulator");
       const mode = await vscode.window.showQuickPick([managed, external], {
-        placeHolder: vscode.l10n.t("Choose emulator ownership"),
+        placeHolder: t("Choose emulator ownership"),
       });
       if (!mode) return;
       const light = await chooseLight(
-        vscode.l10n.t(
+        t(
           "Emulator profile: light uses 2 GB of memory, no audio and no snapshot saving",
         ),
       );
       if (light === undefined) return;
       if (mode === managed) await checkGradleHost();
-      const launch = vscode.l10n.t("Boot AVD");
+      const launch = t("Boot AVD");
       const message =
         mode === managed
-          ? vscode.l10n.t(
+          ? t(
               "Boot {0} on port {1} as a managed emulator? Stop Workspace closes this instance without wiping its data.",
               avd,
               portText,
             )
-          : vscode.l10n.t(
+          : t(
               "Boot {0} on port {1}? It remains an external emulator; cancellation only stops waiting.",
               avd,
               portText,
@@ -1231,7 +1228,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       await vscode.window.withProgress(
         {
           location: vscode.ProgressLocation.Notification,
-          title: vscode.l10n.t("Vivativo: booting Android emulator"),
+          title: t("Vivativo: booting Android emulator"),
           cancellable: true,
         },
         async (_, token) => {
@@ -1310,10 +1307,10 @@ export function activate(ctx: vscode.ExtensionContext) {
     const folder = await selectRoot();
     const sdk = await discoverSdk(folder.uri.fsPath);
     if (!sdk) throw new Error("android-sdk-missing");
-    const query = vscode.l10n.t("Query devices");
+    const query = t("Query devices");
     if (
       (await vscode.window.showWarningMessage(
-        vscode.l10n.t("Query local ADB devices using {0}?", sdk.adb),
+        t("Query local ADB devices using {0}?", sdk.adb),
         { modal: true },
         query,
       )) !== query
@@ -1330,14 +1327,14 @@ export function activate(ctx: vscode.ExtensionContext) {
         device: { serial: d.serial, avd: d.avd! },
       }));
     const chosen = await vscode.window.showQuickPick(items, {
-      placeHolder: vscode.l10n.t("Choose an emulator for this workspace"),
+      placeHolder: t("Choose an emulator for this workspace"),
     });
     if (!chosen) return;
     selectedDevice = chosen.device;
     deviceRoot = folder.uri.fsPath;
     selectedAdb = await realpath(sdk.adb);
     output.appendLine(
-      vscode.l10n.t(
+      t(
         "Selected emulator: {0} ({1}). Stream not connected.",
         chosen.device.avd,
         chosen.device.serial,
@@ -1358,27 +1355,27 @@ export function activate(ctx: vscode.ExtensionContext) {
         canSelectFiles: false,
         canSelectFolders: true,
         canSelectMany: false,
-        openLabel: vscode.l10n.t("Select Gradle project"),
+        openLabel: t("Select Gradle project"),
       });
       if (!selected?.[0] || selected[0].scheme !== "file") return;
       const project = relative(folder.uri.fsPath, selected[0].fsPath) || ".";
       const task = await chooseAssembleTask(
         selected[0].fsPath,
-        vscode.l10n.t("Gradle assemble task"),
+        t("Gradle assemble task"),
         (value) =>
           validAssembleTask(value)
             ? undefined
-            : vscode.l10n.t("Enter an explicit assemble task"),
+            : t("Enter an explicit assemble task"),
       );
       if (!task) return;
       const plan = await prepareGradleBuild(folder.uri.fsPath, project, task);
       output.appendLine(redact(JSON.stringify(plan, null, 2)));
       output.show();
       await checkGradleHost();
-      const approve = vscode.l10n.t("Approve Gradle build");
+      const approve = t("Approve Gradle build");
       if (
         (await vscode.window.showWarningMessage(
-          vscode.l10n.t(
+          t(
             "Run {0} in {1}? Gradle executes project code and may download dependencies. Review the output and wrapper provenance.",
             task,
             plan.cwd,
@@ -1392,7 +1389,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       await vscode.window.withProgress(
         {
           location: vscode.ProgressLocation.Notification,
-          title: vscode.l10n.t("Vivativo: building Android"),
+          title: t("Vivativo: building Android"),
           cancellable: true,
         },
         async (_, token) => {
@@ -1414,7 +1411,7 @@ export function activate(ctx: vscode.ExtensionContext) {
               windowsHelper,
             );
             await gradleRunning;
-            output.appendLine(vscode.l10n.t("Gradle build succeeded"));
+            output.appendLine(t("Gradle build succeeded"));
           } finally {
             gradleRunning = undefined;
             gradleAbort = undefined;
@@ -1444,7 +1441,7 @@ export function activate(ctx: vscode.ExtensionContext) {
         folder.uri.fsPath,
         AbortSignal.timeout(15000),
       );
-      const browse = vscode.l10n.t("Browse for Gradle output metadata");
+      const browse = t("Browse for Gradle output metadata");
       const choice = await vscode.window.showQuickPick([
         ...candidates.map((candidate) => ({
           label: candidate.applicationId + " / " + candidate.variant,
@@ -1459,16 +1456,16 @@ export function activate(ctx: vscode.ExtensionContext) {
         const metadata = await vscode.window.showOpenDialog({
           defaultUri: folder.uri,
           canSelectMany: false,
-          filters: { [vscode.l10n.t("Gradle output metadata")]: ["json"] },
+          filters: { [t("Gradle output metadata")]: ["json"] },
         });
         if (!metadata?.[0] || metadata[0].scheme !== "file") return;
         path = relative(folder.uri.fsPath, metadata[0].fsPath);
       }
       const artifact = await resolveApk(folder.uri.fsPath, path);
-      const install = vscode.l10n.t("Install and launch");
+      const install = t("Install and launch");
       if (
         (await vscode.window.showWarningMessage(
-          vscode.l10n.t(
+          t(
             "Install {0} ({1}) from {2} on {3} ({4}) using install -r and launch it? Existing application data is not intentionally removed.",
             artifact.applicationId,
             artifact.variant,
@@ -1485,7 +1482,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       await vscode.window.withProgress(
         {
           location: vscode.ProgressLocation.Notification,
-          title: vscode.l10n.t("Vivativo: deploying to Android"),
+          title: t("Vivativo: deploying to Android"),
           cancellable: true,
         },
         async (_, token) => {
@@ -1535,22 +1532,18 @@ export function activate(ctx: vscode.ExtensionContext) {
       if (!sdk || (await realpath(sdk.adb)) !== adb)
         throw new Error("android-sdk-changed");
       const choices: { label: string; action: Navigation }[] = [
-        { label: vscode.l10n.t("Back"), action: "back" },
-        { label: vscode.l10n.t("Home"), action: "home" },
-        { label: vscode.l10n.t("Recent apps"), action: "overview" },
+        { label: t("Back"), action: "back" },
+        { label: t("Home"), action: "home" },
+        { label: t("Recent apps"), action: "overview" },
       ];
       const choice = await vscode.window.showQuickPick(choices, {
-        placeHolder: vscode.l10n.t("Select Android navigation action"),
+        placeHolder: t("Select Android navigation action"),
       });
       if (!choice) return;
-      const approve = vscode.l10n.t("Send navigation key");
+      const approve = t("Send navigation key");
       if (
         (await vscode.window.showWarningMessage(
-          vscode.l10n.t(
-            "Send {0} to emulator {1}?",
-            choice.label,
-            identity.avd,
-          ),
+          t("Send {0} to emulator {1}?", choice.label, identity.avd),
           { modal: true },
           approve,
         )) !== approve
@@ -1572,9 +1565,7 @@ export function activate(ctx: vscode.ExtensionContext) {
             throw new Error("android-selection-changed");
         },
       );
-      output.appendLine(
-        vscode.l10n.t("Navigation key sent to {0}", identity.avd),
-      );
+      output.appendLine(t("Navigation key sent to {0}", identity.avd));
     } finally {
       navigationBusy = false;
     }
@@ -1593,14 +1584,14 @@ export function activate(ctx: vscode.ExtensionContext) {
       throw new Error("android-device-not-selected");
     const selected = await vscode.window.showOpenDialog({
       canSelectMany: false,
-      openLabel: vscode.l10n.t("Select your installed scrcpy program"),
+      openLabel: t("Select your installed scrcpy program"),
     });
     if (!selected?.[0] || selected[0].scheme !== "file") return;
     const viewer = await resolveViewer(selected[0].fsPath);
-    const open = vscode.l10n.t("Open external viewer");
+    const open = t("Open external viewer");
     if (
       (await vscode.window.showWarningMessage(
-        vscode.l10n.t(
+        t(
           "Run {0} to view and control {1}? It is your program with its own features and permissions. Run this command again to close it.",
           viewer,
           identity.avd,
@@ -1655,7 +1646,7 @@ export function activate(ctx: vscode.ExtensionContext) {
         throw new Error("android-sdk-changed");
       const selected = await vscode.window.showOpenDialog({
         canSelectMany: false,
-        openLabel: vscode.l10n.t("Select pinned scrcpy 5.0.1 server"),
+        openLabel: t("Select pinned scrcpy 5.0.1 server"),
       });
       const uri = selected?.[0];
       if (!uri || uri.scheme !== "file") return;
@@ -1667,36 +1658,36 @@ export function activate(ctx: vscode.ExtensionContext) {
       assertPinnedServer(bytes);
       const mode = await vscode.window.showQuickPick(
         [
-          { label: vscode.l10n.t("Read-only video"), interactive: false },
-          { label: vscode.l10n.t("Interactive touch"), interactive: true },
+          { label: t("Read-only video"), interactive: false },
+          { label: t("Interactive touch"), interactive: true },
         ],
-        { placeHolder: vscode.l10n.t("Choose Android Live View mode") },
+        { placeHolder: t("Choose Android Live View mode") },
       );
       if (!mode) return;
       const duration = await vscode.window.showQuickPick(
         LIVE_VIEW_DURATIONS.map((seconds) => ({
-          label: vscode.l10n.t("{0} minutes", seconds / 60),
+          label: t("{0} minutes", seconds / 60),
           seconds,
         })),
-        { placeHolder: vscode.l10n.t("Choose Live View duration") },
+        { placeHolder: t("Choose Live View duration") },
       );
       if (!duration) return;
       const light = await chooseLight(
-        vscode.l10n.t("Video quality: light is 800 px, 20 fps and 2 Mbit/s"),
+        t("Video quality: light is 800 px, 20 fps and 2 Mbit/s"),
       );
       if (light === undefined) return;
       const approve = mode.interactive
-        ? vscode.l10n.t("Start interactive Live View")
-        : vscode.l10n.t("Start read-only Live View");
+        ? t("Start interactive Live View")
+        : t("Start read-only Live View");
       if (
         (await vscode.window.showWarningMessage(
           mode.interactive
-            ? vscode.l10n.t(
+            ? t(
                 "Mirror and control {0} for up to {1} minutes? Touch, navigation and typed ASCII characters act on this emulator. No recording or clipboard is enabled.",
                 identity.avd,
                 duration.seconds / 60,
               )
-            : vscode.l10n.t(
+            : t(
                 "Mirror {0} for up to {1} minutes? The display may contain sensitive data. No recording or control is enabled.",
                 identity.avd,
                 duration.seconds / 60,
@@ -1744,12 +1735,12 @@ export function activate(ctx: vscode.ExtensionContext) {
       await liveRunning;
     } catch (error) {
       if (!canOfferSnapshot(error)) throw error;
-      const again = vscode.l10n.t("Retry Live View");
-      const capture = vscode.l10n.t("Capture read-only snapshot");
+      const again = t("Retry Live View");
+      const capture = t("Capture read-only snapshot");
       output.appendLine(redact(String(error)));
-      const viewer = vscode.l10n.t("Open external viewer");
+      const viewer = t("Open external viewer");
       const choice = await vscode.window.showWarningMessage(
-        vscode.l10n.t("Live View ended. Choose a new session or snapshot."),
+        t("Live View ended. Choose a new session or snapshot."),
         ...(canOfferPreviewRetry(error)
           ? [again, viewer, capture]
           : [viewer, capture]),
@@ -1775,10 +1766,10 @@ export function activate(ctx: vscode.ExtensionContext) {
     const adb = selectedAdb;
     if (!identity || !adb || deviceRoot !== folder.uri.fsPath)
       throw new Error("android-device-not-selected");
-    const save = vscode.l10n.t("Save screenshot");
+    const save = t("Save screenshot");
     if (
       (await vscode.window.showWarningMessage(
-        vscode.l10n.t(
+        t(
           "Save a screenshot of {0} ({1}) in its Pictures/Vivativo folder?",
           identity.avd,
           identity.serial,
@@ -1799,8 +1790,8 @@ export function activate(ctx: vscode.ExtensionContext) {
     output.appendLine(JSON.stringify({ ...identity, screenshot: saved.path }));
     void vscode.window.showInformationMessage(
       saved.indexed
-        ? vscode.l10n.t("Screenshot saved on the emulator: {0}", saved.path)
-        : vscode.l10n.t(
+        ? t("Screenshot saved on the emulator: {0}", saved.path)
+        : t(
             "Screenshot saved on the emulator: {0}. The gallery may not list it yet.",
             saved.path,
           ),
@@ -1817,10 +1808,10 @@ export function activate(ctx: vscode.ExtensionContext) {
       const adb = selectedAdb;
       if (!identity || !adb || deviceRoot !== folder.uri.fsPath)
         throw new Error("android-device-not-selected");
-      const approve = vscode.l10n.t("Capture read-only snapshot");
+      const approve = t("Capture read-only snapshot");
       if (
         (await vscode.window.showWarningMessage(
-          vscode.l10n.t(
+          t(
             "Capture one screen image from {0}? It may contain sensitive data.",
             identity.avd,
           ),
@@ -1849,7 +1840,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       snapshotPanel?.dispose();
       const panel = vscode.window.createWebviewPanel(
         "vivativo.androidSnapshot",
-        vscode.l10n.t("Android snapshot"),
+        t("Android snapshot"),
         vscode.ViewColumn.Beside,
         { enableScripts: false, localResourceRoots: [] },
       );
@@ -1857,10 +1848,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       panel.onDidDispose(() => {
         if (snapshotPanel === panel) snapshotPanel = undefined;
       });
-      panel.webview.html = snapshotHtml(
-        bytes,
-        vscode.l10n.t("Android snapshot"),
-      );
+      panel.webview.html = snapshotHtml(bytes, t("Android snapshot"));
     } finally {
       snapshotAbort = undefined;
     }
@@ -1880,12 +1868,12 @@ export function activate(ctx: vscode.ExtensionContext) {
     if (!sdk || (await realpath(sdk.adb)) !== adb)
       throw new Error("android-sdk-changed");
     const applicationId = await vscode.window.showInputBox({
-      prompt: vscode.l10n.t("Running Android application ID"),
+      prompt: t("Running Android application ID"),
       placeHolder: "com.example.app",
       validateInput: (value) =>
         validApplicationId(value)
           ? undefined
-          : vscode.l10n.t("Enter a valid Android application ID"),
+          : t("Enter a valid Android application ID"),
     });
     if (!applicationId) return;
     if (
@@ -1911,9 +1899,9 @@ export function activate(ctx: vscode.ExtensionContext) {
   };
   command("androidLogcat", async () => {
     const approved = await approveAppLogs(
-      vscode.l10n.t("Capture app logs"),
+      t("Capture app logs"),
       (applicationId, avd) =>
-        vscode.l10n.t(
+        t(
           "Read up to 200 recent log lines for {0} on {1}? Logs may contain sensitive data; redaction is best effort.",
           applicationId,
           avd,
@@ -1924,7 +1912,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     const lines = await vscode.window.withProgress(
       {
         location: vscode.ProgressLocation.Notification,
-        title: vscode.l10n.t("Vivativo: reading application logs"),
+        title: t("Vivativo: reading application logs"),
         cancellable: true,
       },
       async (_, token) => {
@@ -1947,11 +1935,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     );
     await assertSelected();
     output.appendLine(
-      vscode.l10n.t(
-        "Application log snapshot: {0} ({1})",
-        applicationId,
-        identity.avd,
-      ),
+      t("Application log snapshot: {0} ({1})", applicationId, identity.avd),
     );
     for (const line of lines) output.appendLine(line);
     output.show();
@@ -1962,9 +1946,9 @@ export function activate(ctx: vscode.ExtensionContext) {
       return;
     }
     const approved = await approveAppLogs(
-      vscode.l10n.t("Follow app logs"),
+      t("Follow app logs"),
       (applicationId, avd) =>
-        vscode.l10n.t(
+        t(
           "Show the live log of {0} on {1} until you run this command again? Logs may contain sensitive data; redaction is best effort.",
           applicationId,
           avd,
@@ -1989,18 +1973,18 @@ export function activate(ctx: vscode.ExtensionContext) {
       .then((reason) => {
         channel.appendLine(
           reason === "app-exited"
-            ? vscode.l10n.t(
+            ? t(
                 "The application process ended. Use Deploy APK or capture the logs to look for a crash.",
               )
             : reason === "disconnected"
-              ? vscode.l10n.t("The log connection closed.")
-              : vscode.l10n.t("Live log stopped."),
+              ? t("The log connection closed.")
+              : t("Live log stopped."),
         );
       })
       .catch((error: unknown) => {
         const problem = describeError(error);
         channel.appendLine(
-          `${vscode.l10n.t(problem.message)} ${vscode.l10n.t(problem.action)} (${problem.code})`,
+          `${t(problem.message)} ${t(problem.action)} (${problem.code})`,
         );
       })
       .finally(() => {
@@ -2014,8 +1998,8 @@ export function activate(ctx: vscode.ExtensionContext) {
     );
     const url = await vscode.window.showQuickPick(urls);
     if (!url) return;
-    const inside = vscode.l10n.t("Preview inside VS Code");
-    const browser = vscode.l10n.t("Open in browser");
+    const inside = t("Preview inside VS Code");
+    const browser = t("Open in browser");
     const target = await vscode.window.showQuickPick([inside, browser]);
     if (!target) return;
     await ensureApproved();
@@ -2027,13 +2011,9 @@ export function activate(ctx: vscode.ExtensionContext) {
     const verdict = await inspectFrameTarget(url, AbortSignal.timeout(10000));
     if (!verdict.embeddable) {
       const reasons = {
-        "refuses-framing": vscode.l10n.t(
-          "The page does not allow being embedded.",
-        ),
-        unreachable: vscode.l10n.t("The page did not respond."),
-        "leaves-origin": vscode.l10n.t(
-          "The page redirects to a different address.",
-        ),
+        "refuses-framing": t("The page does not allow being embedded."),
+        unreachable: t("The page did not respond."),
+        "leaves-origin": t("The page redirects to a different address."),
       };
       if (
         (await vscode.window.showWarningMessage(
@@ -2046,7 +2026,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     }
     const preview = vscode.window.createWebviewPanel(
       "vivativo.webPreview",
-      vscode.l10n.t("Web preview: {0}", new URL(url).host),
+      t("Web preview: {0}", new URL(url).host),
       vscode.ViewColumn.Beside,
       {
         enableScripts: true,
@@ -2062,12 +2042,12 @@ export function activate(ctx: vscode.ExtensionContext) {
       randomBytes(16).toString("hex"),
       verdict.url,
       {
-        reload: vscode.l10n.t("Reload"),
+        reload: t("Reload"),
         browser,
-        hint: vscode.l10n.t(
+        hint: t(
           "If the page stays blank, open it in the browser. Sign-in and some browser features may not work inside the preview.",
         ),
-        frame: vscode.l10n.t("Application preview"),
+        frame: t("Application preview"),
       },
     );
   });
@@ -2116,7 +2096,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       if (!normalizeReloadPath(workspacePath)) return;
       if (changeKind(workspacePath) === "review") {
         clearWatch();
-        output.appendLine(vscode.l10n.t("Reload paused: review changes"));
+        output.appendLine(t("Reload paused: review changes"));
         return;
       }
       for (const [id, spec] of specs) {
@@ -2124,7 +2104,7 @@ export function activate(ctx: vscode.ExtensionContext) {
         const impact = serviceImpact(spec, path);
         if (impact === "review") {
           clearWatch();
-          output.appendLine(vscode.l10n.t("Reload paused: review changes"));
+          output.appendLine(t("Reload paused: review changes"));
           return;
         }
         if (impact === "restart") {
@@ -2132,7 +2112,7 @@ export function activate(ctx: vscode.ExtensionContext) {
           else panel.refresh();
         }
         if (impact === "hmr")
-          output.appendLine(vscode.l10n.t("Native HMR delegated: {0}", id));
+          output.appendLine(t("Native HMR delegated: {0}", id));
       }
     };
     watcher.onDidChange(accept);
@@ -2148,7 +2128,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       [...active.states.keys()]
         .filter((id) => active.manifestHasWatch(id))
         .map((id) => ({ label: id, description: reloadSummary(id) })),
-      { placeHolder: vscode.l10n.t("Pause or resume reload for a service") },
+      { placeHolder: t("Pause or resume reload for a service") },
     );
     if (!picked || reloadQueue !== queue) return;
     if (!reloadControl.metrics(picked.label).paused) {
@@ -2180,21 +2160,19 @@ export function activate(ctx: vscode.ExtensionContext) {
         canSelectFiles: false,
         canSelectFolders: true,
         canSelectMany: false,
-        openLabel: vscode.l10n.t("Select Gradle project"),
+        openLabel: t("Select Gradle project"),
       });
       if (!selected?.[0] || selected[0].scheme !== "file") return;
       const project = relative(base, selected[0].fsPath) || ".";
       const task = await chooseAssembleTask(
         selected[0].fsPath,
-        vscode.l10n.t("Android Smart Reload debug assemble task"),
+        t("Android Smart Reload debug assemble task"),
         (value) => {
           try {
             reloadVariant(value);
             return undefined;
           } catch {
-            return vscode.l10n.t(
-              "Enter an explicit module debug assemble task",
-            );
+            return t("Enter an explicit module debug assemble task");
           }
         },
       );
@@ -2209,7 +2187,7 @@ export function activate(ctx: vscode.ExtensionContext) {
             description: candidate.metadataPath,
             path: candidate.metadataPath,
           })),
-        { placeHolder: vscode.l10n.t("Select existing debug APK metadata") },
+        { placeHolder: t("Select existing debug APK metadata") },
       );
       if (!chosen) return;
       const suggested = await suggestReloadModules(
@@ -2219,19 +2197,17 @@ export function activate(ctx: vscode.ExtensionContext) {
       );
       const extra = await vscode.window.showInputBox({
         prompt: suggested.length
-          ? vscode.l10n.t(
+          ? t(
               "Additional Android modules detected from Gradle files; review them",
             )
-          : vscode.l10n.t(
-              "Additional Android modules (comma-separated, optional)",
-            ),
+          : t("Additional Android modules (comma-separated, optional)"),
         value: suggested.join(","),
         placeHolder: "core/ui,feature/login",
         validateInput: (value) => {
           try {
             parseReloadModules(value);
           } catch {
-            return vscode.l10n.t("Enter valid relative module paths");
+            return t("Enter valid relative module paths");
           }
         },
       });
@@ -2246,10 +2222,10 @@ export function activate(ctx: vscode.ExtensionContext) {
       output.appendLine(redact(JSON.stringify(plan, null, 2)));
       output.show();
       await checkGradleHost();
-      const enable = vscode.l10n.t("Enable Android Smart Reload");
+      const enable = t("Enable Android Smart Reload");
       if (
         (await vscode.window.showWarningMessage(
-          vscode.l10n.t(
+          t(
             "Build {0} and reinstall {1} on {2} after changes in {3}? Gradle runs project code. Installation uses install -r. Configuration changes or failures pause reload.",
             task,
             plan.artifact.applicationId,
@@ -2281,7 +2257,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       const controller = new AbortController();
       const queue = new ReloadCoordinator(
         async (_, changes) => {
-          androidState = vscode.l10n.t("Building Android");
+          androidState = t("Building Android");
           panel.refresh();
           const started = performance.now();
           try {
@@ -2300,7 +2276,7 @@ export function activate(ctx: vscode.ExtensionContext) {
             if (!keepsPreviousApplication(error) || controller.signal.aborted)
               throw error;
             // Nothing was installed; the next change builds again.
-            androidState = vscode.l10n.t(
+            androidState = t(
               "Build failed: the emulator still runs the previous version",
             );
             output.appendLine(androidState);
@@ -2308,7 +2284,7 @@ export function activate(ctx: vscode.ExtensionContext) {
             void vscode.window.showWarningMessage(androidState);
             return;
           }
-          androidState = vscode.l10n.t("Android application updated");
+          androidState = t("Android application updated");
           output.appendLine(
             JSON.stringify({
               reload: "android",
@@ -2321,7 +2297,7 @@ export function activate(ctx: vscode.ExtensionContext) {
         (error) => {
           output.appendLine(redact(String(error)));
           void stopAndroidReload().then(() => {
-            androidState = vscode.l10n.t("Reload failed; review Android state");
+            androidState = t("Reload failed; review Android state");
             panel.refresh();
           });
         },
@@ -2342,14 +2318,14 @@ export function activate(ctx: vscode.ExtensionContext) {
         );
         if (impact === "source") queue.push("android", path);
         if (impact === "review") {
-          output.appendLine(vscode.l10n.t("Reload paused: review changes"));
+          output.appendLine(t("Reload paused: review changes"));
           void stopAndroidReload();
         }
       };
       androidWatcher.onDidChange(accept);
       androidWatcher.onDidCreate(accept);
       androidWatcher.onDidDelete(accept);
-      androidState = vscode.l10n.t("Watching Android source");
+      androidState = t("Watching Android source");
     } finally {
       androidBusy = false;
     }

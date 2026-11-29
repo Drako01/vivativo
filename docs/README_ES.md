@@ -35,7 +35,7 @@ El compañero de desarrollo Android para VS Code. Vivativo convierte tu workspac
 - Recarga inteligente por servicio, que se puede pausar. En Android recompila y reinstala la app de depuración; si falla, queda la versión anterior.
 - Vista web dentro de VS Code o en el navegador.
 
-El **Panel de control** se abre desde la barra de actividades y se puede sacar a una ventana propia. La interfaz está en español, inglés y portugués de Brasil.
+El **Panel de control** se abre desde la barra de actividades y se puede sacar a una ventana propia. La interfaz está en español, inglés y portugués de Brasil: sigue el idioma de VS Code o lo elegís en el panel (`vivativo.language`).
 
 ## Requisitos
 

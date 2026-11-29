@@ -50,6 +50,24 @@
     "configuration": {
       "title": "Vivativo",
       "properties": {
+        "vivativo.language": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "es",
+            "en",
+            "pt-br"
+          ],
+          "enumItemLabels": [
+            "%setting.language.auto%",
+            "Español",
+            "English",
+            "Português (Brasil)"
+          ],
+          "default": "auto",
+          "scope": "application",
+          "description": "%setting.language%"
+        },
         "vivativo.logs.writeToFile": {
           "type": "boolean",
           "default": false,
