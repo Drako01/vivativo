@@ -46,7 +46,7 @@
 | E08 | implemented |
 | F01 | verified    |
 | F02 | verified    |
-| F03 | in-progress |
+| F03 | implemented |
 | F04 | implemented |
 | F05 | implemented |
 | F06 | implemented |
@@ -337,8 +337,12 @@ Open Web Preview offers a preview inside VS Code or the browser for the loopback
 
 An explicitly approved external viewer runs a scrcpy client that the developer installed and selected, without clipboard sync, as an owned process closed by the same command or Stop Workspace; it is also offered after Live View failures. The stream report adds payload bitrate and the CPU and memory of the extension host. F07 and F08 are implemented. A real scrcpy desktop client has not been run (PENDING_OWNER_VALIDATION), and device-to-screen latency is not measured.
 
+## Live View transport isolation
+
+The stream no longer uses `adb forward`: both connections go through the local ADB server to the session's socket, so Live View adds no listening port. Custom or remote ADB servers are refused. Framing, backpressure and cleanup are unchanged. F03 is implemented; authentication relies on the ADB server trust boundary, as recorded in ADR-005.
+
 ## Release blockers
 
 - C04: Windows process tree ownership and safe batch runner.
-- F03, F06–F08: authenticated local transport, broader text input, external fallback and measured resource use.
+- F03, F07: no further local port; a real external scrcpy client and a security review remain for the release gate.
 - I03–I08: all pilots, packaging, approved publishing and security evidence.

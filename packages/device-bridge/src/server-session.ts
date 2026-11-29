@@ -8,9 +8,10 @@ import {
   type DeviceIdentity,
 } from "../../adapter-android/src/adb";
 import { startProcess, type OwnedProcess } from "../../runtime/src/process";
-import { openVideoTunnel, sessionPlan } from "./adb-tunnel";
+import { adbServer, openDeviceSocket } from "./adb-server";
+import { sessionPlan } from "./session-plan";
 import { assertPinnedServer, SCRCPY_PIN } from "./scrcpy-pin";
-import { readLoopbackVideo, type ControlSender } from "./video-reader";
+import { readDeviceVideo, type ControlSender } from "./video-reader";
 import type { VideoEvent } from "./video-framing";
 
 export const LIVE_VIEW_DURATIONS = [120, 600, 1800] as const;
@@ -74,7 +75,7 @@ export async function runScrcpyVideo(
     controller.signal,
     AbortSignal.timeout(seconds * 1000),
   ]);
-  let tunnel: Awaited<ReturnType<typeof openVideoTunnel>> | undefined;
+  const plan = sessionPlan(undefined, !!onControl);
   let owned: OwnedProcess | undefined;
   let pushed = false;
   let exited = false;
@@ -86,14 +87,8 @@ export async function runScrcpyVideo(
   try {
     const local = join(staging, "scrcpy-server.jar");
     await writeFile(local, bytes, { mode: 0o600, flag: "wx" });
-    tunnel = await openVideoTunnel(
-      adb,
-      identity,
-      bounded,
-      undefined,
-      !!onControl,
-    );
-    const { plan, port } = tunnel;
+    // Fails before any effect when a custom ADB server is configured.
+    const server = adbServer();
     await verifyDevice(adb, identity, bounded);
     await command(["shell", "test", "!", "-e", plan.remoteFile], bounded);
     // A failed or interrupted push may leave a partial file. Do not remove
@@ -127,8 +122,9 @@ export async function runScrcpyVideo(
       bounded.throwIfAborted();
       if (exited) throw new Error("scrcpy-server-exited");
       try {
-        await readLoopbackVideo(
-          port,
+        await readDeviceVideo(
+          (current) =>
+            openDeviceSocket(identity.serial, plan.socketName, current, server),
           bounded,
           async (event) => {
             if (!received) {
@@ -158,7 +154,7 @@ export async function runScrcpyVideo(
       }
     }
   } finally {
-    // Closing the socket (in readLoopbackVideo) allows a normal server exit.
+    // Closing the socket (in readDeviceVideo) allows a normal server exit.
     // Never kill a remote PID or a process by its name.
     if (owned && !exited) await Promise.race([owned.exit, delay(3000)]);
     const remoteStopped = !launchAttempted || normalExit;
@@ -170,27 +166,20 @@ export async function runScrcpyVideo(
         cleanupUnconfirmed = true;
       }
     }
-    if (tunnel) {
+    if (pushed && remoteStopped) {
       try {
-        await tunnel.close();
+        const cleanup = AbortSignal.timeout(15000);
+        await verifyDevice(adb, identity, cleanup);
+        const path = plan.remoteFile;
+        const hash = await command(["shell", "sha256sum", path], cleanup);
+        if (!remoteHashMatches(hash, path))
+          throw new Error("scrcpy-remote-ownership-uncertain");
+        await command(["shell", "rm", "--", path], cleanup);
       } catch {
         cleanupUnconfirmed = true;
       }
-      if (pushed && remoteStopped) {
-        try {
-          const cleanup = AbortSignal.timeout(15000);
-          await verifyDevice(adb, identity, cleanup);
-          const path = tunnel.plan.remoteFile;
-          const hash = await command(["shell", "sha256sum", path], cleanup);
-          if (!remoteHashMatches(hash, path))
-            throw new Error("scrcpy-remote-ownership-uncertain");
-          await command(["shell", "rm", "--", path], cleanup);
-        } catch {
-          cleanupUnconfirmed = true;
-        }
-      } else if (pushed) {
-        cleanupUnconfirmed = true;
-      }
+    } else if (pushed) {
+      cleanupUnconfirmed = true;
     }
     await rm(staging, { recursive: true, force: true });
     if (cleanupUnconfirmed)

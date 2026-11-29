@@ -352,9 +352,8 @@ export const PROBLEMS = [
       "scrcpy-control-disconnected",
       "scrcpy-control-unavailable",
       "scrcpy-control-write-failed",
-      "scrcpy-tunnel-collision",
-      "scrcpy-tunnel-not-confirmed",
-      "scrcpy-invalid-forward-port",
+      "scrcpy-socket-not-ready",
+      "scrcpy-adb-protocol",
       "scrcpy-invalid-session",
       "scrcpy-server-plan-invalid",
       "scrcpy-duration-not-allowed",
@@ -365,14 +364,8 @@ export const PROBLEMS = [
   problem(
     "stream",
     "Cleanup of the Live View session could not be confirmed.",
-    "Check adb forward --list and /data/local/tmp on the emulator before retrying.",
-    [
-      "scrcpy-session-cleanup-unconfirmed",
-      "scrcpy-tunnel-cleanup-unconfirmed",
-      "scrcpy-tunnel-cleanup-failed",
-      "scrcpy-tunnel-ownership-uncertain",
-      "scrcpy-remote-ownership-uncertain",
-    ],
+    "Check /data/local/tmp on the emulator before retrying.",
+    ["scrcpy-session-cleanup-unconfirmed", "scrcpy-remote-ownership-uncertain"],
   ),
   problem(
     "stream",

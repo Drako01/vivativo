@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sessionPlan } from "../packages/device-bridge/src/adb-tunnel";
+import { sessionPlan } from "../packages/device-bridge/src/session-plan";
 import { SCRCPY_PIN } from "../packages/device-bridge/src/scrcpy-pin";
 import {
   remoteHashMatches,

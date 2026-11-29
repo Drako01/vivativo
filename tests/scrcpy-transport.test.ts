@@ -1,11 +1,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createServer, type AddressInfo, type Socket } from "node:net";
+import { once } from "node:events";
+import { sessionPlan } from "../packages/device-bridge/src/session-plan";
 import {
-  openVideoTunnel,
-  parseForwards,
-  sessionPlan,
-} from "../packages/device-bridge/src/adb-tunnel";
-import { readVideo } from "../packages/device-bridge/src/video-reader";
+  adbRequest,
+  adbServer,
+  openDeviceSocket,
+} from "../packages/device-bridge/src/adb-server";
+import {
+  readVideo,
+  readDeviceVideo,
+} from "../packages/device-bridge/src/video-reader";
 import type { VideoEvent } from "../packages/device-bridge/src/video-framing";
 
 const identity = { serial: "emulator-5554", avd: "Demo" };
@@ -13,81 +19,131 @@ const signal = new AbortController().signal;
 
 test("session plan is scoped and read-only", () => {
   const plan = sessionPlan(42);
-  assert.equal(plan.remote, "localabstract:scrcpy_0000002a");
+  assert.equal(plan.socketName, "scrcpy_0000002a");
   assert.ok(plan.serverArgs.includes("control=false"));
   assert.ok(plan.serverArgs.includes("audio=false"));
   assert.ok(plan.serverArgs.includes("send_device_meta=false"));
   assert.throws(() => sessionPlan(-1), /invalid-session/);
   assert.throws(() => sessionPlan(0x80000000), /invalid-session/);
-  assert.deepEqual(parseForwards("emulator-5554 tcp:1234 localabstract:demo"), [
-    { serial: "emulator-5554", port: 1234, remote: "localabstract:demo" },
-  ]);
 });
 
-function fakeTunnel() {
-  let remote = "";
-  let removed = 0;
-  let port = 45678;
-  const foreign = "emulator-5556 tcp:12345 localabstract:other";
-  const ops = {
-    verify: async () => {},
-    command: async (_: string, args: string[]) => {
-      assert.equal(args[1], identity.serial);
-      if (args.includes("--list")) {
-        const own = remote
-          ? identity.serial + " tcp:" + port + " " + remote
-          : "";
-        return [foreign, own].filter(Boolean).join("\n");
-      }
-      if (args.includes("--no-rebind")) {
-        remote = args.at(-1)!;
-        assert.ok(args.includes("tcp:0"));
-        return String(port);
-      }
-      if (args.includes("--remove")) {
-        assert.equal(args.at(-1), "tcp:" + port);
-        removed++;
-        remote = "";
-        return "";
-      }
-      assert.fail("unexpected ADB command");
-    },
-  };
-  return {
-    ops,
-    removed: () => removed,
-    replacePort: () => {
-      port++;
-    },
-  };
-}
-
-test("tunnel cleanup removes only the verified mapping once", async () => {
-  const fake = fakeTunnel();
-  const lease = await openVideoTunnel("adb", identity, signal, fake.ops);
-  assert.equal(lease.host, "127.0.0.1");
-  assert.equal(lease.port, 45678);
-  await Promise.all([lease.close(), lease.close()]);
-  assert.equal(fake.removed(), 1);
+test("only the default local ADB server is used", () => {
+  assert.deepEqual(adbServer({}), { host: "127.0.0.1", port: 5037 });
+  assert.equal(adbServer({ ANDROID_ADB_SERVER_PORT: "6000" }).port, 6000);
+  for (const env of [
+    { ADB_SERVER_SOCKET: "tcp:remote:5037" },
+    { ANDROID_ADB_SERVER_ADDRESS: "10.0.0.1" },
+    { ANDROID_ADB_SERVER_PORT: "70000" },
+  ])
+    assert.throws(() => adbServer(env), /custom-adb-server/);
+  assert.equal(adbRequest("host:version").toString(), "000chost:version");
 });
 
-test("changed mapping is never removed", async () => {
-  const fake = fakeTunnel();
-  const lease = await openVideoTunnel("adb", identity, signal, fake.ops);
-  fake.replacePort();
-  await assert.rejects(lease.close(), /ownership-uncertain/);
-  assert.equal(fake.removed(), 0);
-});
-
-test("video reader handles handshake and awaits sink", async () => {
+function sessionHeader() {
   const header = Buffer.alloc(12);
   header.writeUInt32BE(0x80000000, 0);
   header.writeUInt32BE(720, 4);
   header.writeUInt32BE(1280, 8);
+  return Buffer.concat([Buffer.from("h264"), header]);
+}
+
+/** A fake ADB server; `replies` answers the two smart socket requests. */
+async function fakeAdb(replies: [string, string], payload?: Buffer) {
+  const requests: string[] = [];
+  const sockets = new Set<Socket>();
+  const server = createServer((socket) => {
+    sockets.add(socket);
+    socket.on("error", () => {});
+    let step = 0;
+    socket.on("data", (data) => {
+      requests.push(data.subarray(4).toString());
+      const reply = replies[step++]!;
+      // The stream starts in the same packet as the last reply.
+      if (step === 2 && payload) {
+        socket.end(Buffer.concat([Buffer.from(reply), payload]));
+      } else socket.write(reply);
+    });
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  return {
+    requests,
+    address: {
+      host: "127.0.0.1" as const,
+      port: (server.address() as AddressInfo).port,
+    },
+    close: () => {
+      for (const socket of sockets) socket.destroy();
+      server.close();
+    },
+  };
+}
+
+test("the device socket opens without a forward and keeps every byte", async () => {
+  const fake = await fakeAdb(
+    ["OKAY", "OKAY"],
+    Buffer.concat([Buffer.from([0]), sessionHeader()]),
+  );
+  try {
+    const events: VideoEvent[] = [];
+    await readDeviceVideo(
+      (current) =>
+        openDeviceSocket(
+          identity.serial,
+          "scrcpy_0000002a",
+          current,
+          fake.address,
+        ),
+      signal,
+      async (event) => {
+        events.push(event);
+      },
+    );
+    assert.deepEqual(fake.requests, [
+      "host:transport:emulator-5554",
+      "localabstract:scrcpy_0000002a",
+    ]);
+    assert.equal(events[0]?.kind, "session");
+  } finally {
+    fake.close();
+  }
+});
+
+test("a missing device socket and unexpected replies fail closed", async () => {
+  for (const [replies, code] of [
+    [["OKAY", "FAIL0000"], /socket-not-ready/],
+    [["FAIL0000", "OKAY"], /socket-not-ready/],
+    [["WHAT", "OKAY"], /adb-protocol/],
+  ] as const) {
+    const fake = await fakeAdb([...replies]);
+    try {
+      await assert.rejects(
+        openDeviceSocket(identity.serial, "scrcpy_1", signal, fake.address),
+        code,
+      );
+    } finally {
+      fake.close();
+    }
+  }
+  await assert.rejects(
+    openDeviceSocket("device-1", "scrcpy_1", signal),
+    /emulator-required/,
+  );
+  await assert.rejects(
+    openDeviceSocket(identity.serial, "a;rm", signal),
+    /invalid-session/,
+  );
+  const aborted = AbortSignal.abort(new Error("stop"));
+  await assert.rejects(
+    openDeviceSocket(identity.serial, "scrcpy_1", aborted),
+    /stop/,
+  );
+});
+
+test("video reader handles handshake and awaits sink", async () => {
   async function* source() {
     yield Buffer.from([0]);
-    yield Buffer.from("h264");
-    yield header;
+    yield sessionHeader();
   }
   const events: VideoEvent[] = [];
   await readVideo(source(), signal, async (event) => {

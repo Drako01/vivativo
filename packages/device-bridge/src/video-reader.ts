@@ -1,5 +1,4 @@
-import { connect, type Socket } from "node:net";
-import { once } from "node:events";
+import type { Socket } from "node:net";
 import {
   encodeScroll,
   encodeTouch,
@@ -100,18 +99,19 @@ function sender(socket: Socket, signal: AbortSignal): ControlSender {
   };
 }
 
-export async function readLoopbackVideo(
-  port: number,
+/** Opens one more connection to the session's server socket. */
+export type SocketConnector = (signal: AbortSignal) => Promise<Socket>;
+
+export async function readDeviceVideo(
+  open: SocketConnector,
   signal: AbortSignal,
   sink: (event: VideoEvent) => Promise<void>,
   hooks: SessionHooks = {},
 ): Promise<void> {
-  if (!Number.isInteger(port) || port < 1 || port > 65535)
-    throw new Error("scrcpy-invalid-forward-port");
   signal.throwIfAborted();
   const failure = new AbortController();
   const current = AbortSignal.any([signal, failure.signal]);
-  const video = connect({ host: "127.0.0.1", port });
+  const video = await open(current);
   let control: Socket | undefined;
   const abort = () => {
     video.destroy();
@@ -130,15 +130,13 @@ export async function readLoopbackVideo(
       hooks.onHandshake?.();
       if (!hooks.onControl) return;
       // scrcpy 5.0.1 accepts video first, sends its dummy byte, then
-      // accepts control on the same forward. Never open control first.
-      const socket = connect({ host: "127.0.0.1", port });
+      // accepts control on the same socket. Never open control first.
+      const socket = await open(current);
       control = socket;
       socket.on("error", failControl);
       socket.on("close", failControl);
       // Clipboard and device replies are not part of this input contract.
       socket.on("data", failControl);
-      const connecting = AbortSignal.any([current, AbortSignal.timeout(5000)]);
-      await once(socket, "connect", { signal: connecting });
       current.throwIfAborted();
       await hooks.onControl(sender(socket, current));
     });

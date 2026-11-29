@@ -212,7 +212,6 @@
   "Live View lost its connection.": "La vista en vivo perdió la conexión.",
   "Check the emulator and start a new Live View session.": "Revisá el emulador e iniciá una nueva sesión de vista en vivo.",
   "Cleanup of the Live View session could not be confirmed.": "No se pudo confirmar la limpieza de la sesión de vista en vivo.",
-  "Check adb forward --list and /data/local/tmp on the emulator before retrying.": "Revisá adb forward --list y /data/local/tmp en el emulador antes de reintentar.",
   "The video or input data could not be processed.": "No se pudieron procesar los datos de video o de entrada.",
   "Start a new session; if it repeats, use the snapshot or an external viewer.": "Iniciá una sesión nueva; si se repite, usá la captura o un visor externo.",
   "The database rejected the stored credential or database name.": "La base de datos rechazó la credencial guardada o el nombre de la base.",
@@ -288,5 +287,6 @@
   "Select your installed scrcpy program": "Seleccioná tu programa scrcpy instalado",
   "Open external viewer": "Abrir visor externo",
   "Run {0} to view and control {1}? It is your program with its own features and permissions. Run this command again to close it.": "¿Ejecutar {0} para ver y controlar {1}? Es tu programa, con sus propias funciones y permisos. Ejecutá este comando de nuevo para cerrarlo.",
-  "Open or close external viewer": "Abrir o cerrar visor externo"
+  "Open or close external viewer": "Abrir o cerrar visor externo",
+  "Check /data/local/tmp on the emulator before retrying.": "Revisá /data/local/tmp en el emulador antes de reintentar."
 }

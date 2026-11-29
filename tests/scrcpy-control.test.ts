@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createServer, type Socket } from "node:net";
+import { connect, createServer, type Socket } from "node:net";
 import { once } from "node:events";
-import { sessionPlan } from "../packages/device-bridge/src/adb-tunnel";
+import { sessionPlan } from "../packages/device-bridge/src/session-plan";
 import { serverLaunchArgs } from "../packages/device-bridge/src/server-session";
 import {
-  readLoopbackVideo,
+  readDeviceVideo,
   type ControlSender,
 } from "../packages/device-bridge/src/video-reader";
 
@@ -54,8 +54,12 @@ test("control connects after dummy byte and sends touch and text packets", async
     assert.ok(address && typeof address !== "string");
     const signal = AbortSignal.timeout(5000);
     let send: ControlSender | undefined;
-    await readLoopbackVideo(
-      address.port,
+    await readDeviceVideo(
+      async () => {
+        const socket = connect({ host: "127.0.0.1", port: address.port });
+        await once(socket, "connect");
+        return socket;
+      },
       signal,
       async (event) => {
         assert.equal(event.kind, "session");
