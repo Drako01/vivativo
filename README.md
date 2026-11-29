@@ -167,3 +167,7 @@ api:
 A failed rebuild keeps the previous version running. `timeoutMs` also limits each build.
 
 Mark data-changing jobs with `kind: job` and `migration: true`. Vivativo asks for a separate confirmation before each run, and services that depend on `completed` wait for it.
+
+## Try a build
+
+Every pull request run attaches a **vivativo-vsix** artifact to the Windows integration job. Download it from the run page, unzip it and install it with `code --install-extension vivativo-<version>.vsix`. To build it locally on Windows x64, run `pnpm package:vsix`. These are unreleased development builds.

@@ -54,3 +54,16 @@ jobs:
       - name: Test inside the minimum supported VS Code (Windows)
         if: runner.os == 'Windows'
         run: pnpm test:extension
+      - name: Package the VSIX and install it in a clean VS Code
+        if: runner.os == 'Windows'
+        run: |
+          pnpm package:vsix
+          pnpm test:vsix
+      - name: Keep the VSIX for manual acceptance
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: vivativo-vsix
+          path: vivativo-*.vsix
+          if-no-files-found: error
+          retention-days: 14

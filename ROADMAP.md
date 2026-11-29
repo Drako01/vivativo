@@ -74,7 +74,7 @@
 | I04 | planned     |
 | I05 | planned     |
 | I06 | planned     |
-| I07 | planned     |
+| I07 | verified    |
 | I08 | planned     |
 | J01 | planned     |
 | J02 | planned     |
@@ -276,6 +276,10 @@ A job marked `migration: true` requires its own modal confirmation at every star
 ## Extension Host tests
 
 `pnpm test:extension` launches the minimum supported VS Code (1.99.0) twice, trusted and in Restricted Mode, and checks activation, registration of every contributed command and panel action, that the Control Panel tab opens, the diagnostics report, the manifest draft and that Start executes nothing without trust. It also records that a Webview on that version reports H.264 (`avc1.42E01E`) support through WebCodecs. This is capability evidence for F01, not video playback: F01 stays blocked. The Control Panel content, dialogs and multi-root behavior are not automated. CI runs it on Linux and Windows.
+
+## VSIX packaging
+
+`pnpm package:vsix` builds a VSIX, collects the license texts of bundled production dependencies and fails if required files are missing or sources, tests, source maps or environment files would be included. `pnpm test:vsix` installs and uninstalls it in a clean VS Code 1.99.0. CI does both on Windows, so the package carries the Job Object supervisor, and keeps it as a 14 day artifact for manual acceptance. I07 is verified for installation; behavior of the installed package is part of owner acceptance. Nothing is published; I08 remains planned and requires authorization.
 
 ## Release blockers
 
