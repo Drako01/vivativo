@@ -15,9 +15,9 @@
 | B01 | implemented |
 | B02 | implemented |
 | B03 | implemented |
-| B04 | in-progress |
+| B04 | implemented |
 | B05 | implemented |
-| B06 | in-progress |
+| B06 | implemented |
 | B07 | implemented |
 | B08 | implemented |
 | C01 | implemented |
@@ -344,6 +344,10 @@ The stream no longer uses `adb forward`: both connections go through the local A
 ## Editor schema, decision records and ownership evidence
 
 A JSON Schema generated from the runtime manifest schema validates `vivativo.json` in VS Code, and `vivativo.yaml` with a YAML extension; a test keeps it current, and valid and invalid fixtures are checked by both the runtime and the examples in the documentation. Cross-service rules are enforced by the extension, not by the editor schema. ADR-001, ADR-002 and ADR-006 describe the current design and ADR-004 records the security model. C06 and C07 are verified by integration tests on Windows and Linux that keep unrelated processes, external listeners and external Compose services alive, and report occupied ports without stopping them. A04, C06 and C07 are verified; A06 and B08 are implemented.
+
+## Android module detection and multi-root identity
+
+The scanner reports Android application modules from Gradle scripts with their literal application ID and candidate variants from build types and one flavor dimension, as medium confidence evidence; Gradle is not run. Build and Android Smart Reload offer those assemble tasks and accept a typed one. In multi-root windows Scan Workspace covers every folder, each with a stable identity and a unique label, and the panel names services with their folder. One workspace session runs at a time. B04 and B06 are implemented; Extension Host coverage of a multi-root window and real project evidence remain pending.
 
 ## Release blockers
 

@@ -106,3 +106,5 @@ La recarga se puede pausar por servicio y muestra sus tiempos. Si falla una comp
 Si la vista integrada no te funciona, **Abrir o cerrar el visor externo scrcpy** ejecuta el cliente scrcpy que tengas instalado.
 
 VS Code valida `vivativo.json` con el esquema incluido. Para `vivativo.yaml` hace falta una extensión de YAML, como la de Red Hat.
+
+Al compilar o activar la recarga de Android se ofrecen las tareas encontradas en tus módulos de Gradle. Con varias carpetas abiertas, cada una se analiza por separado; se ejecuta una sesión a la vez.
