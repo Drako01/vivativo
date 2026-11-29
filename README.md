@@ -44,7 +44,7 @@ Vivativo turns a VS Code workspace into a running Android development environmen
 - Smart Reload: native HMR is left alone, managed services restart selectively and can be paused one by one, and Android rebuilds and reinstalls the debug app. A failed build keeps the previous version running.
 - Web preview inside VS Code, or in the browser when the page does not allow embedding.
 
-The **Control Panel**, opened from the Activity Bar, gathers all of this in an editor tab that can be moved to its own window. It shows services, emulators, active screen views and the computer's memory and CPU. The interface is available in English, Spanish and Brazilian Portuguese: it follows VS Code, or you choose it in the panel (`vivativo.language`).
+The **Control Panel**, opened from the Activity Bar, gathers all of this in an editor tab that can be moved to its own window. It recommends the next step, groups actions into Project, Android, Databases and Help, and says why an action is unavailable. It shows services, emulators, active screen views and the computer's memory and CPU. The interface is available in English, Spanish and Brazilian Portuguese: it follows VS Code, or you choose it in the panel (`vivativo.language`).
 
 ## Requirements
 

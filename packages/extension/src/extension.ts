@@ -2,6 +2,8 @@ import * as vscode from "vscode";
 import { applyLanguage, t } from "./language";
 import { randomBytes } from "node:crypto";
 import { realpath } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { serviceStatus, type PanelFacts } from "./control-panel-model";
 import { basename, dirname, join, relative } from "node:path";
 import { scan } from "../../scanner/src/scan";
 import { assembleTask } from "../../scanner/src/android-project";
@@ -150,8 +152,10 @@ async function selectRoot() {
     throw new Error("workspace-not-local");
   return folder;
 }
+/** In order of preference. */
+const MANIFEST_NAMES = ["vivativo.yaml", "vivativo.json"] as const;
 async function load(root: string) {
-  for (const name of ["vivativo.yaml", "vivativo.json"]) {
+  for (const name of MANIFEST_NAMES) {
     try {
       const contents = await readBoundedFile(root, name, 256 * 1024);
       const source = contents.toString("utf8");
@@ -312,9 +316,45 @@ export function activate(ctx: vscode.ExtensionContext) {
       externalViewer ? t("External viewer window is open") : "",
       logcatAbort ? t("Live application log is following") : "",
     ].filter(Boolean);
+  const panelFacts = (): PanelFacts => {
+    const folders = vscode.workspace.workspaceFolders ?? [];
+    const running = session !== undefined;
+    return {
+      trusted: vscode.workspace.isTrusted,
+      folder: folders.length > 0,
+      configured: folders.some((folder) =>
+        MANIFEST_NAMES.some((name) =>
+          existsSync(join(folder.uri.fsPath, name)),
+        ),
+      ),
+      running,
+      ran: lastSession !== undefined,
+      web:
+        running &&
+        Object.values(manifest?.services ?? {}).some((spec) => spec.url),
+      emulator: selectedDevice !== undefined,
+      managedEmulator: managedEmulator !== undefined,
+      active: [
+        session,
+        managedEmulator,
+        watcher,
+        androidWatcher,
+        bootAbort,
+        gradleAbort,
+        liveAbort,
+        logcatAbort,
+        externalViewer,
+        snapshotPanel,
+      ].some(Boolean),
+      reload: auto,
+      androidReloading: androidQueue !== undefined,
+      logFollowing: logcatAbort !== undefined,
+      viewerOpen: externalViewerAbort !== undefined,
+    };
+  };
   const panel = new ControlPanel(() => ({
-    trusted: vscode.workspace.isTrusted,
-    workspace: root ?? vscode.workspace.name ?? "",
+    facts: panelFacts(),
+    workspace: basename(root ?? "") || (vscode.workspace.name ?? ""),
     device: selectedDevice
       ? selectedDevice.avd +
         " (" +
@@ -325,7 +365,6 @@ export function activate(ctx: vscode.ExtensionContext) {
           : t("External emulator"))
       : "",
     profile: session ? (profile ?? "") : "",
-    reload: auto,
     androidReload: androidState,
     services: [...(session?.states.entries() ?? [])].map(([name, state]) => {
       const needs =
@@ -334,6 +373,7 @@ export function activate(ctx: vscode.ExtensionContext) {
         ) ?? [];
       return {
         name: serviceName(name),
+        status: serviceStatus(state.phase),
         phase: phaseNames(state.phase),
         ownership:
           state.ownership === "managed"

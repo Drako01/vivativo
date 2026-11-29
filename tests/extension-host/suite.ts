@@ -5,10 +5,11 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { parseManifest } from "../../packages/contracts/src/manifest";
+import {} from "../../packages/extension/src/control-panel-html";
 import {
   PANEL_ACTIONS,
   READ_ONLY_ACTIONS,
-} from "../../packages/extension/src/control-panel-html";
+} from "../../packages/extension/src/control-panel-model";
 import { webPreviewHtml } from "../../packages/extension/src/web-preview-html";
 import { createServer } from "node:http";
 import { once } from "node:events";

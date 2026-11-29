@@ -79,3 +79,5 @@ Component inventory, licence audit and performance budgets; fixes a `minimatch` 
 Documentation rewritten to describe the current behavior.
 
 Vivativo can be shown in Spanish, English or Brazilian Portuguese through its own language selector.
+
+The Control Panel was redesigned: a recommended next step with progress, tabs by goal, plain names with icons, reasons for unavailable actions, and Stop available while another action runs.
