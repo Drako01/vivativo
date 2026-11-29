@@ -1,6 +1,6 @@
 # Roadmap — master plan A01–J08
 
-`verified` means the recorded acceptance check passed. `implemented` indicates code exists, not full acceptance. No release gates passed. The bootstrap lockfile, formatting and compilation are now verified in CI. Windows lifecycle and real Android streaming remain pending. Acceptance criteria: [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md). Full source specification: owner-supplied VIVATIVO_PLAN_MAESTRO_DESARROLLO.md.
+`verified` means the recorded acceptance check passed. `implemented` indicates code exists with its automated evidence, not full acceptance. No release gates have passed. Every deliverable from A to I has its code, except the pilots (I03–I05) and publication (I08), which need the owner. The sections below are a history: later sections supersede earlier statements. Acceptance criteria: [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md). Full source specification: owner-supplied VIVATIVO_PLAN_MAESTRO_DESARROLLO.md.
 
 | ID  | State       |
 | --- | ----------- |
@@ -375,6 +375,6 @@ Inspect Database Structure lists table or collection names, or Redis key counts,
 
 ## Release blockers
 
-- C04: Windows process tree ownership and safe batch runner.
-- F03, F07: no further local port; a real external scrcpy client and a security review remain for the release gate.
-- I03–I08: all pilots, packaging, approved publishing and security evidence.
+- I03–I05: the project pilots on the owner's computer.
+- I08: publisher name, brand availability, an independent security review, a legal licence review and explicit publication authorization.
+- Unverified: SQL Server on a real server (needs acceptance of Microsoft's licence), a real external scrcpy client, real Gradle project builds, manual use of dialogs and pickers, light and high contrast themes with a screen reader, and macOS.
