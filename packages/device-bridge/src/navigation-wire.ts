@@ -26,19 +26,31 @@ export interface TextPacket {
   text: string;
 }
 
-// A deliberate subset of scrcpy's INJECT_TEXT contract: one printable ASCII
-// character from a focused keyboard event. No paste, IME or clipboard channel.
+/**
+ * Accented letters the pinned server can type: it splits them into a dead key
+ * and a base letter (`KeyComposition.java`). Others are silently dropped by the
+ * device, so they are not accepted.
+ */
+export const ACCENTED_TEXT =
+  "ÀÈÌÒÙàèìòùÁÉÍÓÚÝáéíóúýÂÊÎÔÛâêîôûÃÑÕãñõÄËÏÖÜäëïöüÿ";
+
+// A deliberate subset of scrcpy's INJECT_TEXT contract: one character from a
+// focused keyboard event. No paste, IME or clipboard channel.
 export function isPreviewText(value: unknown): value is string {
-  return typeof value === "string" && /^[ -~]$/.test(value);
+  return (
+    typeof value === "string" &&
+    value.length === 1 &&
+    (/^[ -~]$/.test(value) || ACCENTED_TEXT.includes(value))
+  );
 }
 
 export function encodeText(packet: TextPacket): Buffer {
   if (!isPreviewText(packet.text)) throw new Error("preview-text-invalid");
-  const bytes = Buffer.alloc(6);
-  bytes[0] = 1;
-  bytes.writeUInt32BE(1, 1);
-  bytes[5] = packet.text.charCodeAt(0);
-  return bytes;
+  const text = Buffer.from(packet.text, "utf8");
+  const header = Buffer.alloc(5);
+  header[0] = 1;
+  header.writeUInt32BE(text.length, 1);
+  return Buffer.concat([header, text]);
 }
 
 export function encodeKeyPress(packet: KeyPacket): Buffer {

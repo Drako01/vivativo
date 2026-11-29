@@ -39,3 +39,5 @@ Create AVD from installed system images, without overwriting or downloading. Det
 Save screenshots in the emulator's Pictures/Vivativo folder.
 
 Embedded Android video verified on a real emulator; opt-in `pnpm test:android` acceptance suite.
+
+Live View mouse wheel scrolling and accented typing; AltGr characters are no longer discarded.

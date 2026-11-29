@@ -62,7 +62,7 @@ export async function showLivePreview(
       signal.throwIfAborted();
       if (!approveInput || !sender) throw new Error("input-not-authorized");
       approveInput();
-      if (packet.action === "down") {
+      if ("action" in packet && packet.action === "down") {
         await verifyDevice(adb, identity, signal);
         approveInput();
       }
@@ -143,7 +143,7 @@ export async function showLivePreview(
       enter: vscode.l10n.t("Enter"),
       delete: vscode.l10n.t("Backspace"),
       keyboardHint: vscode.l10n.t(
-        "Focus the Android display to type ASCII characters or use navigation keys. No paste or IME.",
+        "Focus the Android display to type, including Spanish and Portuguese accented letters, or use navigation keys. The mouse wheel scrolls. No paste or IME.",
       ),
       unsupported: vscode.l10n.t("WebCodecs is unavailable"),
       failed: vscode.l10n.t("Android video decoding failed"),

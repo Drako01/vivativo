@@ -1,6 +1,11 @@
 import { connect, type Socket } from "node:net";
 import { once } from "node:events";
-import { encodeTouch, type TouchPacket } from "./gesture";
+import {
+  encodeScroll,
+  encodeTouch,
+  type ScrollPacket,
+  type TouchPacket,
+} from "./gesture";
 import {
   encodeKeyPress,
   encodeText,
@@ -46,7 +51,7 @@ export async function readVideo(
 }
 
 export type ControlSender = (
-  packet: TouchPacket | KeyPacket | TextPacket,
+  packet: TouchPacket | ScrollPacket | KeyPacket | TextPacket,
 ) => Promise<void>;
 
 interface SessionHooks {
@@ -65,7 +70,9 @@ function sender(socket: Socket, signal: AbortSignal): ControlSender {
         ? encodeKeyPress(packet)
         : "text" in packet
           ? encodeText(packet)
-          : encodeTouch(packet);
+          : "scroll" in packet
+            ? encodeScroll(packet)
+            : encodeTouch(packet);
     busy = true;
     const bounded = AbortSignal.any([signal, AbortSignal.timeout(2000)]);
     try {

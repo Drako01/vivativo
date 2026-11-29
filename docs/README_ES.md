@@ -88,3 +88,5 @@ Smart Reload propone los módulos dependientes que encuentra en los scripts de G
 **Crear AVD** arma un emulador con una imagen de sistema que ya tengas instalada. Necesita las herramientas de línea de comandos de Android y un JDK, nunca sobrescribe un AVD existente ni descarga nada.
 
 **Guardar captura en el emulador** deja un PNG en la carpeta `Pictures/Vivativo` del emulador, para abrirlo desde la galería. Nunca reemplaza un archivo existente.
+
+La vista en vivo interactiva desplaza con la rueda del mouse y escribe letras con tilde y la `ñ`. No puede escribir `ç`, `¿`, `¡` ni emojis.

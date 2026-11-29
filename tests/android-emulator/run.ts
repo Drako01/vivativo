@@ -180,6 +180,27 @@ async function main() {
     }
     await until("typed text", async () => /text="wifi"/i.test(await screen()));
     console.log("ok control: text");
+    for (const text of " año@é") {
+      await send({ text });
+      await delay(150);
+    }
+    await until("accented text", async () =>
+      /text="wifi año@é"/i.test(await screen()),
+    );
+    console.log("ok control: accented text");
+    await openSettings();
+    const top = await screen();
+    const frame = sessions.at(-1)!;
+    await send({
+      scroll: { x: 0, y: -4 },
+      point: {
+        x: Math.round(frame.width / 2),
+        y: Math.round(frame.height / 2),
+      },
+      frame,
+    });
+    await until("scroll", async () => (await screen()) !== top);
+    console.log("ok control: wheel scroll");
     await shell("settings", "put", "system", "accelerometer_rotation", "0");
     await openSettings();
     await shell("settings", "put", "system", "user_rotation", "1");

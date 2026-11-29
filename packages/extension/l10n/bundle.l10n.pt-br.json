@@ -116,7 +116,6 @@
   "Live View ended. Choose a new session or snapshot.": "Live View terminou. Escolha uma nova sessão ou captura.",
   "Capture one screen image from {0}? It may contain sensitive data.": "Capturar uma imagem da tela de {0}? Pode conter dados sensíveis.",
   "Android snapshot": "Captura Android",
-  "Focus the Android display to type ASCII characters or use navigation keys. No paste or IME.": "Foque a tela Android para digitar caracteres ASCII ou navegar. Sem colagem ou IME.",
   "Mirror and control {0} for up to {1} minutes? Touch, navigation and typed ASCII characters act on this emulator. No recording or clipboard is enabled.": "Espelhar e controlar {0} por até {1} minutos? Toque, navegação e caracteres ASCII digitados atuam neste emulador. Sem gravação ou área de transferência.",
   "Additional Android modules (comma-separated, optional)": "Módulos Android adicionais (separados por vírgulas, opcional)",
   "Enter valid relative module paths": "Informe caminhos relativos válidos dos módulos",
@@ -164,5 +163,6 @@
   "Save screenshot on emulator": "Salvar captura no emulador",
   "Save a screenshot of {0} ({1}) in its Pictures/Vivativo folder?": "Salvar uma captura de {0} ({1}) na pasta Pictures/Vivativo?",
   "Screenshot saved on the emulator: {0}": "Captura salva no emulador: {0}",
-  "Screenshot saved on the emulator: {0}. The gallery may not list it yet.": "Captura salva no emulador: {0}. A galeria talvez ainda não a exiba."
+  "Screenshot saved on the emulator: {0}. The gallery may not list it yet.": "Captura salva no emulador: {0}. A galeria talvez ainda não a exiba.",
+  "Focus the Android display to type, including Spanish and Portuguese accented letters, or use navigation keys. The mouse wheel scrolls. No paste or IME.": "Com a tela do Android em foco você pode digitar, incluindo letras acentuadas, ou usar as teclas de navegação. A roda do mouse rola a tela. Sem colar nem IME."
 }

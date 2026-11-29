@@ -177,3 +177,5 @@ Android Smart Reload suggests dependency modules found in Gradle build scripts. 
 **Create AVD** builds an emulator from a system image you already installed. It needs the Android command-line tools and a JDK, never overwrites an existing AVD and never downloads anything.
 
 **Save Screenshot on Emulator** stores a PNG in the emulator's `Pictures/Vivativo` folder, where its gallery apps can open it. Existing files are never replaced.
+
+Interactive Live View scrolls with the mouse wheel and types Spanish and Portuguese accented letters, including `ñ`. `ç`, `¿`, `¡` and emoji cannot be typed.
