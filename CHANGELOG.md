@@ -95,3 +95,5 @@ The extension identifier is now `armotusitio.vivativo`, the publisher of the own
 Project analysis, execution plan, computer check, Android images, emulator list and build plans open as readable pages instead of raw data.
 
 Live screen, web preview and snapshot share the Control Panel design.
+
+Choosing an emulator shows a notice instead of the output, the status bar says idle after stopping, and the live screen approval mentions accented typing.

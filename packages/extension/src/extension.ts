@@ -478,6 +478,10 @@ export function activate(ctx: vscode.ExtensionContext) {
   const refresh = () => {
     panel.refresh();
     const states = [...(session?.states.values() ?? [])];
+    if (!states.length) {
+      showIdle();
+      return;
+    }
     status.text =
       "Vivativo: " +
       t(
@@ -1359,14 +1363,12 @@ export function activate(ctx: vscode.ExtensionContext) {
     selectedDevice = chosen.device;
     deviceRoot = folder.uri.fsPath;
     selectedAdb = await realpath(sdk.adb);
-    output.appendLine(
-      t(
-        "Selected emulator: {0} ({1}). Stream not connected.",
-        chosen.device.avd,
-        chosen.device.serial,
-      ),
+    const selected = t(
+      "Emulator {0} is selected. Open Live screen to see it.",
+      chosen.device.avd,
     );
-    output.show();
+    output.appendLine(`${selected} (${chosen.device.serial})`);
+    void vscode.window.showInformationMessage(selected);
   });
   command("buildAndroid", async () => {
     trusted();
@@ -1721,7 +1723,7 @@ export function activate(ctx: vscode.ExtensionContext) {
         (await vscode.window.showWarningMessage(
           mode.interactive
             ? t(
-                "Mirror and control {0} for up to {1} minutes? Touch, navigation and typed ASCII characters act on this emulator. No recording or clipboard is enabled.",
+                "Mirror and control {0} for up to {1} minutes? Touch, navigation and typing, including accented letters, act on this emulator. No recording or clipboard is enabled.",
                 identity.avd,
                 duration.seconds / 60,
               )
