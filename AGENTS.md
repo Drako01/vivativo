@@ -6,6 +6,10 @@ Android development in VS Code is the primary product objective. Preserve multip
 
 Preserve the canonical brand assets in assets/brand and the original tagline. Android is the primary workflow. Do not present conceptual artwork as evidence of real execution. Keep README status and roadmap aligned.
 
+## Publishing
+
+Merging into `main` a pull request that changes the version in `packages/extension/package.json` publishes it to both stores. Never enable AutoMerge on, or merge, such a pull request without the owner's explicit authorization for that version.
+
 ## Public pull request documentation
 
-Every PR must have a descriptive English body using `.github/pull_request_template.md`: motivation, user-visible behavior, implementation and architectural decisions, roadmap IDs, test evidence, security/privacy and compatibility impact, known limitations and reviewer guidance. Record actual CI results or pending status, never fabricate evidence. Describe manual acceptance separately. Keep AutoMerge enabled and required checks intact. Preserve the central detachable Control Panel as the primary UI.
+Every PR must have a descriptive English body using `.github/pull_request_template.md`: motivation, user-visible behavior, implementation and architectural decisions, roadmap IDs, test evidence, security/privacy and compatibility impact, known limitations and reviewer guidance. Record actual CI results or pending status, never fabricate evidence. Describe manual acceptance separately. Keep AutoMerge enabled, except as stated under Publishing, and required checks intact. Preserve the central detachable Control Panel as the primary UI.

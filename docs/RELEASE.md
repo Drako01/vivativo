@@ -1,10 +1,18 @@
 # Cómo publicar Vivativo
 
-Publicar requiere la autorización expresa de la persona titular. El flujo [`publish.yml`](../.github/workflows/publish.yml) **solo se ejecuta a mano**: integrar cambios, crear etiquetas o esperar no publica nada.
+**Integrar en `main` un PR que cambia la versión publica esa versión** en Visual Studio Marketplace y en Open VSX. Esa integración es la autorización de la persona titular.
+
+| Qué pasa                                                                   | Resultado                                                                           |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Se integra un PR que cambia `version` en `packages/extension/package.json` | El flujo [`publish.yml`](../.github/workflows/publish.yml) publica la versión nueva |
+| Se integra un PR sin cambiar la versión                                    | No se publica nada                                                                  |
+| Se lanza el flujo a mano                                                   | Publica la versión escrita; sirve para completar una publicación a medias           |
+
+Por eso **un PR que cambia la versión no lleva AutoMerge** sin autorización: se integra cuando la persona titular quiere publicar.
 
 ## Qué hace el flujo
 
-1. Exige que se lance desde `main`, con el texto `PUBLISH_VIVATIVO` y una versión preparada.
+1. Compara la versión con la anterior. Para publicar exige que sea sobre `main` y que la versión esté preparada. Al integrar, exige además que haya llegado por un PR; a mano, el texto `PUBLISH_VIVATIVO`.
 2. Prueba las bases de datos en Linux y revisa vulnerabilidades de las dependencias.
 3. En Windows repite los controles, arma **un único VSIX**, lo instala en un VS Code limpio y registra su huella SHA-256 y su procedencia. Se arma en Windows porque incluye el supervisor de procesos de Windows, que solo se compila allí.
 4. Publica ese mismo archivo en Visual Studio Marketplace y en Open VSX con identidades temporales (OIDC). No hay claves guardadas.
@@ -40,24 +48,19 @@ Las pantallas de ambas tiendas cambian: ante una diferencia, manda su documentac
 
 ## La versión 0.1.0
 
-El repositorio ya está preparado: versión `0.1.0` marcada como preliminar, sin `"private": true`, con su sección en `CHANGELOG.md` y el README de la tienda con capturas. Para publicarla:
-
-1. Completar la [guía de pruebas](VALIDACION_DEL_TITULAR.md).
-2. Elegir una de estas dos vías:
-   - **Con el flujo (recomendada):** en GitHub, **Actions → publish → Run workflow**, sobre `main`, con `PUBLISH_VIVATIVO`, la versión `0.1.0` y `both`. Requiere la publicación de confianza configurada en las tiendas.
-   - **A mano:** subir el VSIX verificado desde la [página de administración del Marketplace](https://marketplace.visualstudio.com/manage/publishers/armotusitio). Para sumar después Open VSX con el flujo, usar `open-vsx` en `registries`.
-3. Comprobar la ficha en las tiendas e instalar desde cada una.
-4. **Después** de que aparezca, actualizar el sitio, que todavía dice que no está publicada.
+Se publicó el 2026-11-29 subiendo a mano el mismo VSIX a las dos tiendas. No tiene una versión creada en GitHub y no hace falta lanzar el flujo para ella.
 
 ## En cada versión siguiente
 
-1. Completar la guía de pruebas y ejecutar `pnpm test:android`.
+1. Completar la [guía de pruebas](VALIDACION_DEL_TITULAR.md) y ejecutar `pnpm test:android`.
 2. En un PR: poner la versión nueva en `packages/extension/package.json`, agregar su sección `## x.y.z — AAAA-MM-DD` en `CHANGELOG.md` y actualizar capturas, README y sitio si cambió la interfaz.
-3. Integrar el PR. **Integrar no publica nada.**
-4. Lanzar el flujo como arriba, con la versión nueva, y comprobar las tiendas.
+3. Integrar el PR cuando quieras publicar. **Integrarlo publica.**
+4. Seguir el flujo en **Actions → publish** y comprobar las tiendas. El Marketplace verifica cada versión antes de mostrarla.
+
+La publicación de confianza todavía no se probó: la primera publicación por el flujo lo va a demostrar.
 
 ## Si algo falla
 
-- **Quedó publicada en una sola tienda:** volver a lanzar el flujo con la otra en `registries`. Antes de hacerlo, tener presente que el flujo arma el paquete otra vez; si necesitás exactamente el mismo archivo, subí a mano el VSIX guardado como artefacto `release` de la primera ejecución.
+- **Quedó publicada en una sola tienda:** lanzar el flujo a mano con la otra en `registries`. Antes de hacerlo, tener presente que el flujo arma el paquete otra vez; si necesitás exactamente el mismo archivo, subí a mano el VSIX guardado como artefacto `release` de la primera ejecución.
 - **Open VSX la muestra como inactiva:** el flujo lo informa como aviso. Suele deberse a un espacio de nombres sin verificar o a una revisión automática.
 - **La versión tiene un error:** una versión publicada no se puede reemplazar. Se corrige con un número nuevo. No uses la opción de eliminar la extensión sin entender que puede ser irreversible.

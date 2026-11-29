@@ -74,4 +74,4 @@ Seguí [docs/pilots](pilots/README.md) con Rumbelia primero; después RedEvent, 
 - [ ] **Contacto:** decidir si querés publicar un correo de contacto en el sitio.
 - [ ] **GitHub:** activar el reporte privado de vulnerabilidades en la configuración de seguridad del repositorio; hoy está desactivado.
 - [ ] **Revisión de seguridad independiente** antes de publicar (ver el [modelo de amenazas](security/threat-model.md)).
-- [ ] **Publicación:** la versión 0.1.0 está preparada. Seguí la [guía de publicación](RELEASE.md). No se publica nada hasta que lances el flujo o subas el archivo.
+- [x] **Publicación:** la versión 0.1.0 se subió a las dos tiendas el 2026-11-29. Las siguientes se publican al integrar el PR que cambia la versión; ver la [guía de publicación](RELEASE.md).
