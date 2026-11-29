@@ -13,6 +13,7 @@ import { probePostgres } from "./postgres-probe";
 import { probeRedis } from "./redis-probe";
 import { probeMysql } from "./mysql-probe";
 import { probeMongodb } from "./mongodb-probe";
+import { probeSqlServer } from "./sqlserver-probe";
 
 /**
  * "retry" covers a server that is not accepting queries yet. Any other failure
@@ -49,6 +50,7 @@ const probes: Readonly<Record<AuthenticatedEngine, DatabaseProbe>> = {
   mysql: probeMysql,
   mariadb: probeMysql,
   mongodb: probeMongodb,
+  sqlserver: probeSqlServer,
   redis: probeRedis,
   valkey: probeRedis,
 };

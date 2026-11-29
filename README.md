@@ -144,4 +144,4 @@ Android Smart Reload accepts optional comma-separated Gradle module paths such a
 
 Declared **Docker Compose** services start with `up --wait`; Stop Workspace stops only what Vivativo started and keeps containers and volumes.
 
-**Manage Database Credentials** keeps per-workspace database credentials in VS Code Secret Storage, bound to the declared local endpoint. PostgreSQL, MySQL, MariaDB, MongoDB, Redis and Valkey attachments use them to prove readiness with an authenticated check; other engines are pending. See [database management](docs/database-management.md).
+**Manage Database Credentials** keeps per-workspace database credentials in VS Code Secret Storage, bound to the declared local endpoint. PostgreSQL, MySQL, MariaDB, MongoDB, Redis, Valkey and SQL Server attachments use them to prove readiness with an authenticated check (SQL Server is not yet verified against a real server). See [database management](docs/database-management.md).

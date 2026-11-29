@@ -59,8 +59,26 @@ const fixtures = [
 const docker = (args, options = {}) =>
   execFileSync("docker", args, { encoding: "utf8", ...options });
 
+// Running SQL Server accepts Microsoft's licence terms, so the person running
+// the script has to opt in. CI does not.
+if (process.env.VIVATIVO_ACCEPT_MSSQL_EULA === "Y")
+  fixtures.push(
+    passwordFromEnvironment(
+      "sqlserver",
+      "mcr.microsoft.com/mssql/server:2022-CU20-ubuntu-22.04",
+      1433,
+      "MSSQL_SA_PASSWORD",
+      ["--env", "ACCEPT_EULA=Y"],
+    ),
+  );
+else
+  console.log(
+    "Skipping SQL Server: set VIVATIVO_ACCEPT_MSSQL_EULA=Y to accept its licence and test it.",
+  );
+
 for (const fixture of fixtures) {
-  const password = randomBytes(24).toString("hex");
+  // The suffix satisfies the SQL Server password complexity policy.
+  const password = randomBytes(24).toString("hex") + "Aa!";
   const { args, env, command } = fixture.options(password);
   const id = docker(
     [

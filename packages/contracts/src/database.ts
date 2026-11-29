@@ -21,6 +21,7 @@ export const authenticatedEngines = [
   "mongodb",
   "redis",
   "valkey",
+  "sqlserver",
 ] as const;
 export type AuthenticatedEngine = (typeof authenticatedEngines)[number];
 

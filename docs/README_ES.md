@@ -69,4 +69,4 @@ Android Smart Reload permite indicar módulos adicionales de Gradle separados po
 
 Los servicios de **Docker Compose** declarados se inician con `up --wait`; al detener el workspace solo se paran los que inició Vivativo y se conservan contenedores y volúmenes.
 
-**Gestionar credenciales de bases de datos** guarda las credenciales de cada workspace en Secret Storage de VS Code, atadas al endpoint local declarado. PostgreSQL, MySQL, MariaDB, MongoDB, Redis y Valkey ya las usan para verificar la disponibilidad de forma autenticada; los demás motores siguen pendientes.
+**Gestionar credenciales de bases de datos** guarda las credenciales de cada workspace en Secret Storage de VS Code, atadas al endpoint local declarado. PostgreSQL, MySQL, MariaDB, MongoDB, Redis, Valkey y SQL Server ya las usan para verificar la disponibilidad de forma autenticada (SQL Server todavía no se probó contra un servidor real).

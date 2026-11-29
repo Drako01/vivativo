@@ -29,3 +29,5 @@ MySQL and MariaDB readiness refuses the clear-text password plugin, disables `LO
 Approving a plan with Docker Compose services is equivalent to approving code execution: a Compose file can mount host paths or request privileged containers. Vivativo refuses non-local Docker engines, never builds, pulls, recreates or removes containers or volumes, and stops only services it started. The approval covers the Compose file and adjacent `.env` digests, not files reached through `include`, `extends`, other env files or images. Ownership is derived from which services were running before and after the start, which cannot exclude a concurrent external start.
 
 MongoDB readiness connects directly to the approved loopback endpoint without TLS and sends only `ping` after authentication. The connection string never contains credentials. The driver's SCRAM exchange does not send the password in clear text.
+
+SQL Server readiness encrypts the loopback connection but accepts any certificate, so it does not authenticate the server. Only SQL authentication is used; no cloud or Windows identity is requested.

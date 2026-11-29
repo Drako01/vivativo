@@ -2,14 +2,14 @@
 
 Android development is the product's primary workflow. Vivativo must also orchestrate the infrastructure that an Android application needs, including multiple databases in the same workspace.
 
-| Engine               | Discovery evidence         | Initial adapter                              |
-| -------------------- | -------------------------- | -------------------------------------------- |
-| PostgreSQL / PostGIS | Compose image, Node driver | External attachment, authenticated readiness |
-| MySQL / MariaDB      | Compose image, Node driver | External attachment, authenticated readiness |
-| MongoDB              | Compose image, Node driver | External attachment, authenticated readiness |
-| Redis / Valkey       | Compose image, Node driver | External attachment, authenticated readiness |
-| SQL Server           | Compose image, Node driver | External TCP attachment                      |
-| SQLite               | File signature, dependency | Discovery only                               |
+| Engine               | Discovery evidence         | Initial adapter                                                                  |
+| -------------------- | -------------------------- | -------------------------------------------------------------------------------- |
+| PostgreSQL / PostGIS | Compose image, Node driver | External attachment, authenticated readiness                                     |
+| MySQL / MariaDB      | Compose image, Node driver | External attachment, authenticated readiness                                     |
+| MongoDB              | Compose image, Node driver | External attachment, authenticated readiness                                     |
+| Redis / Valkey       | Compose image, Node driver | External attachment, authenticated readiness                                     |
+| SQL Server           | Compose image, Node driver | External attachment, authenticated readiness (not yet verified on a real server) |
+| SQLite               | File signature, dependency | Discovery only                                                                   |
 
 A dependency is not proof of a running server. TCP connectivity is not authentication or proof of database health. An attached database is external and cannot be stopped by Vivativo. An attachment that has not passed an authenticated check is displayed as degraded, and cannot satisfy a healthy dependency.
 
@@ -37,7 +37,7 @@ Run **Vivativo: Manage Database Credentials** in a trusted workspace after decla
 
 ## Authenticated readiness
 
-Available for `postgresql` (including PostGIS servers), `mysql`, `mariadb`, `mongodb`, `redis` and `valkey`. When the workspace starts, Vivativo waits for the TCP probe and then authenticates with the stored credential. PostgreSQL, MySQL and MariaDB then run `SELECT 1`; Redis and Valkey receive only `AUTH` and `PING`. The approval dialog lists which services and endpoints will receive a stored credential.
+Available for `postgresql` (including PostGIS servers), `mysql`, `mariadb`, `mongodb`, `redis`, `valkey` and `sqlserver`. When the workspace starts, Vivativo waits for the TCP probe and then authenticates with the stored credential. PostgreSQL, MySQL and MariaDB then run `SELECT 1`; Redis and Valkey receive only `AUTH` and `PING`. The approval dialog lists which services and endpoints will receive a stored credential.
 
 | Result                                                                                                             | Service state                              |
 | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
@@ -46,9 +46,9 @@ Available for `postgresql` (including PostGIS servers), `mysql`, `mariadb`, `mon
 | `database-authentication-failed`, `database-not-found`, `database-permission-denied`, `database-username-required` | `failed` immediately                       |
 | Server not accepting queries before `timeoutMs`                                                                    | `failed` with `database-readiness-timeout` |
 
-The TCP probe and the authenticated check each use up to the service `timeoutMs`. The user name is required for PostgreSQL, MySQL and MariaDB. For PostgreSQL the database name defaults to the user name; for MySQL and MariaDB no database is selected when it is empty. `database-authentication-method-rejected` means the server asked for the password in clear text, which Vivativo refuses for MySQL and MariaDB. For Redis and Valkey leave the user name empty to use password-only `AUTH`; the database name is ignored, and a server without a password cannot be verified. For MongoDB the user name is required and the database name is the authentication database (`admin` when empty); only `ping` is sent, over a direct connection. `database-protocol-unexpected` means the port did not answer like Redis. Connections are loopback only and do not use TLS. Readiness is checked at start and is not continuously monitored.
+The TCP probe and the authenticated check each use up to the service `timeoutMs`. The user name is required for PostgreSQL, MySQL and MariaDB. For PostgreSQL the database name defaults to the user name; for MySQL and MariaDB no database is selected when it is empty. `database-authentication-method-rejected` means the server asked for the password in clear text, which Vivativo refuses for MySQL and MariaDB. For Redis and Valkey leave the user name empty to use password-only `AUTH`; the database name is ignored, and a server without a password cannot be verified. For MongoDB the user name is required and the database name is the authentication database (`admin` when empty); only `ping` is sent, over a direct connection. SQL Server uses SQL authentication (not Windows or Entra authentication), encrypts the connection without validating the self-signed certificate and uses `master` when no database is set. `database-protocol-unexpected` means the port did not answer like Redis. Connections are loopback only and do not use TLS. Readiness is checked at start and is not continuously monitored.
 
-Maintainers can run the real-server test with Docker using `pnpm test:databases`. For each engine it publishes a throwaway container on a random loopback port and removes only that container.
+Maintainers can run the real-server test with Docker using `pnpm test:databases`. SQL Server runs only with `VIVATIVO_ACCEPT_MSSQL_EULA=Y`, which means you accept Microsoft's licence terms for that image. For each engine it publishes a throwaway container on a random loopback port and removes only that container.
 
 ## Docker Compose services
 

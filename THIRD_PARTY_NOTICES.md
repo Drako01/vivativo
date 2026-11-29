@@ -9,3 +9,5 @@ The extension bundle includes the PostgreSQL client [`pg`](https://github.com/br
 The bundle also includes [`mysql2`](https://github.com/sidorares/node-mysql2) 3.24.6 (MIT) and its transitive runtime dependencies (MIT, and Apache-2.0 for `long`).
 
 The bundle also includes the official [`mongodb`](https://github.com/mongodb/node-mongodb-native) driver 6.21.0 and `bson` (Apache-2.0) with their transitive runtime dependencies (Apache-2.0, MIT and BSD-2-Clause).
+
+The bundle also includes [`tedious`](https://github.com/tediousjs/tedious) 19.2.2 (MIT) with its transitive runtime dependencies, including Azure SDK client libraries that Vivativo does not use. Their licenses must be collected before packaging.
