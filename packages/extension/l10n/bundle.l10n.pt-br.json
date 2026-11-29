@@ -231,5 +231,17 @@
   "Use Windows x64 with the packaged helper, or Linux or macOS.": "Use Windows x64 com o componente incluído, ou Linux ou macOS.",
   "An unexpected error occurred.": "Ocorreu um erro inesperado.",
   "Read the Vivativo output channel and export diagnostics.": "Leia o canal de saída do Vivativo e exporte o diagnóstico.",
-  "Show output": "Ver saída"
+  "Show output": "Ver saída",
+  "The installed application was signed with a different key.": "O aplicativo instalado foi assinado com outra chave.",
+  "Uninstall that application yourself if you can lose its data, or sign the build with the same key.": "Desinstale você mesmo esse aplicativo se puder perder os dados, ou assine a compilação com a mesma chave.",
+  "The emulator has a newer version of the application.": "O emulador tem uma versão mais nova do aplicativo.",
+  "Raise the version code, or uninstall the newer version yourself if you can lose its data.": "Aumente o versionCode ou desinstale você mesmo a versão mais nova se puder perder os dados.",
+  "The emulator does not have enough free storage.": "O emulador não tem armazenamento livre suficiente.",
+  "Free space on the emulator or create a device with more storage.": "Libere espaço no emulador ou crie um dispositivo com mais armazenamento.",
+  "The package does not match the emulator.": "O pacote não é compatível com o emulador.",
+  "Build for the emulator ABI and a supported Android API level.": "Compile para a ABI do emulador e um nível de API compatível.",
+  "The package is not signed.": "O pacote não está assinado.",
+  "Build a debug variant, which Gradle signs automatically.": "Compile uma variante de depuração, que o Gradle assina automaticamente.",
+  "The application crashed when it started.": "O aplicativo falhou ao iniciar.",
+  "Read the stack trace in the Vivativo output channel and fix the first cause.": "Leia o stack trace no canal de saída do Vivativo e corrija a primeira causa."
 }

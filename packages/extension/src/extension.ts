@@ -1075,6 +1075,8 @@ export function activate(ctx: vscode.ExtensionContext) {
               identity,
               path,
               controller.signal,
+              undefined,
+              (line) => output.appendLine(line),
             );
             output.appendLine(JSON.stringify(result));
             output.show();

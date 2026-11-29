@@ -40,9 +40,9 @@
 | E02 | in-progress |
 | E03 | in-progress |
 | E04 | implemented |
-| E05 | in-progress |
+| E05 | implemented |
 | E06 | in-progress |
-| E07 | in-progress |
+| E07 | verified    |
 | E08 | in-progress |
 | F01 | verified    |
 | F02 | verified    |
@@ -308,6 +308,10 @@ Every thrown error code belongs to one catalog with a category, an explanation a
 ## Website
 
 Owner-requested addition to the plan. `site/` generates a static website into `landing/` for vivativo.armotusitio.com.ar: presentation, privacy, terms, cookies, legal notice, MIT license, security, support and a 404 page, with an Apache `.htaccess`. It uses no cookies, analytics, forms or third-party resources. Checked in a local browser at desktop and phone widths in light and dark; the Apache rules are not verified on the hosting. The owner confirmed MIT as the license. Legal texts have not been reviewed by a lawyer, and the owner publishes the site.
+
+## Installation diagnostics and real deployment
+
+Package manager rejections (signature, downgrade, storage, ABI, SDK level, unsigned) map to their own error codes, and a crash at launch is detected in the crash buffer after the launch time, printing the redacted stack trace. `pnpm test:android` builds a small application with only the SDK build tools and the JDK and verifies install, launch, foreground, log capture, two rejections and a crash on a real emulator. E07 is verified; E05 is implemented, with Gradle-produced packages still pending owner pilots. E08 stays in progress.
 
 ## Release blockers
 

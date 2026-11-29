@@ -90,3 +90,5 @@ Smart Reload propone los módulos dependientes que encuentra en los scripts de G
 **Guardar captura en el emulador** deja un PNG en la carpeta `Pictures/Vivativo` del emulador, para abrirlo desde la galería. Nunca reemplaza un archivo existente.
 
 La vista en vivo interactiva desplaza con la rueda del mouse y escribe letras con tilde y la `ñ`. No puede escribir `ç`, `¿`, `¡` ni emojis.
+
+Si Android rechaza una instalación o la aplicación se cierra al abrir, Vivativo explica el motivo y muestra la traza con los secretos ocultos. Nunca desinstala ni instala una versión anterior para esquivar un rechazo.

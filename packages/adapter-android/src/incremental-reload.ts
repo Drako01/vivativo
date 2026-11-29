@@ -150,5 +150,5 @@ export async function runAndroidReload(
   await check();
   await ops.verify(adb, identity, signal);
   await check();
-  return ops.deploy(root, adb, identity, plan.metadataPath, signal, check);
+  return ops.deploy(root, adb, identity, plan.metadataPath, signal, check, log);
 }

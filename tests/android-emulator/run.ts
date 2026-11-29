@@ -34,6 +34,7 @@ import { runScrcpyVideo } from "../../packages/device-bridge/src/server-session"
 import type { ControlSender } from "../../packages/device-bridge/src/video-reader";
 import type { VideoEvent } from "../../packages/device-bridge/src/video-framing";
 import { bundleSuite, vscodeLauncher } from "../extension-host/launch";
+import { checkDeployment } from "./deployment";
 
 const port = 5580;
 const identity = { avd: "vivativo_acceptance", serial: "emulator-" + port };
@@ -129,6 +130,8 @@ async function main() {
       signal,
     );
     console.log("ok screenshot saved " + saved.path);
+
+    await checkDeployment(sdk, jdk, identity, signal);
 
     const stop = new AbortController();
     const sessions: Session[] = [];

@@ -179,3 +179,5 @@ Android Smart Reload suggests dependency modules found in Gradle build scripts. 
 **Save Screenshot on Emulator** stores a PNG in the emulator's `Pictures/Vivativo` folder, where its gallery apps can open it. Existing files are never replaced.
 
 Interactive Live View scrolls with the mouse wheel and types Spanish and Portuguese accented letters, including `ñ`. `ç`, `¿`, `¡` and emoji cannot be typed.
+
+When Android rejects an installation or the application crashes on launch, Vivativo says why and prints the redacted stack trace. It never uninstalls or downgrades to work around a rejection.
