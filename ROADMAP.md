@@ -29,7 +29,7 @@
 | C07 | in-progress |
 | C08 | implemented |
 | D01 | in-progress |
-| D02 | planned     |
+| D02 | in-progress |
 | D03 | in-progress |
 | D04 | in-progress |
 | D05 | planned     |
