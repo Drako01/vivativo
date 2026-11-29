@@ -4,6 +4,7 @@ export interface PreviewLabels {
   unsupported: string;
   failed: string;
   screen: string;
+  interactive?: boolean;
 }
 
 const client = String.raw`
@@ -12,9 +13,58 @@ const canvas = document.getElementById("screen");
 const status = document.getElementById("status");
 const ctx = canvas.getContext("2d");
 let decoder, generation = 0, busy = false, failed = false;
+let rendered = false, pointer, lastMove = 0;
+function cancelTouch() {
+  if (pointer === undefined) return;
+  const id = pointer;
+  pointer = undefined;
+  if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
+  vscode.postMessage({kind:"cancelTouch"});
+}
+function touch(event, action) {
+  const rect = canvas.getBoundingClientRect();
+  vscode.postMessage({
+    kind:"touch",action,generation,
+    x:event.clientX-rect.left,y:event.clientY-rect.top,
+    width:rect.width,height:rect.height
+  });
+}
+if (labels.interactive) {
+  canvas.style.touchAction = "none";
+  canvas.addEventListener("pointerdown", event => {
+    if (!rendered || failed || pointer !== undefined ||
+        event.button !== 0 || !event.isPrimary) return;
+    pointer = event.pointerId;
+    canvas.setPointerCapture(pointer);
+    event.preventDefault();
+    touch(event,"down");
+  });
+  canvas.addEventListener("pointermove", event => {
+    if (pointer !== event.pointerId) return;
+    const now = performance.now();
+    if (now-lastMove < 34) return;
+    lastMove = now;
+    touch(event,"move");
+  });
+  canvas.addEventListener("pointerup", event => {
+    if (pointer !== event.pointerId) return;
+    touch(event,"up");
+    const id = pointer;
+    pointer = undefined;
+    if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
+  });
+  canvas.addEventListener("pointercancel",cancelTouch);
+  canvas.addEventListener("lostpointercapture",cancelTouch);
+  window.addEventListener("blur",cancelTouch);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) cancelTouch();
+  });
+  new ResizeObserver(cancelTouch).observe(canvas);
+}
 function fail(message) {
   if (failed) return;
   failed = true;
+  cancelTouch();
   status.textContent = message;
   try { decoder?.close(); } catch {}
   vscode.postMessage({kind:"error"});
@@ -39,6 +89,8 @@ if (!ctx || typeof VideoDecoder !== "function" ||
             m.width * m.height > 4194304) throw Error();
         decoder?.close();
         decoder = undefined;
+        cancelTouch();
+        rendered = false;
         generation = m.generation;
         canvas.width = m.width;
         canvas.height = m.height;
@@ -62,6 +114,7 @@ if (!ctx || typeof VideoDecoder !== "function" ||
               try {
                 if (!failed && decoder === next && generation === currentGeneration) {
                   ctx.drawImage(frame, 0, 0, canvas.width, canvas.height);
+                  rendered = true;
                   status.textContent = labels.live;
                 }
               } catch { fail(labels.failed); }
@@ -101,7 +154,7 @@ html,body { height:100%; margin:0; }
 body { display:flex; flex-direction:column; color:var(--vscode-foreground); background:var(--vscode-editor-background); }
 #status { margin:8px; overflow-wrap:anywhere; }
 main { flex:1; min-height:0; display:flex; justify-content:center; align-items:center; }
-canvas { max-width:100%; max-height:100%; object-fit:contain; background:#000; }
+canvas { width:100%; height:100%; object-fit:contain; background:#000; }
 </style>
 </head>
 <body><p id="status" role="status"></p><main><canvas id="screen"></canvas></main>

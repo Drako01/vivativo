@@ -1,6 +1,14 @@
 import * as vscode from "vscode";
 import { randomBytes } from "node:crypto";
-import type { DeviceIdentity } from "../../adapter-android/src/adb";
+import {
+  verifyDevice,
+  type DeviceIdentity,
+} from "../../adapter-android/src/adb";
+import {
+  parsePreviewInput,
+  PreviewInputQueue,
+} from "../../device-bridge/src/preview-input";
+import type { ControlSender } from "../../device-bridge/src/video-reader";
 import {
   DecoderWire,
   parsePreviewReply,
@@ -13,6 +21,7 @@ export async function showLivePreview(
   identity: DeviceIdentity,
   bytes: Uint8Array,
   controller: AbortController,
+  approveInput?: () => void,
 ): Promise<void> {
   const signal = controller.signal;
   signal.throwIfAborted();
@@ -25,6 +34,25 @@ export async function showLivePreview(
   let pending: { seq: number; resolve: () => void } | undefined;
   let sequence = 0;
   let decoderFailed = false;
+  let inputFailed = false;
+  let sender: ControlSender | undefined;
+  const queue = new PreviewInputQueue(
+    async (packet) => {
+      signal.throwIfAborted();
+      if (!approveInput || !sender) throw new Error("input-not-authorized");
+      approveInput();
+      if (packet.action === "down") {
+        await verifyDevice(adb, identity, signal);
+        approveInput();
+      }
+      signal.throwIfAborted();
+      await sender(packet);
+    },
+    () => {
+      inputFailed = true;
+      controller.abort();
+    },
+  );
   const wait = (seq: number) => {
     const bounded = AbortSignal.any([signal, AbortSignal.timeout(5000)]);
     bounded.throwIfAborted();
@@ -50,6 +78,14 @@ export async function showLivePreview(
     });
   };
   const receive = panel.webview.onDidReceiveMessage((value: unknown) => {
+    const input = parsePreviewInput(value);
+    if (input) {
+      if (!approveInput || !sender || signal.aborted) return;
+      if (input.kind === "cancelTouch" || !panel.active || !panel.visible)
+        queue.cancel();
+      else queue.accept(input);
+      return;
+    }
     const message = parsePreviewReply(value);
     if (!message) {
       decoderFailed = true;
@@ -66,41 +102,62 @@ export async function showLivePreview(
   });
   const disposed = panel.onDidDispose(() => controller.abort());
   const hidden = panel.onDidChangeViewState((event) => {
+    if (!event.webviewPanel.active) queue.cancel();
     if (!event.webviewPanel.visible) controller.abort();
   });
   try {
     const ready = wait(0);
     panel.webview.html = previewHtml(randomBytes(16).toString("hex"), {
       waiting: vscode.l10n.t("Waiting for Android video"),
-      live: vscode.l10n.t("Live video — read only"),
+      live: approveInput
+        ? vscode.l10n.t("Live video — touch enabled")
+        : vscode.l10n.t("Live video — read only"),
+      interactive: !!approveInput,
       unsupported: vscode.l10n.t("WebCodecs is unavailable"),
       failed: vscode.l10n.t("Android video decoding failed"),
       screen: vscode.l10n.t("Android emulator display"),
     });
     await ready;
     const wire = new DecoderWire();
-    await runScrcpyVideo(adb, identity, bytes, signal, async (event) => {
-      signal.throwIfAborted();
-      const message = wire.accept(event);
-      if (!message) return;
-      const seq = ++sequence;
-      await Promise.all([
-        wait(seq),
-        panel.webview.postMessage({ ...message, seq }).then((sent) => {
-          if (!sent) throw new Error("preview-delivery-failed");
-        }),
-      ]);
-    });
+    await runScrcpyVideo(
+      adb,
+      identity,
+      bytes,
+      signal,
+      async (event) => {
+        signal.throwIfAborted();
+        if (approveInput) {
+          approveInput();
+          if (event.kind === "session") queue.setFrame(event);
+        }
+        const message = wire.accept(event);
+        if (!message) return;
+        const seq = ++sequence;
+        await Promise.all([
+          wait(seq),
+          panel.webview.postMessage({ ...message, seq }).then((sent) => {
+            if (!sent) throw new Error("preview-delivery-failed");
+          }),
+        ]);
+      },
+      approveInput
+        ? (send) => {
+            sender = send;
+          }
+        : undefined,
+    );
   } catch (error) {
     if (
       error instanceof Error &&
       error.message === "scrcpy-session-cleanup-unconfirmed"
     )
       throw error;
+    if (inputFailed) throw new Error("preview-input-failed");
     if (decoderFailed) throw new Error("preview-decoder-unavailable");
     if (!signal.aborted) throw error;
   } finally {
     controller.abort();
+    await queue.drain();
     receive.dispose();
     disposed.dispose();
     hidden.dispose();

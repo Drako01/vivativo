@@ -75,5 +75,11 @@
   "Open Vivativo Control Panel": "Abrir panel de control Vivativo",
   "Open floating window": "Abrir ventana flotante",
   "Drag the editor tab outside VS Code or move it into a new window. Use VS Code's tab controls to return it.": "Arrastrá la pestaña fuera de VS Code o movela a una ventana nueva. Usá los controles de pestañas de VS Code para volver.",
-  "Floating window unavailable. Try Move into New Window from the editor tab menu.": "Ventana flotante no disponible. Probá Mover a una nueva ventana desde el menú de la pestaña."
+  "Floating window unavailable. Try Move into New Window from the editor tab menu.": "Ventana flotante no disponible. Probá Mover a una nueva ventana desde el menú de la pestaña.",
+  "Live video — touch enabled": "Video en vivo — control táctil habilitado",
+  "Read-only video": "Video de solo lectura",
+  "Interactive touch": "Control táctil interactivo",
+  "Choose Android Live View mode": "Elegir modo de Android Live View",
+  "Start interactive Live View": "Iniciar Live View interactivo",
+  "Mirror and control {0} for up to two minutes? Touch gestures will act on this emulator. The display may contain sensitive data; no recording or clipboard is enabled.": "¿Mostrar y controlar {0} durante un máximo de dos minutos? Los gestos actuarán sobre este emulador. La pantalla puede contener datos sensibles; no se habilita grabación ni portapapeles."
 }
