@@ -2,7 +2,8 @@ import { parseDocument } from "yaml";
 import { z } from "zod";
 import { serverDatabaseSchema } from "./database";
 
-const name = z.string().regex(/^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/);
+export const serviceIdPattern = /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/;
+const name = z.string().regex(serviceIdPattern);
 const command = z
   .object({
     file: z.string().min(1).max(512),

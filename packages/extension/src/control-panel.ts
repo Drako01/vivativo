@@ -105,6 +105,7 @@ export class ControlPanel implements vscode.Disposable {
         vscode.l10n.t("Reload and diagnostics"),
         vscode.l10n.t("Android lifecycle"),
         vscode.l10n.t("Android Live View"),
+        vscode.l10n.t("Databases"),
       ],
       actions: {
         scan: vscode.l10n.t("Scan workspace"),
@@ -127,6 +128,7 @@ export class ControlPanel implements vscode.Disposable {
         androidSnapshot: vscode.l10n.t("Capture read-only snapshot"),
         androidNavigate: vscode.l10n.t("Navigate emulator"),
         androidLogcat: vscode.l10n.t("Capture application logs"),
+        databaseCredentials: vscode.l10n.t("Manage database credentials"),
       },
     });
   }

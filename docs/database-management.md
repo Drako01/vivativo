@@ -27,6 +27,16 @@ services:
       port: 5432
 ```
 
+## Credentials
+
+Run **Vivativo: Manage Database Credentials** in a trusted workspace after declaring the database service in the manifest. The user name may be empty for engines that authenticate with a password only, and the database name is optional.
+
+- The manifest never contains credentials; the service name is the reference.
+- A stored credential is bound to the engine, host and port shown when it was saved. After changing any of them, save the credential again.
+- **Remove one credential** and **Remove all workspace credentials** also work for services that are no longer declared.
+
+Stored credentials are not used for readiness checks yet. A TCP attachment remains degraded.
+
 ## Follow-up acceptance
 
 - Engine-specific authenticated readiness, using SecretStorage references and disposable integration fixtures.

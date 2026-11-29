@@ -137,6 +137,11 @@
         "category": "Vivativo"
       },
       {
+        "command": "vivativo.databaseCredentials",
+        "title": "%command.databaseCredentials%",
+        "category": "Vivativo"
+      },
+      {
         "command": "vivativo.androidSmartReload",
         "title": "%command.androidSmartReload%",
         "category": "Vivativo"
