@@ -96,7 +96,6 @@
   "Select existing debug APK metadata": "Selecionar metadados de APK debug existente",
   "Windows build ownership pending": "Propriedade da compilação Windows pendente",
   "Enable Android Smart Reload": "Ativar recarga inteligente Android",
-  "Build {0} and reinstall {1} on {2} after source changes? Gradle runs project code. Installation uses install -r. Changes to configuration or failures pause reload.": "Compilar {0} e reinstalar {1} em {2} após alterações de código? Gradle executa código do projeto. A instalação usa install -r. Alterações de configuração ou falhas pausam a recarga.",
   "Building Android": "Compilando Android",
   "Android application updated": "Aplicativo Android atualizado",
   "Reload failed; review Android state": "Falha na recarga; revisar estado Android",
@@ -118,5 +117,8 @@
   "Capture one screen image from {0}? It may contain sensitive data.": "Capturar uma imagem da tela de {0}? Pode conter dados sensíveis.",
   "Android snapshot": "Captura Android",
   "Focus the Android display to type ASCII characters or use navigation keys. No paste or IME.": "Foque a tela Android para digitar caracteres ASCII ou navegar. Sem colagem ou IME.",
-  "Mirror and control {0} for up to {1} minutes? Touch, navigation and typed ASCII characters act on this emulator. No recording or clipboard is enabled.": "Espelhar e controlar {0} por até {1} minutos? Toque, navegação e caracteres ASCII digitados atuam neste emulador. Sem gravação ou área de transferência."
+  "Mirror and control {0} for up to {1} minutes? Touch, navigation and typed ASCII characters act on this emulator. No recording or clipboard is enabled.": "Espelhar e controlar {0} por até {1} minutos? Toque, navegação e caracteres ASCII digitados atuam neste emulador. Sem gravação ou área de transferência.",
+  "Additional Android modules (comma-separated, optional)": "Módulos Android adicionais (separados por vírgulas, opcional)",
+  "Enter valid relative module paths": "Informe caminhos relativos válidos dos módulos",
+  "Build {0} and reinstall {1} on {2} after changes in {3}? Gradle runs project code. Installation uses install -r. Configuration changes or failures pause reload.": "Compilar {0} e reinstalar {1} em {2} após alterações em {3}? O Gradle executa código do projeto. A instalação usa install -r. Alterações de configuração ou falhas pausam a recarga."
 }

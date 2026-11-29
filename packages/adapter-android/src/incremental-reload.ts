@@ -5,6 +5,7 @@ import { resolveApk } from "./metadata";
 import { deployApk } from "./deploy";
 import { verifyDevice, type DeviceIdentity } from "./adb";
 import type { WindowsHelper } from "../../runtime/src/windows-helper";
+import { reviewReloadModules } from "./reload-modules";
 
 export function reloadVariant(task: string): {
   module: string;
@@ -26,11 +27,18 @@ export function reloadVariant(task: string): {
 export function androidImpact(
   path: string,
   module: string,
+  dependencies: string[] = [],
 ): "ignore" | "review" | "source" {
   const kind = changeKind(path);
   if (kind !== "source") return kind;
   const normalized = normalizeReloadPath(path);
-  if (!normalized?.startsWith(module + "/src/")) return "ignore";
+  if (
+    !normalized ||
+    ![module, ...dependencies].some((item) =>
+      normalized.startsWith(item + "/src/"),
+    )
+  )
+    return "ignore";
   return /\.(?:kt|java|xml|aidl|proto|json|properties|png|jpe?g|webp|svg|ttf|otf|html|css|js|ts)$/i.test(
     normalized,
   )
@@ -43,6 +51,7 @@ export async function prepareAndroidReload(
   project: string,
   task: string,
   metadataPath: string,
+  dependencies: string[] = [],
 ) {
   const selected = reloadVariant(task);
   const gradle = await prepareGradleBuild(root, project, task);
@@ -62,7 +71,21 @@ export async function prepareAndroidReload(
     throw new Error("reload-artifact-variant-mismatch");
   const sourceModule = normalizeReloadPath(relative(root, moduleRoot));
   if (!sourceModule) throw new Error("reload-module-path-invalid");
-  return { project, task, metadataPath, gradle, artifact, sourceModule };
+  const reviewedModules = await reviewReloadModules(
+    root,
+    project,
+    selected.module,
+    dependencies,
+  );
+  return {
+    project,
+    task,
+    metadataPath,
+    gradle,
+    artifact,
+    sourceModule,
+    reviewedModules,
+  };
 }
 
 export type AndroidReloadPlan = Awaited<
@@ -100,9 +123,12 @@ export async function runAndroidReload(
       plan.project,
       plan.task,
       plan.metadataPath,
+      plan.reviewedModules?.modules,
     );
     if (
       current.gradle.digest !== plan.gradle.digest ||
+      JSON.stringify(current.reviewedModules) !==
+        JSON.stringify(plan.reviewedModules) ||
       JSON.stringify(current.artifact) !== JSON.stringify(plan.artifact)
     )
       throw new Error("reload-plan-changed");
