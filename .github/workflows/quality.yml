@@ -48,3 +48,9 @@ jobs:
           node-version: 22
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:integration
+      - name: Test inside the minimum supported VS Code (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a pnpm test:extension
+      - name: Test inside the minimum supported VS Code (Windows)
+        if: runner.os == 'Windows'
+        run: pnpm test:extension
