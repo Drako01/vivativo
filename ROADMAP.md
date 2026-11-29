@@ -21,7 +21,7 @@
 | B07 | implemented |
 | B08 | in-progress |
 | C01 | implemented |
-| C02 | in-progress |
+| C02 | implemented |
 | C03 | implemented |
 | C04 | in-progress |
 | C05 | implemented |
@@ -260,6 +260,10 @@ A managed command service can declare `restart: { maxRetries, backoffMs }`. Afte
 ## Command readiness checks
 
 Managed services can use `health: { type: command, exec: { file, args } }`, alone or inside `all`. The command runs without a shell in the service folder with a five second limit per attempt; only its exit status is used and its output is discarded. Attached services cannot declare one. Plan approval covers the command, referenced scripts and, on Windows, the executable identity. C05 is implemented.
+
+## Parallel dependency scheduler
+
+Workspace start now runs independent services concurrently, at most four at a time, and starts each one only after its dependencies settle; a failed dependency still blocks its dependents while unrelated services continue. Compose starts remain serialized because ownership is derived from the running service set. Stop keeps the reverse dependency order. C02 is implemented.
 
 ## Release blockers
 
