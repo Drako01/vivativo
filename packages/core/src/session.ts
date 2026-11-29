@@ -25,6 +25,7 @@ import {
   type WindowsHelper,
 } from "../../runtime/src/windows-helper";
 import {
+  launchArguments,
   resolveWindowsExecutable,
   type WindowsExecutable,
 } from "../../runtime/src/windows-command";
@@ -124,7 +125,14 @@ export class Session {
     if (JSON.stringify(target) !== JSON.stringify(reviewed))
       throw new Error("windows-executable-changed");
     signal.throwIfAborted();
-    return startWindowsJob(helper, target.path, args, cwd, signal, log);
+    return startWindowsJob(
+      helper,
+      target.path,
+      launchArguments(target, args),
+      cwd,
+      signal,
+      log,
+    );
   }
   /** Exit status, or null when the process outlives the limit. */
   private exitWithin(owned: OwnedProcess, timeoutMs: number) {

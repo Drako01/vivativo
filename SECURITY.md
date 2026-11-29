@@ -39,3 +39,5 @@ Command readiness checks execute repeatedly as part of the approved plan, withou
 A `go` service compiles and runs workspace code, including build-time tools invoked by the Go toolchain; approving it is approving code execution. Source files are intentionally not part of the plan digest, as with any development server. Binaries are written to a temporary folder removed on Stop.
 
 Migration jobs need a separate confirmation per run. The listed databases come from declared dependencies only; Vivativo cannot verify which database the command actually changes and provides no backup or rollback.
+
+On Windows, a recognized Node launcher is read to find its script, which runs through `node.exe` without `cmd.exe`. Package manager scripts themselves are executed by the package manager through a shell, as part of the approved project. The `npm` entry point used is the one installed beside the launcher, not one chosen by a global prefix.

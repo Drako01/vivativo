@@ -23,7 +23,7 @@
 | C01 | implemented |
 | C02 | implemented |
 | C03 | implemented |
-| C04 | in-progress |
+| C04 | implemented |
 | C05 | implemented |
 | C06 | in-progress |
 | C07 | in-progress |
@@ -32,7 +32,7 @@
 | D02 | in-progress |
 | D03 | in-progress |
 | D04 | in-progress |
-| D05 | planned     |
+| D05 | implemented |
 | D06 | implemented |
 | D07 | implemented |
 | D08 | in-progress |
@@ -316,6 +316,10 @@ Package manager rejections (signature, downgrade, storage, ABI, SDK level, unsig
 ## Android Doctor and live log
 
 Doctor reports SDK, emulator tool, command-line tools, JDK, system images, virtual devices, connected devices and hardware acceleration, each failed check with its catalog explanation; SDK tools run only in a trusted workspace. The live application log follows one process into its own output channel, redacted and rate limited, and ends when the process exits, on Stop Workspace or after 30 minutes. Verified on a real emulator on Windows. E01, E02, E03 and E08 are implemented; E06 is marked implemented on existing code, but a real Gradle build is still unverified and is part of the owner pilots.
+
+## Node launchers on Windows and the Node/Next.js adapter
+
+On Windows `npm`, `npx`, `pnpm`, `yarn` and other npm-generated `.cmd` launchers are started as `node.exe` plus the script they point to, without `cmd.exe`. The launcher is only read; both the Node executable and the script are shown and bound by plan approval. Other batch files remain unsupported by design, because passing arguments through `cmd.exe` allows command injection. Integration tests start the proposed `npm` and `pnpm` development scripts in a folder with spaces and verify that Stop ends the whole process tree, on Windows and Linux. Next.js services accept only native reload or manual review. C04 and D05 are implemented.
 
 ## Release blockers
 

@@ -183,6 +183,16 @@ export const serviceSchema = z
         code: "custom",
         message: "Restart policy requires a managed command service",
       });
+    // Next.js reloads by itself; a second watcher would only fight it.
+    if (
+      s.adapter === "nextjs" &&
+      s.watch &&
+      !["native-hmr", "manual-review", "none"].includes(s.watch.strategy)
+    )
+      ctx.addIssue({
+        code: "custom",
+        message: "Next.js uses its native reload",
+      });
     if (s.adapter === "web-preview" && (s.mode !== "attach" || !s.url))
       ctx.addIssue({
         code: "custom",
