@@ -30,5 +30,12 @@
   "Android emulator display": "Pantalla del emulador Android",
   "Select pinned scrcpy 5.0.1 server": "Seleccionar servidor scrcpy 5.0.1 fijado",
   "Start read-only Live View": "Iniciar Live View de solo lectura",
-  "Mirror {0} for up to two minutes? The verified scrcpy server will be staged on this emulator. The display may contain sensitive data; no recording or control is enabled.": "¿Mostrar {0} durante un máximo de dos minutos? Se copiará temporalmente el servidor scrcpy verificado en este emulador. La pantalla puede contener datos sensibles; no se habilita grabación ni control."
+  "Mirror {0} for up to two minutes? The verified scrcpy server will be staged on this emulator. The display may contain sensitive data; no recording or control is enabled.": "¿Mostrar {0} durante un máximo de dos minutos? Se copiará temporalmente el servidor scrcpy verificado en este emulador. La pantalla puede contener datos sensibles; no se habilita grabación ni control.",
+  "Back": "Atrás",
+  "Home": "Inicio",
+  "Recent apps": "Aplicaciones recientes",
+  "Select Android navigation action": "Seleccionar acción de navegación Android",
+  "Send navigation key": "Enviar tecla de navegación",
+  "Send {0} to emulator {1}?": "¿Enviar {0} al emulador {1}?",
+  "Navigation key sent to {0}": "Tecla de navegación enviada a {0}"
 }
