@@ -20,5 +20,6 @@
   "command.androidNavigate": "Navegar no emulador Android selecionado",
   "command.openControlPanel": "Abrir painel de controle",
   "view.launcher": "Painel de controle",
-  "command.androidSmartReload": "Alternar recarga inteligente Android"
+  "command.androidSmartReload": "Alternar recarga inteligente Android",
+  "command.androidSnapshot": "Capturar tela Android"
 }

@@ -135,3 +135,5 @@ For Windows x64 managed services, use a reviewed absolute executable path or a b
 Boot Installed AVD now offers explicit managed or external ownership. Managed boot uses the native Windows x64 supervisor or POSIX process group, streams startup diagnostics and closes only its owned emulator on Stop Workspace or deactivation. External boot remains unmanaged. No data wipe or AVD deletion is requested. Real emulator lifecycle acceptance remains pending.
 
 Live View offers 2, 10 or 30 minute approved sessions. The host allows a brief graceful shutdown before stopping its owned ADB launcher. Actual long-session and external interactive fallback acceptance remain pending.
+
+The Control Panel can capture one explicitly approved Android screen image through ADB. Eligible Live View failures also offer this read-only diagnostic fallback. It requires no WebCodecs and does not record to disk. External interactive fallback and real emulator acceptance remain pending.

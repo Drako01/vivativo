@@ -11,3 +11,5 @@ Managed Windows services and jobs now require the verified helper and an executa
 Managed emulator launch requires explicit ownership approval, an installed AVD identity, free console/ADB ports and the verified Windows helper where applicable. Stop acts on the owned process, not a discovered PID, and never requests AVD wipe or deletion. Port and ADB identity checks remain advisory against external races; real emulator shutdown and persistence acceptance are pending.
 
 Longer Live View sessions remain explicitly bounded; the remote timeout includes a 30-second safety margin. Cleanup uncertainty prevents automatic recovery. Both read-only and interactive streams revalidate the selected device and workspace before delivering events.
+
+Snapshot recovery requires separate approval and verifies the selected device before and after capture. PNG size and dimensions are bounded; the local Webview disables scripts and no recording is written to disk. Structural checks do not constitute a complete PNG decoder validation. Integrity and uncertain-cleanup errors do not offer recovery.
