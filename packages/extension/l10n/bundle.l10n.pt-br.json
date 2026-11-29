@@ -87,5 +87,20 @@
   "Mirror and control {0} for up to two minutes? Touch gestures and navigation keys will act on this emulator. The display may contain sensitive data; no recording or clipboard is enabled.": "Espelhar e controlar {0} por até dois minutos? Os gestos e teclas de navegação atuarão neste emulador. A tela pode conter dados sensíveis; gravação e área de transferência não são ativadas.",
   "Rendered frames/s": "Quadros renderizados/s",
   "Retry Live View": "Tentar Live View novamente",
-  "Android Live View ended. Start a new session with fresh approval?": "Android Live View terminou. Iniciar uma nova sessão com nova autorização?"
+  "Android Live View ended. Start a new session with fresh approval?": "Android Live View terminou. Iniciar uma nova sessão com nova autorização?",
+  "Paused": "Pausado",
+  "Reload paused: review changes": "Recarga pausada: revisar alterações",
+  "Native HMR delegated: {0}": "HMR nativo delegado: {0}",
+  "Android Smart Reload debug assemble task": "Tarefa assemble debug para recarga Android",
+  "Enter an explicit module debug assemble task": "Informe uma tarefa assemble debug de módulo explícita",
+  "Select existing debug APK metadata": "Selecionar metadados de APK debug existente",
+  "Windows build ownership pending": "Propriedade da compilação Windows pendente",
+  "Enable Android Smart Reload": "Ativar recarga inteligente Android",
+  "Build {0} and reinstall {1} on {2} after source changes? Gradle runs project code. Installation uses install -r. Changes to configuration or failures pause reload.": "Compilar {0} e reinstalar {1} em {2} após alterações de código? Gradle executa código do projeto. A instalação usa install -r. Alterações de configuração ou falhas pausam a recarga.",
+  "Building Android": "Compilando Android",
+  "Android application updated": "Aplicativo Android atualizado",
+  "Reload failed; review Android state": "Falha na recarga; revisar estado Android",
+  "Watching Android source": "Observando código Android",
+  "Android Smart Reload": "Recarga inteligente Android",
+  "Toggle Android Smart Reload": "Alternar recarga inteligente Android"
 }

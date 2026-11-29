@@ -17,10 +17,13 @@ export async function deployApk(
   identity: DeviceIdentity,
   metadataPath: string,
   signal: AbortSignal,
+  assertApproved?: () => Promise<void>,
 ): Promise<DeploymentResult> {
   await waitBoot(adb, identity, 120000, signal);
   const artifact = await resolveApk(root, metadataPath);
   await verifyDevice(adb, identity, signal);
+  await assertApproved?.();
+  signal.throwIfAborted();
   const result = await adbCommand(
     adb,
     ["-s", identity.serial, "install", "-r", artifact.apk],
@@ -50,6 +53,8 @@ export async function deployApk(
   )
     throw new Error("activity-not-resolved");
   await verifyDevice(adb, identity, signal);
+  await assertApproved?.();
+  signal.throwIfAborted();
   const launch = await adbCommand(
     adb,
     ["-s", identity.serial, "shell", "am", "start", "-W", "-n", component],

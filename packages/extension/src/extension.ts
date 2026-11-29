@@ -6,7 +6,18 @@ import { proposeManifest } from "../../scanner/src/proposal";
 import { parseManifest, type Manifest } from "../../contracts/src/manifest";
 import { review } from "../../core/src/approval";
 import { Session } from "../../core/src/session";
-import { classify, Coalescer } from "../../core/src/reload";
+import {
+  changeKind,
+  normalizeReloadPath,
+  ReloadCoordinator,
+  serviceImpact,
+} from "../../core/src/reload";
+import {
+  androidImpact,
+  prepareAndroidReload,
+  reloadVariant,
+  runAndroidReload,
+} from "../../adapter-android/src/incremental-reload";
 import { redact } from "../../runtime/src/redact";
 import { readBoundedFile } from "../../runtime/src/bounded-file";
 import { discoverJdk, discoverSdk } from "../../adapter-android/src/discovery";
@@ -110,7 +121,14 @@ export function activate(ctx: vscode.ExtensionContext) {
   let gradleAbort: AbortController | undefined;
   let gradleRunning: Promise<void> | undefined;
   let watcher: vscode.FileSystemWatcher | undefined;
-  let coalescers: Coalescer[] = [];
+  let reloadQueue: ReloadCoordinator | undefined;
+  let androidQueue: ReloadCoordinator | undefined;
+  let androidWatcher: vscode.FileSystemWatcher | undefined;
+  let androidAbort: AbortController | undefined;
+  let androidBusy = false;
+  let deployBusy = false;
+  let androidState = "";
+  let androidStopping: Promise<void> | undefined;
   let auto = false,
     busy = false;
   const panel = new ControlPanel(() => ({
@@ -121,6 +139,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       : "",
     profile: session ? (profile ?? "") : "",
     reload: auto,
+    androidReload: androidState,
     services: [...(session?.states.entries() ?? [])].map(([name, state]) => ({
       name,
       phase: state.phase,
@@ -147,10 +166,26 @@ export function activate(ctx: vscode.ExtensionContext) {
   const clearWatch = () => {
     watcher?.dispose();
     watcher = undefined;
-    coalescers.forEach((c) => c.dispose());
-    coalescers = [];
+    reloadQueue?.dispose();
     auto = false;
     panel.refresh();
+  };
+  const stopAndroidReload = async () => {
+    if (androidStopping) return androidStopping;
+    androidWatcher?.dispose();
+    androidWatcher = undefined;
+    androidAbort?.abort();
+    const queue = androidQueue;
+    queue?.dispose();
+    androidStopping = (async () => {
+      await queue?.drain();
+      androidQueue = undefined;
+      androidAbort = undefined;
+      androidStopping = undefined;
+      androidState = vscode.l10n.t("Paused");
+      panel.refresh();
+    })();
+    return androidStopping;
   };
   const refresh = () => {
     panel.refresh();
@@ -174,7 +209,10 @@ export function activate(ctx: vscode.ExtensionContext) {
   };
   const stop = async () => {
     clearWatch();
+    await stopAndroidReload();
     await session?.stop();
+    await reloadQueue?.drain();
+    reloadQueue = undefined;
     session = undefined;
     refresh();
   };
@@ -316,6 +354,8 @@ export function activate(ctx: vscode.ExtensionContext) {
     await stop();
   });
   command("restart", async () => {
+    if (auto) throw new Error("Pause Smart Reload before manual restart");
+    await reloadQueue?.drain();
     await ensureApproved();
     if (!session) return;
     const id = await vscode.window.showQuickPick([...session.states.keys()]);
@@ -416,6 +456,8 @@ export function activate(ctx: vscode.ExtensionContext) {
   });
   command("bootAvd", async () => {
     trusted();
+    if (androidQueue || androidBusy || deployBusy || gradleBusy)
+      throw new Error("android-operation-in-progress");
     if (bootBusy) throw new Error("avd-boot-in-progress");
     bootBusy = true;
     try {
@@ -502,6 +544,8 @@ export function activate(ctx: vscode.ExtensionContext) {
   });
   command("android", async () => {
     trusted();
+    if (androidQueue || androidBusy || deployBusy || gradleBusy)
+      throw new Error("android-operation-in-progress");
     const folder = await selectRoot();
     const sdk = await discoverSdk(folder.uri.fsPath);
     if (!sdk) throw new Error("Android SDK not found");
@@ -540,6 +584,8 @@ export function activate(ctx: vscode.ExtensionContext) {
   });
   command("buildAndroid", async () => {
     trusted();
+    if (androidQueue || androidBusy || deployBusy)
+      throw new Error("android-operation-in-progress");
     if (gradleBusy) throw new Error("gradle-build-in-progress");
     gradleBusy = true;
     try {
@@ -624,90 +670,97 @@ export function activate(ctx: vscode.ExtensionContext) {
   });
   command("deployAndroid", async () => {
     trusted();
-    const folder = await selectRoot();
-    const identity = selectedDevice;
-    if (!identity || deviceRoot !== folder.uri.fsPath)
-      throw new Error("Select emulator for this workspace first");
-    const sdk = await discoverSdk(folder.uri.fsPath);
-    if (!sdk) throw new Error("Android SDK not found");
-    if ((await realpath(sdk.adb)) !== selectedAdb)
-      throw new Error("Android SDK changed: select the device again");
-    const candidates = await catalogApks(
-      folder.uri.fsPath,
-      AbortSignal.timeout(15000),
-    );
-    const browse = vscode.l10n.t("Browse for Gradle output metadata");
-    const choice = await vscode.window.showQuickPick([
-      ...candidates.map((candidate) => ({
-        label: candidate.applicationId + " / " + candidate.variant,
-        description: candidate.metadataPath,
-        path: candidate.metadataPath,
-      })),
-      { label: browse, description: "", path: "" },
-    ]);
-    if (!choice) return;
-    let path = choice.path;
-    if (!path) {
-      const metadata = await vscode.window.showOpenDialog({
-        defaultUri: folder.uri,
-        canSelectMany: false,
-        filters: { "Gradle output metadata": ["json"] },
-      });
-      if (!metadata?.[0] || metadata[0].scheme !== "file") return;
-      path = relative(folder.uri.fsPath, metadata[0].fsPath);
-    }
-    const artifact = await resolveApk(folder.uri.fsPath, path);
-    if (
-      (await vscode.window.showWarningMessage(
-        "Install " +
-          artifact.applicationId +
-          " / " +
-          artifact.variant +
-          " from " +
-          path +
-          " on " +
-          identity.avd +
-          " (" +
-          identity.serial +
-          ") using install -r and launch? Existing application data is not intentionally removed.",
-        { modal: true },
-        "Install and launch",
-      )) !== "Install and launch"
-    )
-      return;
-    trusted();
-    await vscode.window.withProgress(
-      {
-        location: vscode.ProgressLocation.Notification,
-        title: "Vivativo Android deployment",
-        cancellable: true,
-      },
-      async (_, token) => {
-        const controller = new AbortController();
-        const subscription = token.onCancellationRequested(() =>
-          controller.abort(),
-        );
-        try {
-          if ((await realpath(sdk.adb)) !== selectedAdb)
-            throw new Error("Android SDK changed: select the device again");
-          await verifyDevice(sdk.adb, identity, controller.signal);
-          const current = await resolveApk(folder.uri.fsPath, path);
-          if (JSON.stringify(current) !== JSON.stringify(artifact))
-            throw new Error("apk-metadata-changed");
-          const result = await deployApk(
-            folder.uri.fsPath,
-            sdk.adb,
-            identity,
-            path,
-            controller.signal,
+    if (androidQueue || androidBusy || deployBusy || gradleBusy)
+      throw new Error("android-operation-in-progress");
+    deployBusy = true;
+    try {
+      const folder = await selectRoot();
+      const identity = selectedDevice;
+      if (!identity || deviceRoot !== folder.uri.fsPath)
+        throw new Error("Select emulator for this workspace first");
+      const sdk = await discoverSdk(folder.uri.fsPath);
+      if (!sdk) throw new Error("Android SDK not found");
+      if ((await realpath(sdk.adb)) !== selectedAdb)
+        throw new Error("Android SDK changed: select the device again");
+      const candidates = await catalogApks(
+        folder.uri.fsPath,
+        AbortSignal.timeout(15000),
+      );
+      const browse = vscode.l10n.t("Browse for Gradle output metadata");
+      const choice = await vscode.window.showQuickPick([
+        ...candidates.map((candidate) => ({
+          label: candidate.applicationId + " / " + candidate.variant,
+          description: candidate.metadataPath,
+          path: candidate.metadataPath,
+        })),
+        { label: browse, description: "", path: "" },
+      ]);
+      if (!choice) return;
+      let path = choice.path;
+      if (!path) {
+        const metadata = await vscode.window.showOpenDialog({
+          defaultUri: folder.uri,
+          canSelectMany: false,
+          filters: { "Gradle output metadata": ["json"] },
+        });
+        if (!metadata?.[0] || metadata[0].scheme !== "file") return;
+        path = relative(folder.uri.fsPath, metadata[0].fsPath);
+      }
+      const artifact = await resolveApk(folder.uri.fsPath, path);
+      if (
+        (await vscode.window.showWarningMessage(
+          "Install " +
+            artifact.applicationId +
+            " / " +
+            artifact.variant +
+            " from " +
+            path +
+            " on " +
+            identity.avd +
+            " (" +
+            identity.serial +
+            ") using install -r and launch? Existing application data is not intentionally removed.",
+          { modal: true },
+          "Install and launch",
+        )) !== "Install and launch"
+      )
+        return;
+      trusted();
+      await vscode.window.withProgress(
+        {
+          location: vscode.ProgressLocation.Notification,
+          title: "Vivativo Android deployment",
+          cancellable: true,
+        },
+        async (_, token) => {
+          const controller = new AbortController();
+          const subscription = token.onCancellationRequested(() =>
+            controller.abort(),
           );
-          output.appendLine(JSON.stringify(result));
-          output.show();
-        } finally {
-          subscription.dispose();
-        }
-      },
-    );
+          try {
+            if ((await realpath(sdk.adb)) !== selectedAdb)
+              throw new Error("Android SDK changed: select the device again");
+            await verifyDevice(sdk.adb, identity, controller.signal);
+            const current = await resolveApk(folder.uri.fsPath, path);
+            if (JSON.stringify(current) !== JSON.stringify(artifact))
+              throw new Error("apk-metadata-changed");
+            const result = await deployApk(
+              folder.uri.fsPath,
+              sdk.adb,
+              identity,
+              path,
+              controller.signal,
+            );
+            output.appendLine(JSON.stringify(result));
+            output.show();
+          } finally {
+            subscription.dispose();
+          }
+        },
+      );
+    } finally {
+      deployBusy = false;
+    }
   });
   let navigationBusy = false;
   command("androidNavigate", async () => {
@@ -966,57 +1019,221 @@ export function activate(ctx: vscode.ExtensionContext) {
       await vscode.env.openExternal(vscode.Uri.parse(url));
   });
   command("toggleReload", async () => {
-    await ensureApproved();
     if (auto) {
       clearWatch();
+      await reloadQueue?.drain();
+      reloadQueue = undefined;
       return;
     }
+    await ensureApproved();
     if (!root || !manifest || !session) return;
-    const active = session,
-      base = root;
+    await reloadQueue?.drain();
+    const active = session;
+    const base = root;
+    const specs = Object.entries(manifest.services).filter(([id, spec]) =>
+      Boolean(spec.watch && active.states.has(id)),
+    );
+    const queue = new ReloadCoordinator(
+      async (id, paths) => {
+        await ensureApproved();
+        if (!auto || session !== active) return;
+        const started = performance.now();
+        await active.restart(id);
+        output.appendLine(
+          JSON.stringify({
+            reload: id,
+            changes: paths.length,
+            elapsedMs: Math.round(performance.now() - started),
+          }),
+        );
+      },
+      (error) => {
+        clearWatch();
+        output.appendLine(redact(String(error)));
+      },
+    );
+    reloadQueue = queue;
     watcher = vscode.workspace.createFileSystemWatcher(
       new vscode.RelativePattern(base, "**/*"),
     );
-    for (const [id, spec] of Object.entries(manifest.services)) {
-      if (
-        !spec.watch ||
-        !active.states.has(id) ||
-        spec.watch.strategy !== "restart"
-      )
-        continue;
-      const watch = spec.watch;
-      const queue = new Coalescer(
-        async () => {
-          try {
-            await ensureApproved();
-          } catch (error) {
-            clearWatch();
-            throw error;
-          }
-          await active.restart(id);
-        },
-        (e) => output.appendLine(redact(String(e))),
-      );
-      coalescers.push(queue);
-      const accept = (uri: vscode.Uri) => {
+    const accept = (uri: vscode.Uri) => {
+      if (!auto || uri.scheme !== "file") return;
+      const workspacePath = relative(base, uri.fsPath);
+      if (!normalizeReloadPath(workspacePath)) return;
+      if (changeKind(workspacePath) === "review") {
+        clearWatch();
+        output.appendLine(vscode.l10n.t("Reload paused: review changes"));
+        return;
+      }
+      for (const [id, spec] of specs) {
         const path = relative(join(base, spec.cwd), uri.fsPath);
-        if (path.startsWith("..")) return;
-        const decision = classify(path, watch.include, watch.exclude);
-        if (decision === "source") queue.push(path);
-        if (decision === "review") {
+        const impact = serviceImpact(spec, path);
+        if (impact === "review") {
           clearWatch();
-          output.appendLine(
-            "Configuration change: reload paused; review required",
+          output.appendLine(vscode.l10n.t("Reload paused: review changes"));
+          return;
+        }
+        if (impact === "restart") queue.push(id, path);
+        if (impact === "hmr")
+          output.appendLine(vscode.l10n.t("Native HMR delegated: {0}", id));
+      }
+    };
+    watcher.onDidChange(accept);
+    watcher.onDidCreate(accept);
+    watcher.onDidDelete(accept);
+    auto = true;
+  });
+  command("androidSmartReload", async () => {
+    trusted();
+    if (androidQueue || androidStopping) {
+      await stopAndroidReload();
+      return;
+    }
+    if (androidBusy || gradleBusy || deployBusy || bootBusy)
+      throw new Error("android-operation-in-progress");
+    androidBusy = true;
+    try {
+      const folder = await selectRoot();
+      const base = folder.uri.fsPath;
+      const identity = selectedDevice;
+      const adb = selectedAdb;
+      if (!identity || !adb || deviceRoot !== base)
+        throw new Error("Select emulator for this workspace first");
+      const selected = await vscode.window.showOpenDialog({
+        defaultUri: folder.uri,
+        canSelectFiles: false,
+        canSelectFolders: true,
+        canSelectMany: false,
+        openLabel: vscode.l10n.t("Select Gradle project"),
+      });
+      if (!selected?.[0] || selected[0].scheme !== "file") return;
+      const project = relative(base, selected[0].fsPath) || ".";
+      const task = await vscode.window.showInputBox({
+        prompt: vscode.l10n.t("Android Smart Reload debug assemble task"),
+        value: ":app:assembleDebug",
+        validateInput: (value) => {
+          try {
+            reloadVariant(value);
+          } catch {
+            return vscode.l10n.t(
+              "Enter an explicit module debug assemble task",
+            );
+          }
+        },
+      });
+      if (!task) return;
+      const variant = reloadVariant(task).variant;
+      const candidates = await catalogApks(base, AbortSignal.timeout(15000));
+      const chosen = await vscode.window.showQuickPick(
+        candidates
+          .filter((candidate) => candidate.variant === variant)
+          .map((candidate) => ({
+            label: candidate.applicationId + " / " + candidate.variant,
+            description: candidate.metadataPath,
+            path: candidate.metadataPath,
+          })),
+        { placeHolder: vscode.l10n.t("Select existing debug APK metadata") },
+      );
+      if (!chosen) return;
+      const plan = await prepareAndroidReload(base, project, task, chosen.path);
+      output.appendLine(redact(JSON.stringify(plan, null, 2)));
+      output.show();
+      if (process.platform === "win32") {
+        androidState = vscode.l10n.t("Windows build ownership pending");
+        void vscode.window.showWarningMessage(
+          vscode.l10n.t(
+            "Gradle plan reviewed. Managed Windows build cancellation is not yet verified; no build was started.",
+          ),
+        );
+        return;
+      }
+      const enable = vscode.l10n.t("Enable Android Smart Reload");
+      if (
+        (await vscode.window.showWarningMessage(
+          vscode.l10n.t(
+            "Build {0} and reinstall {1} on {2} after source changes? Gradle runs project code. Installation uses install -r. Changes to configuration or failures pause reload.",
+            task,
+            plan.artifact.applicationId,
+            identity.avd,
+          ),
+          { modal: true },
+          enable,
+        )) !== enable
+      )
+        return;
+      const guard = async () => {
+        trusted();
+        if (
+          selectedDevice !== identity ||
+          selectedAdb !== adb ||
+          deviceRoot !== base ||
+          !vscode.workspace.workspaceFolders?.some(
+            (item) => item.uri.fsPath === base,
+          )
+        )
+          throw new Error("Device selection changed");
+        const sdk = await discoverSdk(base);
+        if (!sdk || (await realpath(sdk.adb)) !== adb)
+          throw new Error("Android SDK changed: select the device again");
+      };
+      await guard();
+      await verifyDevice(adb, identity, AbortSignal.timeout(15000));
+      const controller = new AbortController();
+      const queue = new ReloadCoordinator(
+        async (_, changes) => {
+          androidState = vscode.l10n.t("Building Android");
+          panel.refresh();
+          const started = performance.now();
+          await runAndroidReload(
+            base,
+            adb,
+            identity,
+            plan,
+            controller.signal,
+            guard,
+            (line) => output.append(line),
           );
+          androidState = vscode.l10n.t("Android application updated");
+          output.appendLine(
+            JSON.stringify({
+              reload: "android",
+              changes: changes.length,
+              elapsedMs: Math.round(performance.now() - started),
+            }),
+          );
+          panel.refresh();
+        },
+        (error) => {
+          output.appendLine(redact(String(error)));
+          void stopAndroidReload().then(() => {
+            androidState = vscode.l10n.t("Reload failed; review Android state");
+            panel.refresh();
+          });
+        },
+        800,
+      );
+      androidQueue = queue;
+      androidAbort = controller;
+      androidWatcher = vscode.workspace.createFileSystemWatcher(
+        new vscode.RelativePattern(base, "**/*"),
+      );
+      const accept = (uri: vscode.Uri) => {
+        if (uri.scheme !== "file" || controller.signal.aborted) return;
+        const path = relative(base, uri.fsPath);
+        const impact = androidImpact(path, plan.sourceModule);
+        if (impact === "source") queue.push("android", path);
+        if (impact === "review") {
+          output.appendLine(vscode.l10n.t("Reload paused: review changes"));
+          void stopAndroidReload();
         }
       };
-      ctx.subscriptions.push(
-        watcher.onDidChange(accept),
-        watcher.onDidCreate(accept),
-        watcher.onDidDelete(accept),
-      );
+      androidWatcher.onDidChange(accept);
+      androidWatcher.onDidCreate(accept);
+      androidWatcher.onDidDelete(accept);
+      androidState = vscode.l10n.t("Watching Android source");
+    } finally {
+      androidBusy = false;
     }
-    auto = true;
   });
   if (launcher.visible) openFromSidebar();
 }

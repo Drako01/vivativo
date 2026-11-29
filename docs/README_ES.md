@@ -46,3 +46,7 @@ El botón Abrir ventana flotante utiliza las ventanas auxiliares nativas de VS C
 Live View interactivo incluye Atrás, Inicio, Aplicaciones recientes, Enter y Retroceso. Con el Canvas enfocado se pueden usar Escape, Enter y Retroceso. No se transmite texto arbitrario ni portapapeles; falta la validación física.
 
 Live View muestra la tasa local de renderizado y registra métricas agregadas de paquetes y confirmaciones en el canal de salida Vivativo. Los cierres de transporte conocidos permiten reintentar con nueva autorización; no se reintenta ante limpieza incierta o fallos de integridad. No son mediciones de latencia extremo a extremo.
+
+## Recarga inteligente
+
+La recarga del workspace serializa reinicios de servicios administrados y delega HMR nativo. Los cambios de configuración pausan la ejecución. Android Smart Reload revisa una tarea assemble debug y metadata de APK existente del módulo seleccionado. En POSIX observa código fuente, compila y recién después reinstala con install -r, verificando el plan y el emulador. Ante fallos pausa; Windows sigue en modo revisión por ownership pendiente. No es hot-swap de Android.
