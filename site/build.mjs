@@ -1,14 +1,17 @@
 // Generates the deployable website. Edit files in site/, then run
-// `pnpm build:landing`; upload the contents of landing/ to the web root.
+// `pnpm build:landing` (it runs on tsx to share the extension's icons); upload the contents of landing/ to the web root.
 import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import prettier from "prettier";
 import home from "./pages/index.mjs";
+import * as iconModule from "../packages/extension/src/control-panel-icons.ts";
 import { textPages } from "./pages/legal.mjs";
 import { page, LEGAL, SITE } from "./layout.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+// The extension compiles to CommonJS, which exposes it as a default export.
+const icons = iconModule.default ?? iconModule;
 // Brand assets keep a single source in assets/brand.
 const BRAND = [
   "vivativo-mark.svg",
@@ -33,7 +36,7 @@ const notFound = {
 
 export async function buildLanding(output = join(root, "landing")) {
   const license = await readFile(join(root, "LICENSE"), "utf8");
-  const pages = [home, ...textPages(license), notFound];
+  const pages = [home(icons), ...textPages(license), notFound];
   for (const [file] of LEGAL)
     if (!pages.some((entry) => entry.file === file))
       throw new Error("Missing legal page " + file);
