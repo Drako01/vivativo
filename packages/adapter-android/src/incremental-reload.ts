@@ -4,6 +4,7 @@ import { prepareGradleBuild, runGradleBuild } from "./gradle";
 import { resolveApk } from "./metadata";
 import { deployApk } from "./deploy";
 import { verifyDevice, type DeviceIdentity } from "./adb";
+import type { WindowsHelper } from "../../runtime/src/windows-helper";
 
 export function reloadVariant(task: string): {
   module: string;
@@ -89,6 +90,7 @@ export async function runAndroidReload(
     deploy: deployApk,
     verify: verifyDevice,
   },
+  windowsHelper?: WindowsHelper,
 ) {
   const check = async () => {
     signal.throwIfAborted();
@@ -116,6 +118,8 @@ export async function runAndroidReload(
     plan.gradle.digest,
     signal,
     log,
+    process.env,
+    windowsHelper,
   );
   await check();
   await ops.verify(adb, identity, signal);

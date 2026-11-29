@@ -54,6 +54,10 @@ import {
   validAssembleTask,
 } from "../../adapter-android/src/gradle";
 
+import { verifyWindowsHelper } from "../../runtime/src/windows-helper";
+
+declare const __VIVATIVO_WINDOWS_HELPER_SHA256__: string;
+
 let cleanup: () => Promise<void> = async () => {};
 class Launcher implements vscode.TreeDataProvider<vscode.TreeItem> {
   getTreeItem(item: vscode.TreeItem): vscode.TreeItem {
@@ -94,6 +98,17 @@ function trusted() {
   if (!vscode.workspace.isTrusted) throw new Error("Workspace Trust required");
 }
 export function activate(ctx: vscode.ExtensionContext) {
+  const windowsHelper = __VIVATIVO_WINDOWS_HELPER_SHA256__
+    ? {
+        extensionRoot: ctx.extensionPath,
+        sha256: __VIVATIVO_WINDOWS_HELPER_SHA256__,
+      }
+    : undefined;
+  const checkGradleHost = async () => {
+    if (process.platform !== "win32") return;
+    if (!windowsHelper) throw new Error("windows-job-helper-unavailable");
+    await verifyWindowsHelper(windowsHelper);
+  };
   const output = vscode.window.createOutputChannel("Vivativo");
   const launcher = vscode.window.createTreeView("vivativo.services", {
     treeDataProvider: new Launcher(),
@@ -611,14 +626,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       const plan = await prepareGradleBuild(folder.uri.fsPath, project, task);
       output.appendLine(redact(JSON.stringify(plan, null, 2)));
       output.show();
-      if (process.platform === "win32") {
-        void vscode.window.showWarningMessage(
-          vscode.l10n.t(
-            "Gradle plan reviewed. Managed Windows build cancellation is not yet verified; no build was started.",
-          ),
-        );
-        return;
-      }
+      await checkGradleHost();
       const approve = vscode.l10n.t("Approve Gradle build");
       if (
         (await vscode.window.showWarningMessage(
@@ -654,6 +662,8 @@ export function activate(ctx: vscode.ExtensionContext) {
               plan.digest,
               controller.signal,
               (line) => output.append(line),
+              process.env,
+              windowsHelper,
             );
             await gradleRunning;
             output.appendLine(vscode.l10n.t("Gradle build succeeded"));
@@ -1138,15 +1148,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       const plan = await prepareAndroidReload(base, project, task, chosen.path);
       output.appendLine(redact(JSON.stringify(plan, null, 2)));
       output.show();
-      if (process.platform === "win32") {
-        androidState = vscode.l10n.t("Windows build ownership pending");
-        void vscode.window.showWarningMessage(
-          vscode.l10n.t(
-            "Gradle plan reviewed. Managed Windows build cancellation is not yet verified; no build was started.",
-          ),
-        );
-        return;
-      }
+      await checkGradleHost();
       const enable = vscode.l10n.t("Enable Android Smart Reload");
       if (
         (await vscode.window.showWarningMessage(
@@ -1192,6 +1194,8 @@ export function activate(ctx: vscode.ExtensionContext) {
             controller.signal,
             guard,
             (line) => output.append(line),
+            undefined,
+            windowsHelper,
           );
           androidState = vscode.l10n.t("Android application updated");
           output.appendLine(
