@@ -118,5 +118,8 @@
   "Capture one screen image from {0}? It may contain sensitive data.": "¿Capturar una imagen de pantalla de {0}? Puede contener datos sensibles.",
   "Android snapshot": "Captura Android",
   "Focus the Android display to type ASCII characters or use navigation keys. No paste or IME.": "Enfocá la pantalla Android para escribir caracteres ASCII o navegar. Sin pegado ni IME.",
-  "Mirror and control {0} for up to {1} minutes? Touch, navigation and typed ASCII characters act on this emulator. No recording or clipboard is enabled.": "¿Mostrar y controlar {0} durante hasta {1} minutos? Los gestos, la navegación y los caracteres ASCII escritos actúan en este emulador. Sin grabación ni portapapeles."
+  "Mirror and control {0} for up to {1} minutes? Touch, navigation and typed ASCII characters act on this emulator. No recording or clipboard is enabled.": "¿Mostrar y controlar {0} durante hasta {1} minutos? Los gestos, la navegación y los caracteres ASCII escritos actúan en este emulador. Sin grabación ni portapapeles.",
+  "Additional Android modules (comma-separated, optional)": "Módulos Android adicionales (separados por comas, opcional)",
+  "Enter valid relative module paths": "Ingresá rutas relativas válidas de módulos",
+  "Build {0} and reinstall {1} on {2} after changes in {3}? Gradle runs project code. Installation uses install -r. Configuration changes or failures pause reload.": "¿Compilar {0} y reinstalar {1} en {2} tras cambios en {3}? Gradle ejecuta código del proyecto. La instalación usa install -r. Los cambios de configuración o fallos pausan la recarga."
 }

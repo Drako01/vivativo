@@ -213,6 +213,10 @@ A separately approved ADB screenshot is available from the Control Panel and aft
 
 Interactive Live View accepts single printable ASCII characters using the pinned scrcpy INJECT_TEXT wire format and adds arrow navigation and forward delete. Keyboard and touch share the bounded queue, with device, trust and focus checks before input. Clipboard, paste, IME and modifier shortcuts remain disabled. Tab retains native Webview focus navigation. F06 remains in progress pending real emulator keyboard acceptance and broader character support.
 
+## Explicit multi-module Android Smart Reload
+
+Android Smart Reload can include up to 16 explicitly selected Gradle dependency module paths in addition to the target APK module. The reviewed plan binds canonical source paths and build metadata hashes; each build/deploy rechecks these values. Changes in the selected source trees trigger the same approved debug assemble and install pipeline. Unselected modules and generated outputs do not trigger redeploy; configuration changes pause it. G01/G03/G05/G06 remain in progress: automatic dependency graph discovery, Compose-specific behavior and physical pilot evidence are pending.
+
 ## Release blockers
 
 - C04: Windows process tree ownership and safe batch runner.

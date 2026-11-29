@@ -15,3 +15,5 @@ Longer Live View sessions remain explicitly bounded; the remote timeout includes
 Snapshot recovery requires separate approval and verifies the selected device before and after capture. PNG size and dimensions are bounded; the local Webview disables scripts and no recording is written to disk. Structural checks do not constitute a complete PNG decoder validation. Integrity and uncertain-cleanup errors do not offer recovery.
 
 Focused text injection accepts only one printable ASCII character per event, through the bounded serialized control queue with trust, device and active-panel checks. No clipboard access, logging of typed characters, paste, IME or arbitrary commands are introduced.
+
+Additional Android reload modules require explicit approval, bounded relative paths inside the selected Gradle project, canonical source directories and build metadata fingerprints. Alias paths are rejected. These checks do not attest arbitrary Gradle plugins or all transitive dependencies.

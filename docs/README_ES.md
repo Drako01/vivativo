@@ -64,3 +64,5 @@ Live View ofrece sesiones autorizadas de 2, 10 o 30 minutos. Las pruebas física
 El panel permite capturar una imagen Android de solo lectura mediante ADB, también como recuperación ante determinados fallos de Live View. No es streaming interactivo. La aceptación física sigue pendiente.
 
 Live View interactivo acepta caracteres ASCII escritos con foco, flechas y borrado hacia adelante. Sin portapapeles, pegado ni IME. La aceptación física sigue pendiente.
+
+Android Smart Reload permite indicar módulos adicionales de Gradle separados por comas, por ejemplo `core/ui,feature/login`. Se revisan las rutas y los archivos de compilación antes de actualizar el APK debug. No implica detección automática de dependencias ni Compose Hot Reload.

@@ -18,6 +18,7 @@ import {
   reloadVariant,
   runAndroidReload,
 } from "../../adapter-android/src/incremental-reload";
+import { parseReloadModules } from "../../adapter-android/src/reload-modules";
 import { redact } from "../../runtime/src/redact";
 import { readBoundedFile } from "../../runtime/src/bounded-file";
 import { discoverJdk, discoverSdk } from "../../adapter-android/src/discovery";
@@ -1301,7 +1302,27 @@ export function activate(ctx: vscode.ExtensionContext) {
         { placeHolder: vscode.l10n.t("Select existing debug APK metadata") },
       );
       if (!chosen) return;
-      const plan = await prepareAndroidReload(base, project, task, chosen.path);
+      const extra = await vscode.window.showInputBox({
+        prompt: vscode.l10n.t(
+          "Additional Android modules (comma-separated, optional)",
+        ),
+        placeHolder: "core/ui,feature/login",
+        validateInput: (value) => {
+          try {
+            parseReloadModules(value);
+          } catch {
+            return vscode.l10n.t("Enter valid relative module paths");
+          }
+        },
+      });
+      if (extra === undefined) return;
+      const plan = await prepareAndroidReload(
+        base,
+        project,
+        task,
+        chosen.path,
+        parseReloadModules(extra),
+      );
       output.appendLine(redact(JSON.stringify(plan, null, 2)));
       output.show();
       await checkGradleHost();
@@ -1309,10 +1330,11 @@ export function activate(ctx: vscode.ExtensionContext) {
       if (
         (await vscode.window.showWarningMessage(
           vscode.l10n.t(
-            "Build {0} and reinstall {1} on {2} after source changes? Gradle runs project code. Installation uses install -r. Changes to configuration or failures pause reload.",
+            "Build {0} and reinstall {1} on {2} after changes in {3}? Gradle runs project code. Installation uses install -r. Configuration changes or failures pause reload.",
             task,
             plan.artifact.applicationId,
             identity.avd,
+            [plan.sourceModule, ...plan.reviewedModules.sources].join(", "),
           ),
           { modal: true },
           enable,
@@ -1380,7 +1402,11 @@ export function activate(ctx: vscode.ExtensionContext) {
       const accept = (uri: vscode.Uri) => {
         if (uri.scheme !== "file" || controller.signal.aborted) return;
         const path = relative(base, uri.fsPath);
-        const impact = androidImpact(path, plan.sourceModule);
+        const impact = androidImpact(
+          path,
+          plan.sourceModule,
+          plan.reviewedModules.sources,
+        );
         if (impact === "source") queue.push("android", path);
         if (impact === "review") {
           output.appendLine(vscode.l10n.t("Reload paused: review changes"));
