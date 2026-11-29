@@ -13,6 +13,7 @@ import { serviceSchema } from "../../packages/contracts/src/manifest";
 import { probePostgres } from "../../packages/runtime/src/postgres-probe";
 import { probeRedis } from "../../packages/runtime/src/redis-probe";
 import { probeMysql } from "../../packages/runtime/src/mysql-probe";
+import { probeMongodb } from "../../packages/runtime/src/mongodb-probe";
 
 // Point these only at a disposable server; scripts/test-databases.mjs does.
 const engine = process.env.VIVATIVO_TEST_DB_ENGINE;
@@ -25,6 +26,7 @@ const clients: Record<AuthenticatedEngine, [DatabaseProbe, string]> = {
   postgresql: [probePostgres, "postgres"],
   mysql: [probeMysql, "root"],
   mariadb: [probeMysql, "root"],
+  mongodb: [probeMongodb, "root"],
   redis: [probeRedis, ""],
   valkey: [probeRedis, ""],
 };
@@ -50,7 +52,8 @@ test(
       probe(binding, { username, password: "wrong-password" }, signal()),
       { message: "database-authentication-failed" },
     );
-    if (username)
+    // MongoDB creates databases lazily, so only SQL engines report it.
+    if (username && engine !== "mongodb")
       await assert.rejects(
         probe(binding, { ...credential, database: "missing" }, signal()),
         { message: "database-not-found" },

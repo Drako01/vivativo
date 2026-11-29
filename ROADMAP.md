@@ -241,6 +241,10 @@ The `docker-compose` adapter starts one declared service with `up --wait` in Com
 
 The manifest draft now proposes a `docker-compose` service for each database found in a Compose file and, when exactly one literal loopback-reachable TCP port is published for the engine's standard port, a `database` attachment that depends on it. Variables, ranges and ambiguous mappings produce no attachment. No dependency between application services and databases is invented. B05 and B07 stay at their previous states pending Extension Host acceptance.
 
+## Authenticated MongoDB readiness
+
+MongoDB attachments with a stored credential become ready after the pinned `mongodb` 6.x driver authenticates and runs `ping`. It connects directly to the approved endpoint and never follows replica set members elsewhere; credentials are not placed in a connection string. Authentication and permission errors fail immediately with fixed codes. CI runs a disposable MongoDB 8.0.13 container. The 6.x line keeps the Node version of the minimum supported VS Code. DB03 and J05 remain in progress: TLS, SQL Server, replica set discovery and read-only inspection are pending.
+
 ## Release blockers
 
 - C04: Windows process tree ownership and safe batch runner.

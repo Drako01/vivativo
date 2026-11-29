@@ -18,6 +18,7 @@ export const authenticatedEngines = [
   "postgresql",
   "mysql",
   "mariadb",
+  "mongodb",
   "redis",
   "valkey",
 ] as const;

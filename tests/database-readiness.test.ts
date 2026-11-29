@@ -31,7 +31,7 @@ const database = (engine = "postgresql", timeoutMs = 2000, port = 5432) =>
 test("unsupported engines and missing credentials stay unverified", async () => {
   const never: DatabaseProbe = async () => assert.fail("must not connect");
   const check = databaseCheck(source, { postgresql: never });
-  assert.deepEqual(await check("db", database("mongodb"), signal()), {
+  assert.deepEqual(await check("db", database("sqlserver"), signal()), {
     verified: false,
     reason: "database-engine-not-supported",
   });
@@ -176,7 +176,7 @@ test("approval lists only endpoints that will receive a credential", () => {
       profiles: { dev: { services: ["db", "cache", "other"] } },
       services: {
         db: database(),
-        cache: database("mongodb"),
+        cache: database("sqlserver"),
         other: database("postgresql", 2000, 6000),
       },
     }),
