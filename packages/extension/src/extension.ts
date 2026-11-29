@@ -713,7 +713,11 @@ export function activate(ctx: vscode.ExtensionContext) {
       const approve = vscode.l10n.t("Send navigation key");
       if (
         (await vscode.window.showWarningMessage(
-          vscode.l10n.t("Send {0} to emulator {1}?", choice.label, identity.avd),
+          vscode.l10n.t(
+            "Send {0} to emulator {1}?",
+            choice.label,
+            identity.avd,
+          ),
           { modal: true },
           approve,
         )) !== approve

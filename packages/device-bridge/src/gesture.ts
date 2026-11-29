@@ -39,7 +39,11 @@ export class GestureTracker {
     const point = this.active;
     this.active = undefined;
     if (point && this.frame)
-      return { action: "cancel", point: { ...point }, frame: { ...this.frame } };
+      return {
+        action: "cancel",
+        point: { ...point },
+        frame: { ...this.frame },
+      };
   }
 
   accept(
