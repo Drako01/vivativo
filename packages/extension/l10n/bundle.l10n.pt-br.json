@@ -148,5 +148,6 @@
   "Folder: {0}": "Pasta: {0}",
   "Declared databases: {0}": "Bancos de dados declarados: {0}",
   "none": "nenhum",
-  "Migrations change data and Vivativo cannot undo them. Make sure you have a backup.": "Migrações alteram dados e o Vivativo não pode desfazê-las. Confirme que você tem um backup."
+  "Migrations change data and Vivativo cannot undo them. Make sure you have a backup.": "Migrações alteram dados e o Vivativo não pode desfazê-las. Confirme que você tem um backup.",
+  "Additional Android modules detected from Gradle files; review them": "Módulos Android adicionais detectados nos arquivos do Gradle; revise-os"
 }

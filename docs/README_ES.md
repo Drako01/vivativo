@@ -82,3 +82,5 @@ Los servicios Go pueden declarar `go: { package: ./cmd/server }`: se compila un 
 Marcá los jobs que modifican datos con `kind: job` y `migration: true`. Vivativo pide una confirmación aparte antes de cada ejecución y bloquea a los dependientes si no se aprueba o falla.
 
 Cada ejecución de un pull request adjunta el artefacto **vivativo-vsix** en el job de integración de Windows. Descargalo, descomprimilo e instalalo con `code --install-extension vivativo-<version>.vsix`. Para compilarlo en Windows x64: `pnpm package:vsix`. Son versiones de desarrollo sin publicar.
+
+Smart Reload propone los módulos dependientes que encuentra en los scripts de Gradle. No detecta los accesores `projects.*` ni las dependencias agregadas por plugins de convención; agregalos a mano.
