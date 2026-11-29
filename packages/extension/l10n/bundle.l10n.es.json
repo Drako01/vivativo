@@ -108,5 +108,9 @@
   "Choose emulator ownership": "Elegir gestión del emulador",
   "Boot {0} on port {1} as a managed emulator? Stop Workspace closes this instance without wiping its data.": "¿Iniciar {0} en el puerto {1} como emulador administrado? Detener workspace cierra esta instancia sin borrar sus datos.",
   "Boot {0} on port {1}? It remains an external emulator; cancellation only stops waiting.": "¿Iniciar {0} en el puerto {1}? Sigue siendo externo; cancelar solo interrumpe la espera.",
-  "Boot AVD": "Iniciar AVD"
+  "Boot AVD": "Iniciar AVD",
+  "{0} minutes": "{0} minutos",
+  "Choose Live View duration": "Elegir duración de Live View",
+  "Mirror and control {0} for up to {1} minutes? Touch and navigation act on this emulator. No recording or clipboard is enabled.": "¿Mostrar y controlar {0} durante hasta {1} minutos? Los gestos y la navegación actúan sobre este emulador. No hay grabación ni portapapeles.",
+  "Mirror {0} for up to {1} minutes? The display may contain sensitive data. No recording or control is enabled.": "¿Mostrar {0} durante hasta {1} minutos? La pantalla puede contener datos sensibles. Sin grabación ni control."
 }

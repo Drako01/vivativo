@@ -133,3 +133,5 @@ A Windows native Job Object supervisor is under development. Its isolated integr
 For Windows x64 managed services, use a reviewed absolute executable path or a bare executable name resolved from absolute PATH entries. The resolved executable identity is displayed during plan review. No implicit working-directory lookup or batch/shell fallback is used. npm/pnpm batch shims need an explicit reviewed native executable and arguments instead.
 
 Boot Installed AVD now offers explicit managed or external ownership. Managed boot uses the native Windows x64 supervisor or POSIX process group, streams startup diagnostics and closes only its owned emulator on Stop Workspace or deactivation. External boot remains unmanaged. No data wipe or AVD deletion is requested. Real emulator lifecycle acceptance remains pending.
+
+Live View offers 2, 10 or 30 minute approved sessions. The host allows a brief graceful shutdown before stopping its owned ADB launcher. Actual long-session and external interactive fallback acceptance remain pending.

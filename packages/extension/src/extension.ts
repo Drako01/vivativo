@@ -51,6 +51,7 @@ import {
 } from "../../device-bridge/src/scrcpy-pin";
 import { showLivePreview } from "./live-preview";
 import { canOfferPreviewRetry } from "../../device-bridge/src/recovery";
+import { LIVE_VIEW_DURATIONS } from "../../device-bridge/src/server-session";
 import { ControlPanel } from "./control-panel";
 import {
   prepareGradleBuild,
@@ -937,6 +938,14 @@ export function activate(ctx: vscode.ExtensionContext) {
         { placeHolder: vscode.l10n.t("Choose Android Live View mode") },
       );
       if (!mode) return;
+      const duration = await vscode.window.showQuickPick(
+        LIVE_VIEW_DURATIONS.map((seconds) => ({
+          label: vscode.l10n.t("{0} minutes", seconds / 60),
+          seconds,
+        })),
+        { placeHolder: vscode.l10n.t("Choose Live View duration") },
+      );
+      if (!duration) return;
       const approve = mode.interactive
         ? vscode.l10n.t("Start interactive Live View")
         : vscode.l10n.t("Start read-only Live View");
@@ -944,12 +953,14 @@ export function activate(ctx: vscode.ExtensionContext) {
         (await vscode.window.showWarningMessage(
           mode.interactive
             ? vscode.l10n.t(
-                "Mirror and control {0} for up to two minutes? Touch gestures and navigation keys will act on this emulator. The display may contain sensitive data; no recording or clipboard is enabled.",
+                "Mirror and control {0} for up to {1} minutes? Touch and navigation act on this emulator. No recording or clipboard is enabled.",
                 identity.avd,
+                duration.seconds / 60,
               )
             : vscode.l10n.t(
-                "Mirror {0} for up to two minutes? The verified scrcpy server will be staged on this emulator. The display may contain sensitive data; no recording or control is enabled.",
+                "Mirror {0} for up to {1} minutes? The display may contain sensitive data. No recording or control is enabled.",
                 identity.avd,
+                duration.seconds / 60,
               ),
           { modal: true },
           approve,
@@ -964,6 +975,15 @@ export function activate(ctx: vscode.ExtensionContext) {
         (await realpath(sdk.adb)) !== adb
       )
         throw new Error("Device selection changed");
+      const guard = () => {
+        trusted();
+        if (
+          selectedDevice !== identity ||
+          deviceRoot !== folder.uri.fsPath ||
+          selectedAdb !== adb
+        )
+          throw new Error("Device selection changed");
+      };
       const controller = new AbortController();
       liveAbort = controller;
       liveRunning = showLivePreview(
@@ -971,22 +991,14 @@ export function activate(ctx: vscode.ExtensionContext) {
         identity,
         bytes,
         controller,
-        mode.interactive
-          ? () => {
-              trusted();
-              if (
-                selectedDevice !== identity ||
-                deviceRoot !== folder.uri.fsPath ||
-                selectedAdb !== adb
-              )
-                throw new Error("Device selection changed");
-            }
-          : undefined,
+        mode.interactive ? guard : undefined,
         (metrics) => {
           output.appendLine(
             "Android Live View metrics: " + JSON.stringify(metrics),
           );
         },
+        duration.seconds,
+        guard,
       );
       await liveRunning;
     } catch (error) {

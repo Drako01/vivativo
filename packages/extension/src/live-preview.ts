@@ -28,6 +28,8 @@ export async function showLivePreview(
   controller: AbortController,
   approveInput?: () => void,
   report?: (metrics: StreamReport) => void,
+  seconds = 120,
+  guard: () => void = () => {},
 ): Promise<void> {
   const signal = controller.signal;
   signal.throwIfAborted();
@@ -150,6 +152,7 @@ export async function showLivePreview(
       signal,
       async (event) => {
         signal.throwIfAborted();
+        guard();
         metrics.receive(event);
         if (approveInput) {
           approveInput();
@@ -173,6 +176,7 @@ export async function showLivePreview(
             sender = send;
           }
         : undefined,
+      seconds,
     );
     if (!signal.aborted) throw new Error("scrcpy-video-ended");
   } catch (error) {

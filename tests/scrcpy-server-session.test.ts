@@ -4,6 +4,7 @@ import { sessionPlan } from "../packages/device-bridge/src/adb-tunnel";
 import { SCRCPY_PIN } from "../packages/device-bridge/src/scrcpy-pin";
 import {
   remoteHashMatches,
+  validateLiveDuration,
   runScrcpyVideo,
   serverLaunchArgs,
 } from "../packages/device-bridge/src/server-session";
@@ -18,7 +19,7 @@ test("server launch uses canonical bounded video-only arguments", () => {
     identity.serial,
     "shell",
     "timeout",
-    "120",
+    "150",
     "env",
   ]);
   assert.ok(args.includes("control=false"));
@@ -57,4 +58,21 @@ test("unverified server bytes fail before any ADB execution", async () => {
     ),
     /integrity-mismatch/,
   );
+});
+
+test("only explicitly bounded Live View durations are accepted", () => {
+  const plan = sessionPlan(42);
+  for (const seconds of [120, 600, 1800]) {
+    validateLiveDuration(seconds);
+    assert.equal(
+      serverLaunchArgs(identity, plan, seconds)[4],
+      String(seconds + 30),
+    );
+  }
+  for (const seconds of [0, 121, 3600, Infinity, NaN]) {
+    assert.throws(
+      () => serverLaunchArgs(identity, plan, seconds),
+      /scrcpy-duration-not-allowed/,
+    );
+  }
 });

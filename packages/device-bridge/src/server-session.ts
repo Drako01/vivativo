@@ -13,10 +13,19 @@ import { assertPinnedServer, SCRCPY_PIN } from "./scrcpy-pin";
 import { readLoopbackVideo, type ControlSender } from "./video-reader";
 import type { VideoEvent } from "./video-framing";
 
+export const LIVE_VIEW_DURATIONS = [120, 600, 1800] as const;
+
+export function validateLiveDuration(seconds: number): void {
+  if (!LIVE_VIEW_DURATIONS.some((value) => value === seconds))
+    throw new Error("scrcpy-duration-not-allowed");
+}
+
 export function serverLaunchArgs(
   identity: DeviceIdentity,
   plan: ReturnType<typeof sessionPlan>,
+  seconds = 120,
 ): string[] {
+  validateLiveDuration(seconds);
   const canonical = sessionPlan(Number.parseInt(plan.id, 16), plan.control);
   if (
     plan.id !== canonical.id ||
@@ -30,7 +39,7 @@ export function serverLaunchArgs(
     identity.serial,
     "shell",
     "timeout",
-    "120",
+    String(seconds + 30),
     "env",
     ...canonical.serverArgs,
   ];
@@ -52,7 +61,9 @@ export async function runScrcpyVideo(
   signal: AbortSignal,
   sink: (event: VideoEvent) => Promise<void>,
   onControl?: (send: ControlSender) => void,
+  seconds = 120,
 ): Promise<void> {
+  validateLiveDuration(seconds);
   signal.throwIfAborted();
   const bytes = Buffer.from(approvedBytes);
   assertPinnedServer(bytes);
@@ -61,7 +72,7 @@ export async function runScrcpyVideo(
   const bounded = AbortSignal.any([
     signal,
     controller.signal,
-    AbortSignal.timeout(120000),
+    AbortSignal.timeout(seconds * 1000),
   ]);
   let tunnel: Awaited<ReturnType<typeof openVideoTunnel>> | undefined;
   let owned: OwnedProcess | undefined;
@@ -100,14 +111,14 @@ export async function runScrcpyVideo(
     launchAttempted = true;
     owned = await startProcess(
       adb,
-      serverLaunchArgs(identity, plan),
+      serverLaunchArgs(identity, plan, seconds),
       staging,
-      bounded,
+      controller.signal,
       () => {},
     );
     void owned.exit.then((code) => {
       exited = true;
-      normalExit = code === 0 && !bounded.aborted;
+      normalExit = code === 0 && !controller.signal.aborted;
     });
     const startupDeadline = Date.now() + 20000;
     let received = false;
@@ -149,7 +160,7 @@ export async function runScrcpyVideo(
   } finally {
     // Closing the socket (in readLoopbackVideo) allows a normal server exit.
     // Never kill a remote PID or a process by its name.
-    if (owned && !exited) await Promise.race([owned.exit, delay(2000)]);
+    if (owned && !exited) await Promise.race([owned.exit, delay(3000)]);
     const remoteStopped = !launchAttempted || normalExit;
     controller.abort();
     if (owned) {
