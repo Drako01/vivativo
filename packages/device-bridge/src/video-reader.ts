@@ -53,7 +53,8 @@ function sender(socket: Socket, signal: AbortSignal): ControlSender {
     signal.throwIfAborted();
     if (busy || socket.destroyed || !socket.writable)
       throw new Error("scrcpy-control-unavailable");
-    const bytes = "key" in packet ? encodeKeyPress(packet) : encodeTouch(packet);
+    const bytes =
+      "key" in packet ? encodeKeyPress(packet) : encodeTouch(packet);
     busy = true;
     const bounded = AbortSignal.any([signal, AbortSignal.timeout(2000)]);
     try {
