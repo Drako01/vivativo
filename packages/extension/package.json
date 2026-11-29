@@ -120,6 +120,11 @@
         "command": "vivativo.androidLiveView",
         "title": "%command.androidLiveView%",
         "category": "Vivativo"
+      },
+      {
+        "command": "vivativo.androidNavigate",
+        "title": "%command.androidNavigate%",
+        "category": "Vivativo"
       }
     ],
     "viewsContainers": {

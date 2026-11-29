@@ -84,6 +84,8 @@ services:
 
 See [database management](docs/database-management.md) for engine evidence, external attachment and planned authenticated health. A database dependency is not proof of a running or healthy instance.
 
+The Navigate Selected Android Emulator command sends an individually approved Back, Home or Recent Apps key through ADB. Live View remains read-only; touch encoding is not yet connected to the control transport.
+
 ## Product direction
 
 - Android lifecycle: SDK/JDK discovery, AVD creation, Gradle build, install and interactive Live View.

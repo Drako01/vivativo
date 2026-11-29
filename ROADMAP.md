@@ -49,7 +49,7 @@
 | F03 | in-progress |
 | F04 | in-progress |
 | F05 | in-progress |
-| F06 | planned     |
+| F06 | in-progress |
 | F07 | planned     |
 | F08 | planned     |
 | G01 | in-progress |
@@ -152,6 +152,10 @@ Validate the selected server bytes locally and again on the selected emulator, s
 ## Experimental read-only Android Live View
 
 The extension exposes an explicitly approved, local emulator preview using the exact pinned scrcpy server supplied by the user. H.264 Annex B packets are adapted to WebCodecs with SPS-derived codec identifiers, keyframe gating, bounded configuration and relative timestamps. A nonce-only CSP, strict acknowledgement messages, a bounded decoder queue and panel visibility cancellation limit the preview surface. F01 remains blocked and F04/H06 remain in progress pending real VS Code host tests, codec compatibility, visual evidence and security review. No input, clipboard or recording is enabled.
+
+## Android navigation and gesture contract
+
+A separate explicitly approved command sends Back, Home or Recent Apps through ADB to the selected emulator, with identity and workspace approval revalidation. A generation-bound single-pointer gesture tracker maps aspect-fit coordinates, cancels on rotation or leaving the display and serializes the pinned scrcpy touch packet. F05/F06 remain in progress: the gesture encoder is not connected to a live control socket; keyboard text, transport isolation and real device acceptance remain pending. Live View itself remains read-only.
 
 ## Release blockers
 

@@ -21,6 +21,10 @@ import {
 } from "../../adapter-android/src/adb";
 import { deployApk } from "../../adapter-android/src/deploy";
 import {
+  navigateAndroid,
+  type Navigation,
+} from "../../adapter-android/src/navigation";
+import {
   readAppLogcat,
   validApplicationId,
 } from "../../adapter-android/src/logcat";
@@ -682,6 +686,65 @@ export function activate(ctx: vscode.ExtensionContext) {
         }
       },
     );
+  });
+  let navigationBusy = false;
+  command("androidNavigate", async () => {
+    trusted();
+    if (navigationBusy) throw new Error("android-navigation-in-progress");
+    navigationBusy = true;
+    try {
+      const folder = await selectRoot();
+      const identity = selectedDevice;
+      const adb = selectedAdb;
+      if (!identity || !adb || deviceRoot !== folder.uri.fsPath)
+        throw new Error("Select emulator for this workspace first");
+      const sdk = await discoverSdk(folder.uri.fsPath);
+      if (!sdk || (await realpath(sdk.adb)) !== adb)
+        throw new Error("Android SDK changed: select the device again");
+      const choices: { label: string; action: Navigation }[] = [
+        { label: vscode.l10n.t("Back"), action: "back" },
+        { label: vscode.l10n.t("Home"), action: "home" },
+        { label: vscode.l10n.t("Recent apps"), action: "overview" },
+      ];
+      const choice = await vscode.window.showQuickPick(choices, {
+        placeHolder: vscode.l10n.t("Select Android navigation action"),
+      });
+      if (!choice) return;
+      const approve = vscode.l10n.t("Send navigation key");
+      if (
+        (await vscode.window.showWarningMessage(
+          vscode.l10n.t(
+            "Send {0} to emulator {1}?",
+            choice.label,
+            identity.avd,
+          ),
+          { modal: true },
+          approve,
+        )) !== approve
+      )
+        return;
+      await navigateAndroid(
+        adb,
+        identity,
+        choice.action,
+        AbortSignal.timeout(15000),
+        async () => {
+          trusted();
+          if (
+            selectedDevice !== identity ||
+            deviceRoot !== folder.uri.fsPath ||
+            selectedAdb !== adb ||
+            (await realpath(sdk.adb)) !== adb
+          )
+            throw new Error("Device selection changed");
+        },
+      );
+      output.appendLine(
+        vscode.l10n.t("Navigation key sent to {0}", identity.avd),
+      );
+    } finally {
+      navigationBusy = false;
+    }
   });
   command("androidLiveView", async () => {
     trusted();
