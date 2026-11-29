@@ -468,6 +468,10 @@ export class Session {
     if (folder)
       await rm(folder, { recursive: true, force: true }).catch(() => undefined);
   }
+  /** Whether Smart Reload watches this service. */
+  manifestHasWatch(id: string): boolean {
+    return !!this.manifest.services[id]?.watch;
+  }
   get profileId() {
     return this.profile;
   }

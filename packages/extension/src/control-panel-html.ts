@@ -6,6 +6,7 @@ export const PANEL_ACTIONS = [
   "stop",
   "restart",
   "toggleReload",
+  "serviceReload",
   "androidSmartReload",
   "web",
   "doctor",
@@ -70,7 +71,12 @@ export interface PanelState {
   profile: string;
   reload: boolean;
   androidReload: string;
-  services: { name: string; phase: string; ownership: string }[];
+  services: {
+    name: string;
+    phase: string;
+    ownership: string;
+    reload?: string;
+  }[];
 }
 
 export interface PanelLabels {
@@ -129,7 +135,7 @@ const api = acquireVsCodeApi();
 const el = id => document.getElementById(id);
 const groups = [
   ["scan","generateManifest","review","start","stop","restart"],
-  ["toggleReload","androidSmartReload","web","doctor","serviceLogs","exportDiagnostics"],
+  ["toggleReload","serviceReload","androidSmartReload","web","doctor","serviceLogs","exportDiagnostics"],
   ["android","androidImages","listAvds","createAvd","bootAvd","buildAndroid","deployAndroid"],
   ["androidLiveView","androidSnapshot","androidSaveScreenshot","androidNavigate","androidLogcat","androidFollowLogcat"],
   ["databaseCredentials"]
@@ -191,7 +197,7 @@ function render(next) {
   el("serviceList").replaceChildren();
   for (const service of state.services) {
     const item = document.createElement("li");
-    item.textContent = [service.name,service.phase,service.ownership].filter(Boolean).join(" · ");
+    item.textContent = [service.name,service.phase,service.ownership,service.reload].filter(Boolean).join(" · ");
     el("serviceList").append(item);
   }
   if (!state.services.length) {

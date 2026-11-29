@@ -24,6 +24,11 @@ export function reloadVariant(task: string): {
   };
 }
 
+/** A failed build installs nothing, so watching can safely continue. */
+export function keepsPreviousApplication(error: unknown): boolean {
+  return error instanceof Error && error.message === "gradle-build-failed";
+}
+
 export function androidImpact(
   path: string,
   module: string,

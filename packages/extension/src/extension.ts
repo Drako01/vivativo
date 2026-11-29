@@ -7,6 +7,7 @@ import { parseManifest, type Manifest } from "../../contracts/src/manifest";
 import { review } from "../../core/src/approval";
 import { Session, type MigrationRequest } from "../../core/src/session";
 import { formatEntry } from "../../core/src/service-logs";
+import { ReloadControl } from "../../core/src/reload-control";
 import { RotatingLog } from "../../runtime/src/rotating-log";
 import {
   changeKind,
@@ -16,6 +17,7 @@ import {
 } from "../../core/src/reload";
 import {
   androidImpact,
+  keepsPreviousApplication,
   prepareAndroidReload,
   reloadVariant,
   runAndroidReload,
@@ -173,6 +175,26 @@ export function activate(ctx: vscode.ExtensionContext) {
   let bootRunning: Promise<void> | undefined;
   let managedEmulator: ManagedEmulator | undefined;
   let logFile: RotatingLog | undefined;
+  let reloadControl = new ReloadControl();
+  const reloadSummary = (id: string) => {
+    if (!auto || !session?.manifestHasWatch(id)) return "";
+    const metrics = reloadControl.metrics(id);
+    return [
+      metrics.paused
+        ? vscode.l10n.t("reload paused ({0} changes held)", metrics.held)
+        : vscode.l10n.t("watching"),
+      metrics.lastMs === undefined
+        ? ""
+        : vscode.l10n.t(
+            "last {0} ms, average {1} ms",
+            metrics.lastMs,
+            metrics.averageMs!,
+          ),
+      metrics.failures ? vscode.l10n.t("{0} failed", metrics.failures) : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  };
   let logcatAbort: AbortController | undefined;
   let logcatChannel: vscode.OutputChannel | undefined;
   ctx.subscriptions.push({
@@ -221,6 +243,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       name,
       phase: state.phase,
       ownership: state.ownership ?? "",
+      reload: reloadSummary(name),
     })),
   }));
   const openFromSidebar = () => {
@@ -1606,19 +1629,20 @@ export function activate(ctx: vscode.ExtensionContext) {
     const specs = Object.entries(manifest.services).filter(([id, spec]) =>
       Boolean(spec.watch && active.states.has(id)),
     );
+    reloadControl = new ReloadControl();
+    const control = reloadControl;
     const queue = new ReloadCoordinator(
       async (id, paths) => {
         await ensureApproved();
         if (!auto || session !== active) return;
-        const started = performance.now();
-        await active.restart(id);
+        const elapsedMs = await control.measure(id, async () => {
+          await active.restart(id);
+          return active.states.get(id)?.phase !== "degraded";
+        });
         output.appendLine(
-          JSON.stringify({
-            reload: id,
-            changes: paths.length,
-            elapsedMs: Math.round(performance.now() - started),
-          }),
+          JSON.stringify({ reload: id, changes: paths.length, elapsedMs }),
         );
+        panel.refresh();
       },
       (error) => {
         clearWatch();
@@ -1646,7 +1670,10 @@ export function activate(ctx: vscode.ExtensionContext) {
           output.appendLine(vscode.l10n.t("Reload paused: review changes"));
           return;
         }
-        if (impact === "restart") queue.push(id, path);
+        if (impact === "restart") {
+          if (control.accept(id, path)) queue.push(id, path);
+          else panel.refresh();
+        }
         if (impact === "hmr")
           output.appendLine(vscode.l10n.t("Native HMR delegated: {0}", id));
       }
@@ -1655,6 +1682,25 @@ export function activate(ctx: vscode.ExtensionContext) {
     watcher.onDidCreate(accept);
     watcher.onDidDelete(accept);
     auto = true;
+  });
+  command("serviceReload", async () => {
+    const queue = reloadQueue;
+    const active = session;
+    if (!auto || !queue || !active) throw new Error("reload-not-active");
+    const picked = await vscode.window.showQuickPick(
+      [...active.states.keys()]
+        .filter((id) => active.manifestHasWatch(id))
+        .map((id) => ({ label: id, description: reloadSummary(id) })),
+      { placeHolder: vscode.l10n.t("Pause or resume reload for a service") },
+    );
+    if (!picked || reloadQueue !== queue) return;
+    if (!reloadControl.metrics(picked.label).paused) {
+      reloadControl.pause(picked.label);
+      return;
+    }
+    // Held changes are applied once.
+    for (const path of reloadControl.resume(picked.label))
+      queue.push(picked.label, path);
   });
   command("androidSmartReload", async () => {
     trusted();
@@ -1780,17 +1826,30 @@ export function activate(ctx: vscode.ExtensionContext) {
           androidState = vscode.l10n.t("Building Android");
           panel.refresh();
           const started = performance.now();
-          await runAndroidReload(
-            base,
-            adb,
-            identity,
-            plan,
-            controller.signal,
-            guard,
-            (line) => output.append(line),
-            undefined,
-            windowsHelper,
-          );
+          try {
+            await runAndroidReload(
+              base,
+              adb,
+              identity,
+              plan,
+              controller.signal,
+              guard,
+              (line) => output.append(line),
+              undefined,
+              windowsHelper,
+            );
+          } catch (error) {
+            if (!keepsPreviousApplication(error) || controller.signal.aborted)
+              throw error;
+            // Nothing was installed; the next change builds again.
+            androidState = vscode.l10n.t(
+              "Build failed: the emulator still runs the previous version",
+            );
+            output.appendLine(androidState);
+            panel.refresh();
+            void vscode.window.showWarningMessage(androidState);
+            return;
+          }
           androidState = vscode.l10n.t("Android application updated");
           output.appendLine(
             JSON.stringify({

@@ -98,3 +98,5 @@ Si Android rechaza una instalación o la aplicación se cierra al abrir, Vivativ
 En Windows funcionan `npm`, `pnpm`, `yarn` y los demás lanzadores generados por npm: Vivativo ejecuta `node.exe` con el script al que apuntan, sin usar la consola. Otros archivos `.cmd` o `.bat` no se ejecutan, por seguridad.
 
 Los registros muestran hora, orden, servicio e intento. **Abrir registros de servicios** muestra uno o todos. Con la opción `vivativo.logs.writeToFile` se guardan hasta cinco archivos de 1 MB.
+
+La recarga se puede pausar por servicio y muestra sus tiempos. Si falla una compilación de Android, el emulador conserva la versión anterior y se sigue observando.

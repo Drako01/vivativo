@@ -109,6 +109,12 @@ export const PROBLEMS = [
     ],
   ),
   problem(
+    "configuration",
+    "Smart Reload is not active.",
+    "Start the workspace and enable Smart Reload first.",
+    ["reload-not-active"],
+  ),
+  problem(
     "approval",
     "This step was not approved.",
     "Run it again and confirm the dialog.",
