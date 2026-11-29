@@ -73,6 +73,12 @@ export async function buildLanding(output = join(root, "landing")) {
       join(root, "assets", "brand", name),
       join(output, "assets", "img", name),
     );
+  await cp(
+    join(root, "assets", "screenshots", "es"),
+    join(output, "assets", "img", "screens"),
+    // The README shows the full running panel; the site uses a closer view.
+    { recursive: true, filter: (source) => !source.endsWith("running.png") },
+  );
   for (const { file, html } of pages)
     await writeFile(
       join(output, file),

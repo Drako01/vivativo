@@ -1,80 +1,71 @@
-<p align="center">
-  <img src="assets/brand/vivativo-mark.svg" width="112" alt="Vivativo">
-</p>
+# Vivativo
 
-<h1 align="center">Vivativo</h1>
-<p align="center"><strong>One workspace. Every service. Live.</strong></p>
-<p align="center">The Android development companion for VS Code.</p>
-<p align="center">by <a href="https://armotusitio.com.ar">ArmoTuSitio</a></p>
+**One workspace. Every service. Live.**
 
-<p align="center">
-  <a href="#what-it-does">Features</a> · <a href="#getting-started">Getting started</a> · <a href="#configuration">Configuration</a> · <a href="#security">Security</a> · <a href="#status">Status</a> · <a href="docs/README_ES.md">Español</a>
-</p>
+The Android development companion for VS Code. Start your backend, website, containers and databases in the right order, work with your Android emulator and see what is happening, all from one panel that tells you what to do next. Nothing runs until you have seen it and approved it.
 
-![Vivativo brand banner — conceptual illustration](assets/brand/vivativo-banner.svg)
+[Español](docs/README_ES.md) · [Website](https://vivativo.armotusitio.com.ar) · [Report a problem](https://github.com/Drako01/vivativo/issues)
 
-> **Unreleased.** Vivativo is not published and has no stable version. The features below exist and are tested as described in [Status](#status); pilot acceptance and release approval are pending.
+> **Preview release.** Vivativo is young. The live screen is experimental and some setups are not verified yet: see [Known limitations](#known-limitations).
 
-Vivativo turns a VS Code workspace into a running Android development environment. It coordinates the Android SDK, ADB, Gradle, Docker and your databases instead of replacing them, and it never runs anything you have not reviewed.
+![The Vivativo Control Panel with a sample project running](assets/screenshots/en/running.png)
 
-## What it does
+## Always know what to do next
 
-### Workspace
+The Control Panel shows where your project is — set up, start, running — and recommends one step. Actions are grouped by what you want to do, each one says in plain words what it does, and anything you cannot use yet tells you why. **Stop** stays available while other work is in progress.
 
-- Scans without executing anything: Node, Next.js and React with their package manager, Android application modules with candidate variants, Compose databases and SQLite files. Every folder of a multi-root window is scanned.
-- Drafts `vivativo.yaml` for you to review. The bundled schema validates `vivativo.json`, and `vivativo.yaml` with the Red Hat YAML extension.
-- Starts services in dependency order, up to four at a time, waits for real readiness (HTTP, TCP, command or authenticated database), restarts crashed services within a limit and stops only what it started.
-- `npm`, `pnpm` and `yarn` work on Windows without a command shell. Go services keep the previous binary when a rebuild fails.
-- Migration jobs always ask for their own confirmation.
-- Correlated logs per service, optional rotating log files and a redacted diagnostics report.
+![The panel recommending to start the project](assets/screenshots/en/ready.png)
+
+## See everything before it runs
+
+Review every command with each argument, the order, how each service is known to be ready, and the jobs that change data. You approve it, and Vivativo asks again if something relevant changes.
+
+![The execution plan of a sample project](assets/screenshots/en/plan.png)
+
+## Your website, next to your code
+
+![The web preview beside the Control Panel](assets/screenshots/en/web.png)
+
+## Your emulator inside VS Code (experimental)
+
+Watch and touch the Android emulator in an editor tab, with Back, Home and Recents, scrolling and typing. It uses the official [scrcpy 5.0.1](https://github.com/Genymobile/scrcpy/releases/tag/v5.0.1) server file, which you download and choose.
+
+![The live screen showing the settings of an Android emulator](assets/screenshots/en/live.png)
+
+## Features
+
+### Project
+
+- Analyzes your project without running anything: Node.js, Next.js, React, Android app modules, Docker Compose databases and SQLite files.
+- Drafts `vivativo.yaml` for you to review, then starts services in dependency order and waits until each one is really ready.
+- Restarts what changed when you save, restarts crashed services within a limit and stops only what it started.
+- `npm`, `pnpm` and `yarn` work on Windows without a command shell.
+- Logs per service, and a redacted diagnostics report.
 
 ### Android
 
-- Doctor that explains each problem and what to do.
-- Create emulators from installed images, boot them (also with a light profile) and select one explicitly.
-- Build with Gradle, install and launch, with the reason when Android rejects a package and the stack trace when the app crashes on start.
-- Application logs as a snapshot or live. Screenshots shown in VS Code or saved in the emulator's gallery folder.
-- Experimental Live View inside VS Code with touch, wheel, typing (including Spanish and Portuguese accents) and navigation keys, standard or light quality. It uses the official scrcpy 5.0.1 server that you provide. An external scrcpy client you installed is available as a fallback.
+- Checks your computer and explains how to fix each problem.
+- Creates and starts emulators without overwriting the ones you have.
+- Builds with Gradle, installs and opens your app, and tells you why when installation is rejected or the app crashes on start.
+- App messages, live or recent, and screenshots in VS Code or in the emulator's gallery.
+- Optional auto-update: rebuild and reinstall the debug app when you save.
 
-### Data and reload
+### Databases
 
-- Docker Compose services, with logs, failure detail and image download only after you approve it.
-- Authenticated readiness for PostgreSQL, MySQL, MariaDB, MongoDB, Redis, Valkey and SQL Server, with credentials in VS Code Secret Storage.
-- Read-only structure inspection, including SQLite files.
-- Smart Reload: native HMR is left alone, managed services restart selectively and can be paused one by one, and Android rebuilds and reinstalls the debug app. A failed build keeps the previous version running.
-- Web preview inside VS Code, or in the browser when the page does not allow embedding.
+- Real authenticated readiness checks for PostgreSQL, MySQL, MariaDB, MongoDB, Redis, Valkey and SQL Server.
+- Read-only structure view, also for SQLite. No records are read.
+- Passwords are kept in VS Code Secret Storage.
+- Docker Compose services, downloading images only after you approve them.
 
-The **Control Panel**, opened from the Activity Bar, gathers all of this in an editor tab that can be moved to its own window. It recommends the next step, groups actions into Project, Android, Databases and Help, and says why an action is unavailable. It shows services, emulators, active screen views and the computer's memory and CPU. The interface is available in English, Spanish and Brazilian Portuguese: it follows VS Code, or you choose it in the panel (`vivativo.language`).
-
-## Requirements
-
-- Desktop VS Code 1.99 or later with a local workspace.
-- Windows x64, Linux or macOS. macOS is not verified.
-- For Android: SDK with platform tools and emulator, a JDK, and the command-line tools to create emulators.
-- For Live View: the [scrcpy 5.0.1](https://github.com/Genymobile/scrcpy/releases/tag/v5.0.1) server file.
-- For containers: a local Docker engine.
+The interface is available in **English, Spanish and Brazilian Portuguese**: it follows VS Code, or you choose it in the panel (`vivativo.language`). Command Palette names follow the VS Code display language.
 
 ## Getting started
 
-Each pull request run attaches a **vivativo-vsix** artifact to the Windows integration job. Download it, unzip it and install it with `code --install-extension vivativo-<version>.vsix`.
-
-To work on the extension you need Node.js 22+ and pnpm 10.11.0:
-
-```bash
-git clone https://github.com/Drako01/vivativo.git
-cd vivativo
-pnpm install --frozen-lockfile
-pnpm verify:pr
-```
-
-Open the repository in VS Code and press F5.
-
-In your project:
-
-1. **Analyze project**, then **Create configuration**.
-2. Review the commands, add real readiness probes and save the file as `vivativo.yaml`.
-3. **Preview what will run**, then **Start project** and approve.
-4. **Stop** ends only what Vivativo started.
+1. Install **Vivativo** (publisher `armotusitio`) from the Extensions view.
+2. Open your project folder and click the Vivativo icon in the Activity Bar.
+3. **Create configuration**: review the draft, add readiness checks and save it as `vivativo.yaml`.
+4. **Start project**: read what will run and approve it.
+5. **Stop** ends only what Vivativo started.
 
 ## Configuration
 
@@ -101,7 +92,7 @@ services:
       include: ["server.cjs"]
 ```
 
-Other options:
+A profile lists every service it runs, including the ones others depend on.
 
 | Need                     | Setting                                                                            |
 | ------------------------ | ---------------------------------------------------------------------------------- |
@@ -112,38 +103,34 @@ Other options:
 | Next.js                  | `adapter: nextjs` with `watch: { strategy: native-hmr }`                           |
 | Containers and databases | see [database management](docs/database-management.md)                             |
 
-On Windows, use a native executable or an npm-generated launcher such as `npm` or `pnpm`; plan review shows the exact `node.exe` and script. Other batch files are not run. The user setting `vivativo.logs.writeToFile` keeps up to five 1 MB log files.
+The bundled schema validates `vivativo.json`, and `vivativo.yaml` with the Red Hat YAML extension. On Windows, use a native executable or an npm-generated launcher such as `npm` or `pnpm`; other batch files are not run. The setting `vivativo.logs.writeToFile` keeps up to five 1 MB log files.
 
-## Security
+## Requirements
 
-Vivativo works locally and has no telemetry. Execution needs Workspace Trust and approval of the reviewed plan, which is checked again before each effect. It does not stop other programs, wipe emulators, remove volumes, uninstall applications, accept licences or download SDK components or scrcpy.
+- Desktop VS Code 1.99 or later with a local folder.
+- Windows x64, Linux or macOS. macOS is not verified.
+- For Android: SDK with platform tools and emulator, a JDK, and the command-line tools to create emulators.
+- For the live screen: the scrcpy 5.0.1 server file.
+- For containers: a local Docker engine.
 
-Approved code runs with your permissions: Vivativo is not a sandbox. Redaction is best effort. Read [SECURITY.md](SECURITY.md), the [security model](docs/architecture/ADR-004.md) and the [threat model](docs/security/threat-model.md), and report vulnerabilities privately.
+Vivativo coordinates these tools; it does not replace or install them.
 
-## Status
+## Privacy and security
 
-[ROADMAP](ROADMAP.md) records each deliverable of the [acceptance criteria](docs/ACCEPTANCE.md) with its evidence.
+Vivativo works on your computer and has no accounts or telemetry. Running anything needs Workspace Trust and your approval of what you reviewed. It does not stop other programs, wipe emulators, remove volumes, uninstall applications, accept licences or download Android components or scrcpy.
 
-| Check                                    | What it covers                                                                               | Where it runs         |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------- | --------------------- |
-| `pnpm verify:fast`                       | Formatting, lint, types and unit tests                                                       | CI                    |
-| `pnpm test:integration`                  | Real processes, ownership, Go, `npm` and `pnpm` scripts                                      | CI, Windows and Linux |
-| `pnpm test:databases`                    | Six real database engines and Compose with persistent data                                   | CI, Linux             |
-| `pnpm test:extension`                    | Activation, commands, web preview and Restricted Mode in VS Code 1.99.0                      | CI, Windows and Linux |
-| `pnpm package:vsix` and `pnpm test:vsix` | Package contents and clean install                                                           | CI, Windows           |
-| `pnpm test:android`                      | Emulator creation, deployment, crash detection, logs, input, rotation, Live View and cleanup | Manual, Windows       |
-| `pnpm audit:release`, `pnpm benchmark`   | Bundled licences, component inventory and performance budgets                                | CI, Linux             |
+Approved code runs with your permissions: Vivativo is not a sandbox, and hiding secrets in logs is best effort. Read the [security policy](SECURITY.md), the [security model](docs/architecture/ADR-004.md) and the [threat model](docs/security/threat-model.md), and report vulnerabilities privately.
 
-Not verified: SQL Server against a real server, a real external scrcpy client, builds of real Gradle projects, dialogs and pickers by hand, macOS, and the [project pilots](docs/pilots/README.md).
+## Known limitations
 
-## Development
+- The live screen is experimental.
+- Not verified yet: SQL Server against a real server, a real external scrcpy client, builds of large real-world Gradle projects, macOS, high-contrast themes and screen readers.
+- Remote windows (SSH, WSL, Dev Containers) are not supported.
 
-Contributions follow [CONTRIBUTING](CONTRIBUTING.md) and [AGENTS](AGENTS.md); publishing follows the [release guide](docs/RELEASE.md) (in Spanish). The TypeScript monorepo separates contracts, scanning, orchestration, runtime adapters, Android tooling, the device bridge and the VS Code extension; the core does not import VS Code APIs. Decisions are recorded in [docs/architecture](docs/architecture).
+The screenshots show Vivativo 0.1.0 in VS Code with a sample project and a temporary emulator.
 
-The sources of the website, including the privacy and legal pages, are in [site](site/README.md).
+## License
 
-## Brand and license
+[MIT](LICENSE) © Alejandro Daniel Di Stefano / [ArmoTuSitio.com.ar](https://armotusitio.com.ar). [Third-party notices](THIRD_PARTY_NOTICES.md). Android is a trademark of Google LLC and Visual Studio Code of Microsoft Corporation; Vivativo is not affiliated with them.
 
-Editable brand assets are in [assets/brand](assets/brand) with their [guide](docs/brand/README.md); concept art is not a screenshot of the application.
-
-[MIT](LICENSE) © Alejandro Daniel Di Stefano / [ArmoTuSitio.com.ar](https://armotusitio.com.ar). Third-party notices are in [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md). Android is a trademark of Google LLC and Visual Studio Code of Microsoft Corporation; Vivativo is not affiliated with them.
+Contributing? See the [development guide](docs/DEVELOPMENT.md).
