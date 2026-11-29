@@ -5,7 +5,7 @@
 | ID  | State       |
 | --- | ----------- |
 | A01 | verified    |
-| A02 | implemented |
+| A02 | verified    |
 | A03 | implemented |
 | A04 | in-progress |
 | A05 | in-progress |
@@ -69,7 +69,7 @@
 | H07 | planned     |
 | H08 | in-progress |
 | I01 | implemented |
-| I02 | planned     |
+| I02 | verified    |
 | I03 | planned     |
 | I04 | planned     |
 | I05 | planned     |
@@ -272,6 +272,10 @@ A `go` service may declare `go: { package, args }` instead of `exec`. Vivativo b
 ## Explicit migration jobs
 
 A job marked `migration: true` requires its own modal confirmation at every start, showing the command, folder and the databases declared in its dependency chain, and rechecking plan approval afterwards. Declining it, or running without a confirmation handler, fails the job and blocks its dependents. D07 is implemented pending Extension Host and pilot acceptance.
+
+## Extension Host tests
+
+`pnpm test:extension` launches the minimum supported VS Code (1.99.0) twice, trusted and in Restricted Mode, and checks activation, registration of every contributed command and panel action, that the Control Panel tab opens, the diagnostics report, the manifest draft and that Start executes nothing without trust. It also records that a Webview on that version reports H.264 (`avc1.42E01E`) support through WebCodecs. This is capability evidence for F01, not video playback: F01 stays blocked. The Control Panel content, dialogs and multi-root behavior are not automated. CI runs it on Linux and Windows.
 
 ## Release blockers
 
