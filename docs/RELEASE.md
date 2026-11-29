@@ -38,18 +38,23 @@ Si la tienda exige que la extensión ya exista para configurar esa confianza, la
 
 Las pantallas de ambas tiendas cambian: ante una diferencia, manda su documentación vigente.
 
-## En cada versión
+## La versión 0.1.0
 
-1. Completar la [guía de pruebas](VALIDACION_DEL_TITULAR.md) y ejecutar `pnpm test:android`.
-2. En un PR de publicación:
-   - poner la versión en `packages/extension/package.json`;
-   - quitar `"private": true` de ese archivo;
-   - en `CHANGELOG.md`, titular la sección `## 1.0.0 — AAAA-MM-DD`, sin «Unreleased»;
-   - actualizar el estado en los README y en el sitio, que hoy dicen que no está publicada.
-3. Integrar el PR. **Todavía no se publica nada.**
-4. En GitHub: **Actions → publish → Run workflow**, sobre `main`, con `PUBLISH_VIVATIVO`, la versión y `both`.
-5. Si los entornos tienen revisor, aprobarlos cuando GitHub lo pida.
-6. Comprobar la ficha en las dos tiendas e instalar desde cada una.
+El repositorio ya está preparado: versión `0.1.0` marcada como preliminar, sin `"private": true`, con su sección en `CHANGELOG.md` y el README de la tienda con capturas. Para publicarla:
+
+1. Completar la [guía de pruebas](VALIDACION_DEL_TITULAR.md).
+2. Elegir una de estas dos vías:
+   - **Con el flujo (recomendada):** en GitHub, **Actions → publish → Run workflow**, sobre `main`, con `PUBLISH_VIVATIVO`, la versión `0.1.0` y `both`. Requiere la publicación de confianza configurada en las tiendas.
+   - **A mano:** subir el VSIX verificado desde la [página de administración del Marketplace](https://marketplace.visualstudio.com/manage/publishers/armotusitio). Para sumar después Open VSX con el flujo, usar `open-vsx` en `registries`.
+3. Comprobar la ficha en las tiendas e instalar desde cada una.
+4. **Después** de que aparezca, actualizar el sitio, que todavía dice que no está publicada.
+
+## En cada versión siguiente
+
+1. Completar la guía de pruebas y ejecutar `pnpm test:android`.
+2. En un PR: poner la versión nueva en `packages/extension/package.json`, agregar su sección `## x.y.z — AAAA-MM-DD` en `CHANGELOG.md` y actualizar capturas, README y sitio si cambió la interfaz.
+3. Integrar el PR. **Integrar no publica nada.**
+4. Lanzar el flujo como arriba, con la versión nueva, y comprobar las tiendas.
 
 ## Si algo falla
 

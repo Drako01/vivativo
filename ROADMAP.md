@@ -373,6 +373,10 @@ Inspect Database Structure lists table or collection names, or Redis key counts,
 
 `pnpm audit:release` fails on a bundled licence outside a permissive allowlist and writes a CycloneDX inventory, which is also packaged in the VSIX and kept by CI. `pnpm benchmark` enforces budgets for bundle size, manifest planning, workspace scanning, log processing and video framing, and the Extension Host test bounds activation time. A production advisory in `minimatch` was fixed by updating to 11.0.8. The threat model is in `docs/security/threat-model.md`. One test checks every Webview policy and feeds malformed and privileged messages to every parser. H06 is verified; I06 is implemented, and the independent security and legal licence reviews remain release gates.
 
+## Release 0.1.0
+
+The tree is prepared as the 0.1.0 preview release with its store page. Publication is a manual action of the owner; the items below are the ones still open and are listed as limitations or owner tasks.
+
 ## Release blockers
 
 - I03–I05: the project pilots on the owner's computer.
