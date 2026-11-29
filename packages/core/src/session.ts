@@ -1,6 +1,11 @@
-import type { Manifest, ServiceSpec } from "../../contracts/src/manifest";
+import {
+  serviceCommand,
+  type Manifest,
+  type ServiceSpec,
+} from "../../contracts/src/manifest";
 import type { ServicePhase } from "../../contracts/src/events";
 import { dependencyOrder } from "./dag";
+import { databaseTargets } from "./migration";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -29,6 +34,20 @@ export interface WindowsSessionRuntime {
   helper: WindowsHelper;
   executables: ReadonlyMap<string, WindowsExecutable>;
 }
+export interface MigrationRequest {
+  service: string;
+  command: string[];
+  cwd: string;
+  databases: string[];
+}
+export interface SessionOptions {
+  /** Rechecked before every effect; throws when the plan changed. */
+  assertApproved?: () => Promise<void>;
+  windowsRuntime?: WindowsSessionRuntime;
+  checkDatabase?: DatabaseCheck;
+  /** Without it, migration jobs never run. */
+  confirmMigration?: (request: MigrationRequest) => Promise<boolean>;
+}
 type Entry = {
   phase: ServicePhase;
   ownership: "managed" | "external";
@@ -51,6 +70,7 @@ export class Session {
   private builds = 0;
   // Compose ownership compares running services, so its starts cannot overlap.
   private readonly composeQueue = serialQueue();
+  private readonly promptQueue = serialQueue();
   private readonly order: string[];
   constructor(
     private root: string,
@@ -58,9 +78,7 @@ export class Session {
     private profile: string,
     private change: () => void,
     private output: (id: string, line: string) => void,
-    private assertApproved?: () => Promise<void>,
-    private windowsRuntime?: WindowsSessionRuntime,
-    private checkDatabase?: DatabaseCheck,
+    private readonly options: SessionOptions = {},
   ) {
     this.order = dependencyOrder(manifest, profile);
     for (const id of this.order) {
@@ -98,7 +116,7 @@ export class Session {
     const signal = this.aborter.signal;
     if (process.platform !== "win32")
       return startProcess(file, args, cwd, signal, log);
-    const runtime = this.windowsRuntime;
+    const runtime = this.options.windowsRuntime;
     if (!runtime || !reviewed)
       throw new Error("windows-job-helper-unavailable");
     const helper = await verifyWindowsHelper(runtime.helper);
@@ -125,13 +143,13 @@ export class Session {
       await this.buildFolder,
       `${id}-${++this.builds}${suffix}`,
     );
-    await this.assertApproved?.();
+    await this.options.assertApproved?.();
     const compiler = await this.spawnOwned(
       "go",
       ["build", "-o", output, spec.go!.package],
       cwd,
       (line) => this.record(id, line),
-      this.windowsRuntime?.executables.get(id),
+      this.options.windowsRuntime?.executables.get(id),
     );
     const code = await this.exitWithin(compiler, spec.timeoutMs);
     await compiler.stop();
@@ -139,18 +157,37 @@ export class Session {
     if (code !== 0) throw new Error("build-failed");
     return output;
   }
+  private async requireMigrationApproval(id: string, spec: ServiceSpec) {
+    const command = serviceCommand(spec)!;
+    // One prompt at a time when migrations are scheduled in parallel.
+    const approved = await this.promptQueue(
+      async () =>
+        !this.aborter.signal.aborted &&
+        !!(await this.options.confirmMigration?.({
+          service: id,
+          command: [command.file, ...command.args],
+          cwd: spec.cwd,
+          databases: databaseTargets(this.manifest, id),
+        })),
+    );
+    this.aborter.signal.throwIfAborted();
+    if (!approved) throw new Error("migration-not-approved");
+    // The plan may have changed while the dialog was open.
+    await this.options.assertApproved?.();
+  }
   private async launch(id: string, spec: ServiceSpec, prebuilt?: string) {
     const entry = this.states.get(id)!;
     const signal = this.aborter.signal;
-    await this.assertApproved?.();
+    await this.options.assertApproved?.();
     signal.throwIfAborted();
     this.update(id, "starting");
+    if (spec.migration) await this.requireMigrationApproval(id, spec);
     if (spec.adapter === "android-native")
       throw new Error("adapter-not-implemented");
     if (spec.compose) {
       const cwd = await directory(this.root, spec.cwd);
       const file = await confined(cwd, spec.compose.file);
-      await this.assertApproved?.();
+      await this.options.assertApproved?.();
       signal.throwIfAborted();
       const target = {
         cwd,
@@ -168,7 +205,7 @@ export class Session {
       if (spec.kind !== "job" && spec.health)
         await assertPortsAvailable(spec.health, signal);
       const cwd = await directory(this.root, spec.cwd);
-      await this.assertApproved?.();
+      await this.options.assertApproved?.();
       signal.throwIfAborted();
       const log = (line: string) => this.record(id, line);
       if (spec.go) {
@@ -189,7 +226,7 @@ export class Session {
           spec.exec!.args,
           cwd,
           log,
-          this.windowsRuntime?.executables.get(id),
+          this.options.windowsRuntime?.executables.get(id),
         );
       }
       entry.ownership = "managed";
@@ -236,8 +273,8 @@ export class Session {
     signal.throwIfAborted();
     if (spec.adapter === "database") {
       // Approval is rechecked before a stored credential leaves the vault.
-      await this.assertApproved?.();
-      const verdict = await this.checkDatabase?.(id, spec, signal);
+      await this.options.assertApproved?.();
+      const verdict = await this.options.checkDatabase?.(id, spec, signal);
       signal.throwIfAborted();
       if (verdict?.verified) {
         this.update(id, "ready");
@@ -347,7 +384,7 @@ export class Session {
   private async runRestart(id: string, spec: ServiceSpec, entry: Entry) {
     this.busy = true;
     try {
-      await this.assertApproved?.();
+      await this.options.assertApproved?.();
     } catch (error) {
       this.busy = false;
       throw error;

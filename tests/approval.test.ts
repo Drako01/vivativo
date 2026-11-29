@@ -70,8 +70,10 @@ test("session never spawns when approval is invalidated", async () => {
       "dev",
       () => {},
       () => {},
-      async () => {
-        throw new Error("approval-invalidated");
+      {
+        assertApproved: async () => {
+          throw new Error("approval-invalidated");
+        },
       },
     );
     await session.start();

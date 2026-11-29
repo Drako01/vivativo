@@ -34,7 +34,7 @@
 | D04 | in-progress |
 | D05 | planned     |
 | D06 | implemented |
-| D07 | planned     |
+| D07 | implemented |
 | D08 | in-progress |
 | E01 | in-progress |
 | E02 | in-progress |
@@ -268,6 +268,10 @@ Workspace start now runs independent services concurrently, at most four at a ti
 ## Go build-then-swap
 
 A `go` service may declare `go: { package, args }` instead of `exec`. Vivativo builds to a new temporary binary and replaces the running process only after a successful build; a failed rebuild leaves the previous binary serving, marks the service `degraded` and keeps Smart Reload watching. Windows approval binds the `go` executable identity. D06 is implemented; a real Go test runs on Linux CI and passed locally on Windows through the supervisor; pilot evidence is pending. G06 remains in progress for Android.
+
+## Explicit migration jobs
+
+A job marked `migration: true` requires its own modal confirmation at every start, showing the command, folder and the databases declared in its dependency chain, and rechecking plan approval afterwards. Declining it, or running without a confirmation handler, fails the job and blocks its dependents. D07 is implemented pending Extension Host and pilot acceptance.
 
 ## Release blockers
 

@@ -145,12 +145,12 @@ test("only a verified database unblocks healthy dependents", async () => {
         "dev",
         () => {},
         () => {},
-        undefined,
-        undefined,
-        async () =>
-          verified
-            ? { verified }
-            : { verified, reason: "database-credential-missing" },
+        {
+          checkDatabase: async () =>
+            verified
+              ? { verified }
+              : { verified, reason: "database-credential-missing" },
+        },
       );
       await session.start();
       assert.equal(

@@ -5,7 +5,7 @@ import { scan } from "../../scanner/src/scan";
 import { proposeManifest } from "../../scanner/src/proposal";
 import { parseManifest, type Manifest } from "../../contracts/src/manifest";
 import { review } from "../../core/src/approval";
-import { Session } from "../../core/src/session";
+import { Session, type MigrationRequest } from "../../core/src/session";
 import {
   changeKind,
   normalizeReloadPath,
@@ -243,6 +243,29 @@ export function activate(ctx: vscode.ExtensionContext) {
       states.length +
       " ready";
   };
+  const confirmMigration = async (request: MigrationRequest) => {
+    const run = vscode.l10n.t("Run migration");
+    return (
+      (await vscode.window.showWarningMessage(
+        vscode.l10n.t("Run migration {0}?", request.service),
+        {
+          modal: true,
+          detail: [
+            vscode.l10n.t("Command: {0}", JSON.stringify(request.command)),
+            vscode.l10n.t("Folder: {0}", request.cwd),
+            vscode.l10n.t(
+              "Declared databases: {0}",
+              request.databases.join(", ") || vscode.l10n.t("none"),
+            ),
+            vscode.l10n.t(
+              "Migrations change data and Vivativo cannot undo them. Make sure you have a backup.",
+            ),
+          ].join("\n"),
+        },
+        run,
+      )) === run
+    );
+  };
   const ensureApproved = async () => {
     trusted();
     if (!root || !profile || !digest) throw new Error("No active plan");
@@ -403,11 +426,14 @@ export function activate(ctx: vscode.ExtensionContext) {
         profile,
         refresh,
         (id, line) => output.appendLine("[" + id + "] " + line),
-        ensureApproved,
-        windowsHelper
-          ? { helper: windowsHelper, executables: p.plan.windowsExecutables }
-          : undefined,
-        databaseCheck(vault),
+        {
+          assertApproved: ensureApproved,
+          windowsRuntime: windowsHelper
+            ? { helper: windowsHelper, executables: p.plan.windowsExecutables }
+            : undefined,
+          checkDatabase: databaseCheck(vault),
+          confirmMigration,
+        },
       );
       lastSession = { run: session, manifest };
       await session.start();

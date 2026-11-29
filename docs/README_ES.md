@@ -78,3 +78,5 @@ Un servicio administrado puede declarar `restart: { maxRetries: 3, backoffMs: 10
 Los servicios administrados pueden comprobar su disponibilidad con `health: { type: command, ... }`. Solo se usa el código de salida y el comando forma parte del plan aprobado.
 
 Los servicios Go pueden declarar `go: { package: ./cmd/server }`: se compila un binario nuevo y solo reemplaza al anterior si la compilación funciona. `timeoutMs` también limita cada compilación.
+
+Marcá los jobs que modifican datos con `kind: job` y `migration: true`. Vivativo pide una confirmación aparte antes de cada ejecución y bloquea a los dependientes si no se aprueba o falla.

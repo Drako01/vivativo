@@ -165,3 +165,5 @@ api:
 ```
 
 A failed rebuild keeps the previous version running. `timeoutMs` also limits each build.
+
+Mark data-changing jobs with `kind: job` and `migration: true`. Vivativo asks for a separate confirmation before each run, and services that depend on `completed` wait for it.

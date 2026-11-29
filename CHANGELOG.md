@@ -29,3 +29,5 @@ Added command readiness checks for managed services.
 Independent services start in parallel, up to four at a time.
 
 Go services can build first and swap the running binary only after a successful build.
+
+Migration jobs require explicit confirmation and block dependents when declined or failed.
