@@ -45,3 +45,5 @@ On Windows, a recognized Node launcher is read to find its script, which runs th
 File logging is off by default and only a user setting enables it. Files hold redacted service output in the VS Code log folder; redaction is best effort.
 
 The external viewer is a program the developer selects; Vivativo only checks its file name, shows its path for approval and passes the emulator serial. It is not verified or sandboxed.
+
+Live View opens no forwarded port: it reaches the emulator through the local ADB server, which already grants any local process control of the device. Custom or remote ADB servers are refused.

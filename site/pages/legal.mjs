@@ -139,7 +139,7 @@ const security = {
 <ul>
 <li>Vivativo no es un entorno aislado: el código que aprobás se ejecuta con tus permisos.</li>
 <li>Las comprobaciones locales de bases de datos no autentican al servidor. Verificá qué programa usa cada puerto y usá usuarios de desarrollo con permisos mínimos.</li>
-<li>La conexión local con el emulador no autentica a otros programas de tu equipo.</li>
+<li>La vista en vivo no abre puertos nuevos, pero cualquier programa de tu equipo con acceso a ADB puede controlar el emulador.</li>
 <li>La ocultación de secretos es de mejor esfuerzo: revisá antes de compartir.</li>
 </ul>
 <p>El detalle técnico, en inglés, está en la <a href="${SITE.repository}/blob/main/SECURITY.md" rel="noopener">política de seguridad del repositorio</a>.</p>
