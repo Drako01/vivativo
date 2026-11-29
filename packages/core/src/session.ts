@@ -17,7 +17,7 @@ import { confined, directory } from "../../runtime/src/paths";
 import { startCompose, type ComposeResource } from "../../runtime/src/compose";
 import { waitHealthy } from "../../runtime/src/health";
 import { assertPortsAvailable } from "../../runtime/src/ports";
-import { LogBuffer } from "../../runtime/src/redact";
+import { ServiceLogs, type LogEntry } from "./service-logs";
 import type { DatabaseCheck } from "../../runtime/src/database-readiness";
 import { startWindowsJob } from "../../runtime/src/windows-job";
 import {
@@ -60,7 +60,7 @@ type Entry = {
 };
 export class Session {
   readonly states = new Map<string, Entry>();
-  readonly logs = new Map<string, LogBuffer>();
+  readonly logs: ServiceLogs;
   private readonly aborter = new AbortController();
   private busy = false;
   private stopping = false;
@@ -78,13 +78,15 @@ export class Session {
     private manifest: Manifest,
     private profile: string,
     private change: () => void,
-    private output: (id: string, line: string) => void,
+    output: (id: string, line: string, entry: LogEntry) => void,
     private readonly options: SessionOptions = {},
   ) {
+    this.logs = new ServiceLogs((entry) =>
+      output(entry.service, entry.line, entry),
+    );
     this.order = dependencyOrder(manifest, profile);
     for (const id of this.order) {
       this.states.set(id, { phase: "idle", ownership: "external" });
-      this.logs.set(id, new LogBuffer());
       const restart = manifest.services[id]!.restart;
       if (restart) this.budgets.set(id, new RestartBudget(restart));
     }
@@ -95,9 +97,9 @@ export class Session {
     e.error = error;
     this.change();
   }
-  private record(id: string, line: string) {
-    this.logs.get(id)?.append(line);
-    this.output(id, line);
+  /** Raw process output. */
+  private record(id: string, chunk: string) {
+    this.logs.write(id, chunk);
   }
   /** Stops whatever this session started for a service. */
   private async release(entry: Entry) {
@@ -188,6 +190,7 @@ export class Session {
     const signal = this.aborter.signal;
     await this.options.assertApproved?.();
     signal.throwIfAborted();
+    this.logs.startAttempt(id);
     this.update(id, "starting");
     if (spec.migration) await this.requireMigrationApproval(id, spec);
     if (spec.adapter === "android-native")
@@ -240,6 +243,7 @@ export class Session {
       entry.ownership = "managed";
       const owned = entry.process;
       void owned.exit.then((code) => {
+        this.logs.flush(id);
         if (
           entry.process === owned &&
           !this.stopping &&
@@ -288,7 +292,7 @@ export class Session {
         this.update(id, "ready");
       } else {
         const reason = verdict?.reason ?? "tcp-connected-not-authenticated";
-        this.output(id, reason);
+        this.logs.note(id, reason);
         this.update(id, "degraded", reason);
       }
     } else {
@@ -311,7 +315,7 @@ export class Session {
       const wait = budget.next();
       if (wait === undefined)
         return this.update(id, "failed", "restart-limit-reached");
-      this.record(id, `${reason}; restarting in ${wait} ms`);
+      this.logs.note(id, `${reason}; restarting in ${wait} ms`);
       this.update(id, "reloading", reason);
       try {
         await delay(wait, undefined, { signal });
@@ -451,7 +455,7 @@ export class Session {
         this.update(id, "stopped");
       } catch (error) {
         // Report it and keep stopping the remaining services.
-        this.record(id, "stop-failed");
+        this.logs.note(id, "stop-failed");
         this.update(
           id,
           "failed",

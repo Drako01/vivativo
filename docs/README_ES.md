@@ -96,3 +96,5 @@ Si Android rechaza una instalación o la aplicación se cierra al abrir, Vivativ
 **Ejecutar Doctor** revisa las herramientas de Android y explica cada problema. **Iniciar o detener el registro en vivo** muestra el registro de una aplicación en ejecución en un canal propio.
 
 En Windows funcionan `npm`, `pnpm`, `yarn` y los demás lanzadores generados por npm: Vivativo ejecuta `node.exe` con el script al que apuntan, sin usar la consola. Otros archivos `.cmd` o `.bat` no se ejecutan, por seguridad.
+
+Los registros muestran hora, orden, servicio e intento. **Abrir registros de servicios** muestra uno o todos. Con la opción `vivativo.logs.writeToFile` se guardan hasta cinco archivos de 1 MB.

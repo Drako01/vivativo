@@ -35,7 +35,7 @@
 | D05 | implemented |
 | D06 | implemented |
 | D07 | implemented |
-| D08 | in-progress |
+| D08 | implemented |
 | E01 | implemented |
 | E02 | implemented |
 | E03 | implemented |
@@ -320,6 +320,10 @@ Doctor reports SDK, emulator tool, command-line tools, JDK, system images, virtu
 ## Node launchers on Windows and the Node/Next.js adapter
 
 On Windows `npm`, `npx`, `pnpm`, `yarn` and other npm-generated `.cmd` launchers are started as `node.exe` plus the script they point to, without `cmd.exe`. The launcher is only read; both the Node executable and the script are shown and bound by plan approval. Other batch files remain unsupported by design, because passing arguments through `cmd.exe` allows command injection. Integration tests start the proposed `npm` and `pnpm` development scripts in a folder with spaces and verify that Stop ends the whole process tree, on Windows and Linux. Next.js services accept only native reload or manual review. C04 and D05 are implemented.
+
+## Unified service logs
+
+Process output is split into redacted lines carrying a time, a session-wide sequence number, the service and its launch attempt. Each service keeps its own bounded history, so a noisy one cannot evict another. Open Service Logs shows one service or all of them in order. A user-level setting, off by default and not overridable by a workspace, also writes them to rotating files in the VS Code log folder. D08 is implemented.
 
 ## Release blockers
 
