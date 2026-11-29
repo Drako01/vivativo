@@ -149,6 +149,14 @@ export async function run(): Promise<void> {
     );
   }
 
+  // Results open as a page the person can read, also in Restricted Mode.
+  await vscode.commands.executeCommand("vivativo.scan");
+  await until("analysis tab", () =>
+    vscode.window.tabGroups.all
+      .flatMap((group) => group.tabs)
+      .find((tab) => tab.label === "Project analysis"),
+  );
+
   const report = JSON.parse(
     await document("vivativo.exportDiagnostics", "json"),
   );

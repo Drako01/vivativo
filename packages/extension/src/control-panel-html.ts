@@ -1,6 +1,7 @@
 import { languageChoice, LANGUAGES, type Language } from "./messages";
 import { PANEL_CLIENT } from "./control-panel-client";
 import { PANEL_STYLE } from "./control-panel-style";
+import { BRAND_MARK } from "./webview-theme";
 import { ACTION_ICONS, TAB_ICONS } from "./control-panel-icons";
 import {
   PANEL_ACTIONS,
@@ -94,8 +95,6 @@ export interface PanelLabels {
   next: Record<NextStepId, { title: string; body: string }>;
 }
 
-const mark = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M12 13 31 50" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><path d="M31 50 42 29h7l6-16" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-
 // Script data must not be able to close its element.
 const data = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c");
 
@@ -107,7 +106,7 @@ export function controlPanelHtml(nonce: string, labels: PanelLabels): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style nonce="${nonce}">${PANEL_STYLE}</style></head>
 <body><main>
-<header><span class="logo">${mark}</span><h1 id="brand"></h1><span id="project"></span><span class="spacer"></span>
+<header>${BRAND_MARK}<h1 id="brand"></h1><span id="project"></span><span class="spacer"></span>
 <label class="visually-hidden" id="languageLabel" for="language"></label><select id="language"></select>
 <button class="quiet" id="detach" type="button" disabled></button></header>
 <section id="next" aria-labelledby="nextTitle"><div class="hero"><span class="medal" id="medal" aria-hidden="true"></span><div class="copy">

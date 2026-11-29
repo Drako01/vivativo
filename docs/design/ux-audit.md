@@ -16,7 +16,7 @@ Gravedad: **alta** impide o confunde una tarea; **media** la hace lenta o poco c
 | 6   | 2. Lenguaje del usuario         | Nombres internos y jerga: «Orquestación del workspace», «Ciclo de vida Android», «Listar AVD instalados».           | Alta     | Corregido |
 | 7   | 6. Reconocer en vez de recordar | Ninguna acción explicaba qué hacía ni se reconocía de un vistazo.                                                   | Media    | Corregido |
 | 8   | 7. Flexibilidad                 | No se podía elegir el idioma sin cambiar el de VS Code.                                                             | Alta     | Corregido |
-| 9   | 2. y 8. Lenguaje y minimalismo  | El análisis, el plan de ejecución y parte de Android se muestran como bloques de JSON en el panel de salida.        | Alta     | Pendiente |
+| 9   | 2. y 8. Lenguaje y minimalismo  | El análisis, el plan de ejecución y parte de Android se muestran como bloques de JSON en el panel de salida.        | Alta     | Corregido |
 | 10  | 4. Consistencia                 | Varios mensajes de error y avisos nombran botones con otro texto, y los comandos de VS Code usan nombres distintos. | Alta     | Corregido |
 | 11  | 6. Reconocer en vez de recordar | Varias listas de selección se abren sin título ni explicación de qué se está eligiendo.                             | Media    | Pendiente |
 | 12  | 7. Flexibilidad y eficiencia    | Enviar «Atrás» al emulador pide elegir en una lista y además confirmar.                                             | Media    | Pendiente |

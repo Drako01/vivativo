@@ -44,7 +44,7 @@ async function save(workspace: CredentialWorkspace): Promise<void> {
   const available = databases(await workspace.manifest());
   if (!available.size) {
     void vscode.window.showInformationMessage(
-      t("The manifest declares no database services"),
+      t("Your configuration declares no database services"),
     );
     return;
   }
