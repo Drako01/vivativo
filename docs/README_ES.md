@@ -36,3 +36,9 @@ Desarrollado por Alejandro Daniel Di Stefano / [ArmoTuSitio.com.ar](https://armo
 Seleccionar un emulador y ejecutar Open Experimental Android Live View. Elegir el servidor scrcpy 5.0.1 de la [publicación oficial](https://github.com/Genymobile/scrcpy/releases/tag/v5.0.1). Se valida su hash y se solicita autorización antes de iniciar la captura de solo lectura. No hay control táctil, audio ni grabación. La compatibilidad real con WebCodecs en VS Code aún debe verificarse.
 
 El comando Navegar emulador Android seleccionado permite aprobar y enviar Atrás, Inicio o Aplicaciones recientes mediante ADB. La vista de video continúa siendo de solo lectura; el transporte táctil aún no está conectado.
+
+## Panel de control central
+
+Al seleccionar el icono de Vivativo en la Activity Bar se abre una pestaña de panel de control en el área central del editor. La barra lateral funciona como lanzador, no como superficie de trabajo. El panel concentra orquestación, Android, recarga, diagnóstico y estado de servicios. También se puede abrir desde la paleta de comandos.
+
+El botón Abrir ventana flotante utiliza las ventanas auxiliares nativas de VS Code. También se puede arrastrar la pestaña fuera del editor o usar su menú Mover a una nueva ventana. El lanzador vuelve a mostrar el mismo panel. La validación real de desacople y continuidad de estado sigue pendiente.

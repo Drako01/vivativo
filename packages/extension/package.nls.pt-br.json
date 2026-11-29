@@ -17,5 +17,7 @@
   "command.buildAndroid": "Compilar Android com Gradle",
   "command.androidImages": "Revisar imagens Android instaladas",
   "command.androidLiveView": "Abrir Live View Android experimental",
-  "command.androidNavigate": "Navegar no emulador Android selecionado"
+  "command.androidNavigate": "Navegar no emulador Android selecionado",
+  "command.openControlPanel": "Abrir painel de controle",
+  "view.launcher": "Painel de controle"
 }

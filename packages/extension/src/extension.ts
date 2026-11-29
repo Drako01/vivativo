@@ -35,6 +35,7 @@ import {
   SCRCPY_PIN,
 } from "../../device-bridge/src/scrcpy-pin";
 import { showLivePreview } from "./live-preview";
+import { ControlPanel } from "./control-panel";
 import {
   prepareGradleBuild,
   runGradleBuild,
@@ -42,25 +43,16 @@ import {
 } from "../../adapter-android/src/gradle";
 
 let cleanup: () => Promise<void> = async () => {};
-class Services implements vscode.TreeDataProvider<string> {
-  private emitter = new vscode.EventEmitter<string | undefined>();
-  readonly onDidChangeTreeData = this.emitter.event;
-  session?: Session;
-  refresh() {
-    this.emitter.fire(undefined);
-  }
-  getChildren() {
-    return this.session ? [...this.session.states.keys()] : [];
-  }
-  getTreeItem(id: string) {
-    const item = new vscode.TreeItem(id);
-    const e = this.session?.states.get(id);
-    item.description = e?.phase;
-    item.tooltip = [e?.ownership, e?.error].filter(Boolean).join(" / ");
+class Launcher implements vscode.TreeDataProvider<vscode.TreeItem> {
+  getTreeItem(item: vscode.TreeItem): vscode.TreeItem {
     return item;
   }
-  dispose() {
-    this.emitter.dispose();
+  getChildren(): vscode.TreeItem[] {
+    const label = vscode.l10n.t("Open Vivativo Control Panel");
+    const item = new vscode.TreeItem(label);
+    item.command = { command: "vivativo.openControlPanel", title: label };
+    item.iconPath = new vscode.ThemeIcon("dashboard");
+    return [item];
   }
 }
 async function selectRoot() {
@@ -91,19 +83,16 @@ function trusted() {
 }
 export function activate(ctx: vscode.ExtensionContext) {
   const output = vscode.window.createOutputChannel("Vivativo");
-  const tree = new Services();
+  const launcher = vscode.window.createTreeView("vivativo.services", {
+    treeDataProvider: new Launcher(),
+  });
   const status = vscode.window.createStatusBarItem(
     vscode.StatusBarAlignment.Left,
   );
   status.text = "Vivativo: idle";
-  status.command = "vivativo.review";
+  status.command = "vivativo.openControlPanel";
   status.show();
-  ctx.subscriptions.push(
-    output,
-    tree,
-    status,
-    vscode.window.registerTreeDataProvider("vivativo.services", tree),
-  );
+  ctx.subscriptions.push(output, launcher, status);
   let session: Session | undefined,
     root: string | undefined,
     manifest: Manifest | undefined,
@@ -123,15 +112,47 @@ export function activate(ctx: vscode.ExtensionContext) {
   let coalescers: Coalescer[] = [];
   let auto = false,
     busy = false;
+  const panel = new ControlPanel(() => ({
+    trusted: vscode.workspace.isTrusted,
+    workspace: root ?? vscode.workspace.name ?? "",
+    device: selectedDevice
+      ? selectedDevice.avd + " (" + selectedDevice.serial + ")"
+      : "",
+    profile: session ? (profile ?? "") : "",
+    reload: auto,
+    services: [...(session?.states.entries() ?? [])].map(([name, state]) => ({
+      name,
+      phase: state.phase,
+      ownership: state.ownership ?? "",
+    })),
+  }));
+  const openFromSidebar = () => {
+    panel.show();
+    void vscode.commands
+      .executeCommand("workbench.action.closeSidebar")
+      .then(undefined, () => {});
+  };
+  ctx.subscriptions.push(
+    panel,
+    vscode.commands.registerCommand("vivativo.openControlPanel", () =>
+      panel.show(),
+    ),
+    launcher.onDidChangeVisibility(({ visible }) => {
+      if (visible) openFromSidebar();
+    }),
+    vscode.workspace.onDidGrantWorkspaceTrust(() => panel.refresh()),
+    vscode.workspace.onDidChangeWorkspaceFolders(() => panel.refresh()),
+  );
   const clearWatch = () => {
     watcher?.dispose();
     watcher = undefined;
     coalescers.forEach((c) => c.dispose());
     coalescers = [];
     auto = false;
+    panel.refresh();
   };
   const refresh = () => {
-    tree.refresh();
+    panel.refresh();
     const states = [...(session?.states.values() ?? [])];
     status.text =
       "Vivativo: " +
@@ -154,7 +175,6 @@ export function activate(ctx: vscode.ExtensionContext) {
     clearWatch();
     await session?.stop();
     session = undefined;
-    tree.session = undefined;
     refresh();
   };
   cleanup = async () => {
@@ -173,6 +193,8 @@ export function activate(ctx: vscode.ExtensionContext) {
           const message = redact(e instanceof Error ? e.message : String(e));
           output.appendLine(message);
           void vscode.window.showErrorMessage("Vivativo: " + message);
+        } finally {
+          panel.refresh();
         }
       }),
     );
@@ -283,7 +305,6 @@ export function activate(ctx: vscode.ExtensionContext) {
         (id, line) => output.appendLine("[" + id + "] " + line),
         ensureApproved,
       );
-      tree.session = session;
       await session.start();
       refresh();
     } finally {
@@ -947,6 +968,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     }
     auto = true;
   });
+  if (launcher.visible) openFromSidebar();
 }
 export async function deactivate() {
   await cleanup();

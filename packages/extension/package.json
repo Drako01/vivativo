@@ -37,6 +37,11 @@
   "contributes": {
     "commands": [
       {
+        "command": "vivativo.openControlPanel",
+        "title": "%command.openControlPanel%",
+        "category": "Vivativo"
+      },
+      {
         "command": "vivativo.scan",
         "title": "%command.scan%",
         "category": "Vivativo"
@@ -140,7 +145,7 @@
       "vivativo": [
         {
           "id": "vivativo.services",
-          "name": "%view.services%"
+          "name": "%view.launcher%"
         }
       ]
     }
