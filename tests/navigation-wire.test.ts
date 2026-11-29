@@ -56,7 +56,7 @@ test("navigation cancels a gesture before key dispatch", async () => {
   const order: string[] = [];
   const queue = new PreviewInputQueue(
     async (packet) => {
-      order.push(packet.action);
+      order.push("action" in packet ? packet.action : "scroll");
     },
     () => assert.fail("unexpected error"),
     async (key) => {
@@ -85,7 +85,8 @@ test("typed ASCII uses the pinned text message without clipboard", () => {
     kind: "text",
     text: "!",
   });
-  for (const text of ["", "abc", "é", "\n", "\0", "😀"]) {
+  // "ç" and "¿" cannot be composed by the pinned server.
+  for (const text of ["", "abc", "ç", "¿", "\n", "\0", "😀"]) {
     assert.throws(() => encodeText({ text }), /text-invalid/);
     assert.equal(parsePreviewInput({ kind: "text", text }), undefined);
   }
@@ -100,7 +101,7 @@ test("typed characters share the serialized gesture and navigation queue", async
   const order: string[] = [];
   const queue = new PreviewInputQueue(
     async (packet) => {
-      order.push(packet.action);
+      order.push("action" in packet ? packet.action : "scroll");
     },
     () => assert.fail("unexpected error"),
     async (key) => {
@@ -124,4 +125,12 @@ test("typed characters share the serialized gesture and navigation queue", async
   queue.accept({ kind: "key", key: "left" });
   await queue.drain();
   assert.deepEqual(order, ["down", "cancel", "A", "left"]);
+});
+
+test("accented letters are sent as length-prefixed UTF-8", () => {
+  assert.deepEqual([...encodeText({ text: "ñ" })], [1, 0, 0, 0, 2, 0xc3, 0xb1]);
+  assert.deepEqual(parsePreviewInput({ kind: "text", text: "Á" }), {
+    kind: "text",
+    text: "Á",
+  });
 });

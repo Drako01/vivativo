@@ -49,7 +49,7 @@
 | F03 | in-progress |
 | F04 | implemented |
 | F05 | implemented |
-| F06 | in-progress |
+| F06 | implemented |
 | F07 | in-progress |
 | F08 | in-progress |
 | G01 | in-progress |
@@ -296,6 +296,10 @@ Owner-requested addition to the plan. Save Screenshot on Emulator captures the s
 ## Real emulator acceptance
 
 `pnpm test:android` is an opt-in suite that creates a throwaway AVD, boots it headless, and checks screenshot saving, Home key, touch and text control, rotation, a live 30 second Live View inside VS Code 1.99.0 and cleanup. It passed on Windows with an API 35 image; details are in ADR-005. F01 and F02 are verified; F04, F05 and E04 are implemented, with owner acceptance of the dialogs and manual use pending. CI does not run it because it needs an emulator and the separately obtained scrcpy server.
+
+## Wheel scrolling and accented typing
+
+Interactive Live View sends the mouse wheel as bounded scrcpy scroll events and types the accented letters the pinned server can compose, including `ñ`. Characters it cannot compose, such as `ç`, `¿` and `¡`, are not sent. AltGr combinations are no longer discarded, so layouts that need AltGr for `@` can type it. The emulator suite verifies accented text and wheel scrolling on API 35; the keyboard handling inside the Webview, including dead keys and AltGr, needs manual acceptance. F05 is implemented; F06 is implemented with that limitation.
 
 ## Release blockers
 

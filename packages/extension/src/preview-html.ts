@@ -1,3 +1,5 @@
+import { ACCENTED_TEXT } from "../../device-bridge/src/navigation-wire";
+
 export interface PreviewLabels {
   waiting: string;
   live: string;
@@ -21,6 +23,7 @@ const status = document.getElementById("status");
 const ctx = canvas.getContext("2d");
 let decoder, generation = 0, busy = false, failed = false;
 let rendered = false, pointer, lastMove = 0;
+let wheelX = 0, wheelY = 0, lastWheel = 0;
 let frameCount = 0, sampledAt = performance.now();
 const fps = document.getElementById("fps");
 const fpsTimer = setInterval(() => {
@@ -73,7 +76,10 @@ if (labels.interactive) {
     navigation.append(button);
   }
   canvas.addEventListener("keydown", event => {
-    if (event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
+    // AltGr reports Ctrl+Alt; Latin American layouts need it for "@" and others.
+    const altGraph = event.getModifierState("AltGraph");
+    if (event.repeat || event.metaKey ||
+        ((event.altKey || event.ctrlKey) && !altGraph) ||
         event.isComposing || !rendered || failed || !document.hasFocus()) return;
     const key = ({
       Escape:"back", Enter:"enter", Backspace:"delete", Delete:"forwardDelete",
@@ -82,12 +88,32 @@ if (labels.interactive) {
     if (typeof key === "string" && !event.shiftKey) {
       event.preventDefault();
       sendKey(key);
-    } else if (/^[ -~]$/.test(event.key)) {
+    } else if (event.key.length === 1 &&
+        (/^[ -~]$/.test(event.key) || accented.includes(event.key))) {
       event.preventDefault();
       cancelTouch();
       vscode.postMessage({kind:"text",text:event.key});
     }
   });
+  canvas.addEventListener("wheel", event => {
+    event.preventDefault();
+    if (!rendered || failed || pointer !== undefined) return;
+    // Chromium reports about 100 pixels, or 3 lines, per wheel notch.
+    const unit = event.deltaMode === 1 ? 3 : 100;
+    wheelX += event.deltaX / unit;
+    wheelY -= event.deltaY / unit;
+    const now = performance.now();
+    if (now-lastWheel < 50) return;
+    lastWheel = now;
+    const limit = value => Math.max(-4, Math.min(4, value));
+    const rect = canvas.getBoundingClientRect();
+    vscode.postMessage({
+      kind:"scroll",generation,dx:limit(wheelX),dy:limit(wheelY),
+      x:event.clientX-rect.left,y:event.clientY-rect.top,
+      width:rect.width,height:rect.height
+    });
+    wheelX = wheelY = 0;
+  }, {passive:false});
   canvas.style.touchAction = "none";
   canvas.addEventListener("pointerdown", event => {
     if (!rendered || failed || pointer !== undefined ||
@@ -229,6 +255,7 @@ canvas { width:100%; height:100%; object-fit:contain; background:#000; }
 <body><p id="status" role="status"></p><div id="navigation" hidden></div><p id="keyboardHint"></p><p id="fps"></p><main><canvas id="screen"></canvas></main>
 <script nonce="__NONCE__">
 const labels = __LABELS__;
+const accented = __ACCENTED__;
 document.getElementById("status").textContent = labels.waiting;
 document.getElementById("screen").setAttribute("aria-label", labels.screen);
 __CLIENT__
@@ -240,5 +267,6 @@ export function previewHtml(nonce: string, labels: PreviewLabels): string {
   return template
     .replaceAll("__NONCE__", nonce)
     .replace("__CLIENT__", () => client)
+    .replace("__ACCENTED__", () => JSON.stringify(ACCENTED_TEXT))
     .replace("__LABELS__", () => safe);
 }
