@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { randomBytes } from "node:crypto";
 import { realpath } from "node:fs/promises";
 import { basename, dirname, join, relative } from "node:path";
 import { scan } from "../../scanner/src/scan";
@@ -81,6 +82,8 @@ import {
   saveScreenshotOnDevice,
 } from "../../adapter-android/src/screenshot";
 import { snapshotHtml } from "./snapshot-html";
+import { webPreviewHtml, webPreviewMessage } from "./web-preview-html";
+import { inspectFrameTarget } from "../../runtime/src/frame-policy";
 import { LIVE_VIEW_DURATIONS } from "../../device-bridge/src/server-session";
 import { ControlPanel } from "./control-panel";
 import {
@@ -1600,19 +1603,67 @@ export function activate(ctx: vscode.ExtensionContext) {
   });
   command("web", async () => {
     await ensureApproved();
-    const urls = Object.values(manifest?.services ?? {}).flatMap((s) =>
-      s.url ? [s.url] : [],
+    const urls = Object.values(manifest?.services ?? {}).flatMap((spec) =>
+      spec.url ? [spec.url] : [],
     );
     const url = await vscode.window.showQuickPick(urls);
-    if (
-      url &&
-      (await vscode.window.showWarningMessage(
-        "Open " + url + " in browser?",
-        { modal: true },
-        "Open",
-      )) === "Open"
-    )
-      await vscode.env.openExternal(vscode.Uri.parse(url));
+    if (!url) return;
+    const inside = vscode.l10n.t("Preview inside VS Code");
+    const browser = vscode.l10n.t("Open in browser");
+    const target = await vscode.window.showQuickPick([inside, browser]);
+    if (!target) return;
+    await ensureApproved();
+    const openBrowser = () => vscode.env.openExternal(vscode.Uri.parse(url));
+    if (target === browser) {
+      await openBrowser();
+      return;
+    }
+    const verdict = await inspectFrameTarget(url, AbortSignal.timeout(10000));
+    if (!verdict.embeddable) {
+      const reasons = {
+        "refuses-framing": vscode.l10n.t(
+          "The page does not allow being embedded.",
+        ),
+        unreachable: vscode.l10n.t("The page did not respond."),
+        "leaves-origin": vscode.l10n.t(
+          "The page redirects to a different address.",
+        ),
+      };
+      if (
+        (await vscode.window.showWarningMessage(
+          reasons[verdict.reason],
+          browser,
+        )) === browser
+      )
+        await openBrowser();
+      return;
+    }
+    const preview = vscode.window.createWebviewPanel(
+      "vivativo.webPreview",
+      vscode.l10n.t("Web preview: {0}", new URL(url).host),
+      vscode.ViewColumn.Beside,
+      {
+        enableScripts: true,
+        localResourceRoots: [],
+        retainContextWhenHidden: true,
+      },
+    );
+    ctx.subscriptions.push(preview);
+    preview.webview.onDidReceiveMessage((value: unknown) => {
+      if (webPreviewMessage(value)) void openBrowser();
+    });
+    preview.webview.html = webPreviewHtml(
+      randomBytes(16).toString("hex"),
+      verdict.url,
+      {
+        reload: vscode.l10n.t("Reload"),
+        browser,
+        hint: vscode.l10n.t(
+          "If the page stays blank, open it in the browser. Sign-in and some browser features may not work inside the preview.",
+        ),
+        frame: vscode.l10n.t("Application preview"),
+      },
+    );
   });
   command("toggleReload", async () => {
     if (auto) {

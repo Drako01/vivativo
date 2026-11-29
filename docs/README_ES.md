@@ -100,3 +100,5 @@ En Windows funcionan `npm`, `pnpm`, `yarn` y los demás lanzadores generados por
 Los registros muestran hora, orden, servicio e intento. **Abrir registros de servicios** muestra uno o todos. Con la opción `vivativo.logs.writeToFile` se guardan hasta cinco archivos de 1 MB.
 
 La recarga se puede pausar por servicio y muestra sus tiempos. Si falla una compilación de Android, el emulador conserva la versión anterior y se sigue observando.
+
+**Abrir vista web** muestra tu aplicación local dentro de VS Code y ofrece el navegador si la página no permite incrustarse.

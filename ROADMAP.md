@@ -58,7 +58,7 @@
 | G04 | implemented |
 | G05 | implemented |
 | G06 | implemented |
-| G07 | in-progress |
+| G07 | implemented |
 | G08 | implemented |
 | H01 | in-progress |
 | H02 | in-progress |
@@ -328,6 +328,10 @@ Process output is split into redacted lines carrying a time, a session-wide sequ
 ## Per service reload control and stale Android state
 
 Smart Reload can pause one service; its changes are held and applied once on resume. The Control Panel and the picker show whether each watched service is paused, its last and average reload time and failures. When an Android rebuild fails, nothing is installed, the panel says the emulator still runs the previous version and watching continues; other failures still pause it. G01, G03–G06 and G08 are implemented on code and unit evidence; measured reload on a real Gradle project remains part of the owner pilots.
+
+## Embedded web preview
+
+Open Web Preview offers a preview inside VS Code or the browser for the loopback URLs of the approved plan. The page is inspected first: framing restrictions, redirects to another origin or no response lead to the browser instead. The Webview policy allows only that origin and accepts a single fixed message. The Extension Host test verifies that a loopback application runs inside the preview on VS Code 1.99.0 on Linux and Windows. G07 is implemented.
 
 ## Release blockers
 
