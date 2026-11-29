@@ -137,6 +137,11 @@
         "category": "Vivativo"
       },
       {
+        "command": "vivativo.androidSaveScreenshot",
+        "title": "%command.androidSaveScreenshot%",
+        "category": "Vivativo"
+      },
+      {
         "command": "vivativo.androidNavigate",
         "title": "%command.androidNavigate%",
         "category": "Vivativo"

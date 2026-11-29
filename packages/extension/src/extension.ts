@@ -68,7 +68,11 @@ import {
   canOfferPreviewRetry,
   canOfferSnapshot,
 } from "../../device-bridge/src/recovery";
-import { captureScreenshot } from "../../adapter-android/src/screenshot";
+import {
+  adbScreenshotDevice,
+  captureScreenshot,
+  saveScreenshotOnDevice,
+} from "../../adapter-android/src/screenshot";
 import { snapshotHtml } from "./snapshot-html";
 import { LIVE_VIEW_DURATIONS } from "../../device-bridge/src/server-session";
 import { ControlPanel } from "./control-panel";
@@ -1250,6 +1254,44 @@ export function activate(ctx: vscode.ExtensionContext) {
     if (retry) await vscode.commands.executeCommand("vivativo.androidLiveView");
     if (fallback)
       await vscode.commands.executeCommand("vivativo.androidSnapshot");
+  });
+  command("androidSaveScreenshot", async () => {
+    trusted();
+    const folder = await selectRoot();
+    const identity = selectedDevice;
+    const adb = selectedAdb;
+    if (!identity || !adb || deviceRoot !== folder.uri.fsPath)
+      throw new Error("Select emulator for this workspace first");
+    const save = vscode.l10n.t("Save screenshot");
+    if (
+      (await vscode.window.showWarningMessage(
+        vscode.l10n.t(
+          "Save a screenshot of {0} ({1}) in its Pictures/Vivativo folder?",
+          identity.avd,
+          identity.serial,
+        ),
+        { modal: true },
+        save,
+      )) !== save
+    )
+      return;
+    trusted();
+    if (selectedDevice !== identity || selectedAdb !== adb)
+      throw new Error("Device selection changed");
+    const saved = await saveScreenshotOnDevice(
+      adbScreenshotDevice(adb, identity),
+      new Date(),
+      new AbortController().signal,
+    );
+    output.appendLine(JSON.stringify({ ...identity, screenshot: saved.path }));
+    void vscode.window.showInformationMessage(
+      saved.indexed
+        ? vscode.l10n.t("Screenshot saved on the emulator: {0}", saved.path)
+        : vscode.l10n.t(
+            "Screenshot saved on the emulator: {0}. The gallery may not list it yet.",
+            saved.path,
+          ),
+    );
   });
   command("androidSnapshot", async () => {
     trusted();

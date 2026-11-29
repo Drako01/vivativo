@@ -86,3 +86,5 @@ Cada ejecución de un pull request adjunta el artefacto **vivativo-vsix** en el 
 Smart Reload propone los módulos dependientes que encuentra en los scripts de Gradle. No detecta los accesores `projects.*` ni las dependencias agregadas por plugins de convención; agregalos a mano.
 
 **Crear AVD** arma un emulador con una imagen de sistema que ya tengas instalada. Necesita las herramientas de línea de comandos de Android y un JDK, nunca sobrescribe un AVD existente ni descarga nada.
+
+**Guardar captura en el emulador** deja un PNG en la carpeta `Pictures/Vivativo` del emulador, para abrirlo desde la galería. Nunca reemplaza un archivo existente.

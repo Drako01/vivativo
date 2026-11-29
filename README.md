@@ -175,3 +175,5 @@ Every pull request run attaches a **vivativo-vsix** artifact to the Windows inte
 Android Smart Reload suggests dependency modules found in Gradle build scripts. Type-safe `projects.*` accessors and dependencies added by convention plugins are not detected; add those by hand.
 
 **Create AVD** builds an emulator from a system image you already installed. It needs the Android command-line tools and a JDK, never overwrites an existing AVD and never downloads anything.
+
+**Save Screenshot on Emulator** stores a PNG in the emulator's `Pictures/Vivativo` folder, where its gallery apps can open it. Existing files are never replaced.
