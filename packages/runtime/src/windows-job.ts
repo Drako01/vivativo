@@ -16,7 +16,8 @@ export function validateJobArguments(
       file.includes("\0")
     )
       throw new Error("windows-job-executable-required");
-  if (args.some((arg) => arg.includes("\0"))) throw new Error("invalid-command");
+  if (args.some((arg) => arg.includes("\0")))
+    throw new Error("invalid-command");
 }
 
 // Helper must come from a trusted extension installation or a test fixture.
@@ -29,7 +30,8 @@ export async function startWindowsJob(
   signal: AbortSignal,
   log: (line: string) => void,
 ): Promise<OwnedProcess> {
-  if (process.platform !== "win32") throw new Error("windows-job-host-required");
+  if (process.platform !== "win32")
+    throw new Error("windows-job-host-required");
   signal.throwIfAborted();
   validateJobArguments(helper, file, args);
   const child = spawn(helper, [file, ...args], {
