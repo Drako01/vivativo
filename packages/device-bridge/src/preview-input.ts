@@ -1,7 +1,9 @@
 import { GestureTracker, type GestureFrame, type TouchPacket } from "./gesture";
+import { isPreviewKey, type PreviewKey } from "./navigation-wire";
 
 export type PreviewInput =
   | { kind: "cancelTouch" }
+  | { kind: "key"; key: PreviewKey }
   | {
       kind: "touch";
       action: "down" | "move" | "up";
@@ -17,6 +19,8 @@ export function parsePreviewInput(value: unknown): PreviewInput | undefined {
   const m = value as Record<string, unknown>;
   if (m.kind === "cancelTouch" && Object.keys(m).length === 1)
     return { kind: "cancelTouch" };
+  if (m.kind === "key" && Object.keys(m).length === 2 && isPreviewKey(m.key))
+    return { kind: "key", key: m.key };
   if (
     m.kind !== "touch" ||
     Object.keys(m).length !== 7 ||
@@ -57,10 +61,15 @@ export class PreviewInputQueue {
   constructor(
     private readonly send: (packet: TouchPacket) => Promise<void>,
     private readonly fail: () => void,
+    private readonly sendKey?: (key: PreviewKey) => Promise<void>,
   ) {}
 
   private enqueue(packet?: TouchPacket): void {
-    if (!packet || this.failed) return;
+    if (packet) this.schedule(() => this.send(packet));
+  }
+
+  private schedule(task: () => Promise<void>): void {
+    if (this.failed) return;
     if (this.pending >= 16) {
       this.failed = true;
       this.fail();
@@ -69,7 +78,7 @@ export class PreviewInputQueue {
     this.pending++;
     this.tail = this.tail
       .then(async () => {
-        if (!this.failed) await this.send(packet);
+        if (!this.failed) await task();
       })
       .catch(() => {
         this.failed = true;
@@ -87,6 +96,13 @@ export class PreviewInputQueue {
   accept(input: PreviewInput): void {
     if (input.kind === "cancelTouch") {
       this.cancel();
+      return;
+    }
+    if (input.kind === "key") {
+      const send = this.sendKey;
+      if (!send) return;
+      this.cancel();
+      this.schedule(() => send(input.key));
       return;
     }
     this.enqueue(

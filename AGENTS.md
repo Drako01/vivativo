@@ -5,3 +5,7 @@ Use pnpm, TypeScript strict, Prettier and ESLint. KISS, DRY, YAGNI, SOLID. Keep 
 Android development in VS Code is the primary product objective. Preserve multiple database engines per workspace, explicit ownership, persistent data, secret isolation and evidence-based readiness. Follow the Saturivo engineering baseline without treating it as certification.
 
 Preserve the canonical brand assets in assets/brand and the original tagline. Android is the primary workflow. Do not present conceptual artwork as evidence of real execution. Keep README status and roadmap aligned.
+
+## Public pull request documentation
+
+Every PR must have a descriptive English body using `.github/pull_request_template.md`: motivation, user-visible behavior, implementation and architectural decisions, roadmap IDs, test evidence, security/privacy and compatibility impact, known limitations and reviewer guidance. Record actual CI results or pending status, never fabricate evidence. Describe manual acceptance separately. Keep AutoMerge enabled and required checks intact. Preserve the central detachable Control Panel as the primary UI.

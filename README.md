@@ -119,3 +119,5 @@ The target distribution is VSIX, Visual Studio Marketplace and Open VSX. Publica
 Developed by Alejandro Daniel Di Stefano / [ArmoTuSitio.com.ar](https://armotusitio.com.ar).
 
 The Control Panel also offers Open floating window using VS Code's native editor-window command. Dragging the tab or using its Move into New Window menu are alternatives. Reopening the launcher reveals the existing panel. Actual floating-window behavior and state continuity require Extension Host verification.
+
+Interactive Live View includes Back, Home, Recent Apps, Enter and Backspace controls. Focus the Canvas for Escape (Back), Enter and Backspace shortcuts. Arbitrary text and clipboard remain disabled; physical input acceptance is pending.

@@ -807,7 +807,7 @@ export function activate(ctx: vscode.ExtensionContext) {
         (await vscode.window.showWarningMessage(
           mode.interactive
             ? vscode.l10n.t(
-                "Mirror and control {0} for up to two minutes? Touch gestures will act on this emulator. The display may contain sensitive data; no recording or clipboard is enabled.",
+                "Mirror and control {0} for up to two minutes? Touch gestures and navigation keys will act on this emulator. The display may contain sensitive data; no recording or clipboard is enabled.",
                 identity.avd,
               )
             : vscode.l10n.t(

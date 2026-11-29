@@ -81,5 +81,8 @@
   "Interactive touch": "Control táctil interactivo",
   "Choose Android Live View mode": "Elegir modo de Android Live View",
   "Start interactive Live View": "Iniciar Live View interactivo",
-  "Mirror and control {0} for up to two minutes? Touch gestures will act on this emulator. The display may contain sensitive data; no recording or clipboard is enabled.": "¿Mostrar y controlar {0} durante un máximo de dos minutos? Los gestos actuarán sobre este emulador. La pantalla puede contener datos sensibles; no se habilita grabación ni portapapeles."
+  "Enter": "Enter",
+  "Backspace": "Retroceso",
+  "Focus the Android display to use Escape, Enter or Backspace.": "Enfocá la pantalla Android para usar Escape, Enter o Retroceso.",
+  "Mirror and control {0} for up to two minutes? Touch gestures and navigation keys will act on this emulator. The display may contain sensitive data; no recording or clipboard is enabled.": "¿Mostrar y controlar {0} durante un máximo de dos minutos? Los gestos y teclas de navegación actuarán sobre este emulador. La pantalla puede contener datos sensibles; no se habilita grabación ni portapapeles."
 }
