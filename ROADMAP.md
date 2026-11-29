@@ -39,16 +39,16 @@
 | E01 | in-progress |
 | E02 | in-progress |
 | E03 | in-progress |
-| E04 | in-progress |
+| E04 | implemented |
 | E05 | in-progress |
 | E06 | in-progress |
 | E07 | in-progress |
 | E08 | in-progress |
-| F01 | blocked     |
-| F02 | in-progress |
+| F01 | verified    |
+| F02 | verified    |
 | F03 | in-progress |
-| F04 | in-progress |
-| F05 | in-progress |
+| F04 | implemented |
+| F05 | implemented |
 | F06 | in-progress |
 | F07 | in-progress |
 | F08 | in-progress |
@@ -293,8 +293,12 @@ Create AVD lists installed system images and the AVD manager device profiles, an
 
 Owner-requested addition to the plan. Save Screenshot on Emulator captures the selected emulator into `Pictures/Vivativo` with a timestamped name, refuses to replace an existing file, reads the saved PNG back to validate it and asks the media library to list it. Verified once against a real headless API 35 emulator on Windows: the file was saved and appeared in the media library. The command and its dialog still need Extension Host acceptance by the owner. F04 remains in progress.
 
+## Real emulator acceptance
+
+`pnpm test:android` is an opt-in suite that creates a throwaway AVD, boots it headless, and checks screenshot saving, Home key, touch and text control, rotation, a live 30 second Live View inside VS Code 1.99.0 and cleanup. It passed on Windows with an API 35 image; details are in ADR-005. F01 and F02 are verified; F04, F05 and E04 are implemented, with owner acceptance of the dialogs and manual use pending. CI does not run it because it needs an emulator and the separately obtained scrcpy server.
+
 ## Release blockers
 
 - C04: Windows process tree ownership and safe batch runner.
-- F01–F08: pinned scrcpy bridge, actual embedded video and input, real measurements.
+- F03, F06–F08: authenticated local transport, broader text input, external fallback and measured resource use.
 - I03–I08: all pilots, packaging, approved publishing and security evidence.
