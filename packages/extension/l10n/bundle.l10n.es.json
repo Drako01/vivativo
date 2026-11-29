@@ -350,5 +350,16 @@
   "Emulator profile: light uses 2 GB of memory, no audio and no snapshot saving": "Perfil del emulador: el liviano usa 2 GB de memoria, sin audio y sin guardar instantáneas",
   "Video quality: light is 800 px, 20 fps and 2 Mbit/s": "Calidad de video: la liviana es de 800 px, 20 cuadros y 2 Mbit/s",
   "started by Vivativo": "iniciado por Vivativo",
-  "external": "externo"
+  "external": "externo",
+  "The database structure could not be read.": "No se pudo leer la estructura de la base de datos.",
+  "Check that the database is running and that the user may read its catalog.": "Comprobá que la base esté en ejecución y que el usuario pueda leer su catálogo.",
+  "Open a SQLite file…": "Abrir un archivo SQLite…",
+  "Choose a database to inspect": "Elegí una base de datos para inspeccionar",
+  "Inspect SQLite file": "Inspeccionar archivo SQLite",
+  "Read structure": "Leer estructura",
+  "Connect to {0} at {1} with the stored credential and list table or collection names? No records are read.": "¿Conectar a {0} en {1} con la credencial guardada y listar nombres de tablas o colecciones? No se leen registros.",
+  "Structure of {0}": "Estructura de {0}",
+  "No objects found": "No se encontraron objetos",
+  "The list was shortened.": "La lista se acortó.",
+  "Inspect database structure": "Inspeccionar estructura de la base"
 }

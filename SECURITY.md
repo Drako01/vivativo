@@ -47,3 +47,5 @@ File logging is off by default and only a user setting enables it. Files hold re
 The external viewer is a program the developer selects; Vivativo only checks its file name, shows its path for approval and passes the emulator serial. It is not verified or sandboxed.
 
 Live View opens no forwarded port: it reaches the emulator through the local ADB server, which already grants any local process control of the device. Custom or remote ADB servers are refused.
+
+Inspection returns names only, but names can themselves be sensitive; they open in an unsaved document. The connections have the same limits as readiness checks. Use a user with the least catalog access you need.

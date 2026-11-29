@@ -1,5 +1,9 @@
 import { Client } from "pg";
 import type { DatabaseProbe } from "./database-readiness";
+import type {
+  CredentialBinding,
+  DatabaseCredential,
+} from "../../contracts/src/credential";
 import { requireUsername } from "./database-user";
 import { probeAttempt } from "./probe-attempt";
 
@@ -20,6 +24,25 @@ export function postgresFailure(error: unknown): "retry" {
   return "retry";
 }
 
+/** A client for exactly the approved endpoint and the stored credential. */
+export function postgresClient(
+  binding: CredentialBinding,
+  credential: DatabaseCredential,
+  applicationName: string,
+): Client {
+  return new Client({
+    host: binding.host,
+    port: binding.port,
+    user: credential.username,
+    password: credential.password,
+    database: credential.database || credential.username,
+    ssl: false,
+    application_name: applicationName,
+    connectionTimeoutMillis: 1500,
+    query_timeout: 1500,
+  });
+}
+
 /** Authenticates and runs one constant read-only statement. */
 export const probePostgres: DatabaseProbe = async (
   binding,
@@ -29,17 +52,7 @@ export const probePostgres: DatabaseProbe = async (
   // pg falls back to PG* environment variables for omitted or empty settings.
   requireUsername(credential);
   return probeAttempt(signal, 3000, (settle) => {
-    const client = new Client({
-      host: binding.host,
-      port: binding.port,
-      user: credential.username,
-      password: credential.password,
-      database: credential.database || credential.username,
-      ssl: false,
-      application_name: "vivativo-readiness",
-      connectionTimeoutMillis: 1500,
-      query_timeout: 1500,
-    });
+    const client = postgresClient(binding, credential, "vivativo-readiness");
     // Socket failures also reject the pending call; this keeps them handled.
     client.on("error", () => undefined);
     client

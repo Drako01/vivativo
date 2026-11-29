@@ -350,5 +350,16 @@
   "Emulator profile: light uses 2 GB of memory, no audio and no snapshot saving": "Perfil do emulador: o leve usa 2 GB de memória, sem áudio e sem salvar snapshots",
   "Video quality: light is 800 px, 20 fps and 2 Mbit/s": "Qualidade do vídeo: a leve é 800 px, 20 qps e 2 Mbit/s",
   "started by Vivativo": "iniciado pelo Vivativo",
-  "external": "externo"
+  "external": "externo",
+  "The database structure could not be read.": "Não foi possível ler a estrutura do banco de dados.",
+  "Check that the database is running and that the user may read its catalog.": "Verifique se o banco está em execução e se o usuário pode ler o catálogo.",
+  "Open a SQLite file…": "Abrir um arquivo SQLite…",
+  "Choose a database to inspect": "Escolha um banco de dados para inspecionar",
+  "Inspect SQLite file": "Inspecionar arquivo SQLite",
+  "Read structure": "Ler estrutura",
+  "Connect to {0} at {1} with the stored credential and list table or collection names? No records are read.": "Conectar a {0} em {1} com a credencial salva e listar nomes de tabelas ou coleções? Nenhum registro é lido.",
+  "Structure of {0}": "Estrutura de {0}",
+  "No objects found": "Nenhum objeto encontrado",
+  "The list was shortened.": "A lista foi encurtada.",
+  "Inspect database structure": "Inspecionar estrutura do banco"
 }

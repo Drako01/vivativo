@@ -109,6 +109,10 @@ import {
 } from "../../runtime/src/database-readiness";
 import { manageDatabaseCredentials } from "./credential-commands";
 import { buildDiagnostics } from "../../core/src/diagnostics";
+import { inspectDatabase } from "../../runtime/src/database-inspect";
+import { sqliteSchema } from "../../runtime/src/sqlite-schema";
+import { credentialBinding } from "../../contracts/src/credential";
+import { supportsAuthenticatedReadiness } from "../../contracts/src/database";
 import {
   resourceMonitor,
   type ResourceSample,
@@ -802,6 +806,88 @@ export function activate(ctx: vscode.ExtensionContext) {
     );
     void vscode.window.showInformationMessage(
       vscode.l10n.t("Image downloaded. Start the workspace again."),
+    );
+  });
+  command("inspectDatabase", async () => {
+    trusted();
+    const folder = await selectRoot();
+    const base = await realpath(folder.uri.fsPath);
+    const sqlite = vscode.l10n.t("Open a SQLite file…");
+    // A missing configuration still allows inspecting a SQLite file.
+    const services = await load(base).then(
+      ({ manifest: current }) =>
+        Object.entries(current.services).flatMap(([id, spec]) => {
+          const binding = credentialBinding(spec);
+          return binding && supportsAuthenticatedReadiness(binding.engine)
+            ? [{ id, binding }]
+            : [];
+        }),
+      (error: unknown) => {
+        if (error instanceof Error && error.message === "config-missing")
+          return [];
+        throw error;
+      },
+    );
+    const picked = await vscode.window.showQuickPick(
+      [...services.map((item) => item.id), sqlite],
+      { placeHolder: vscode.l10n.t("Choose a database to inspect") },
+    );
+    if (!picked) return;
+    let title: string;
+    let names: string[];
+    let truncated: boolean;
+    if (picked === sqlite) {
+      const selected = await vscode.window.showOpenDialog({
+        defaultUri: folder.uri,
+        canSelectMany: false,
+        openLabel: vscode.l10n.t("Inspect SQLite file"),
+      });
+      if (!selected?.[0] || selected[0].scheme !== "file") return;
+      const schema = await sqliteSchema(selected[0].fsPath);
+      title = basename(selected[0].fsPath);
+      names = schema.objects.map((item) => `${item.type}: ${item.name}`);
+      truncated = schema.truncated;
+    } else {
+      const { binding } = services.find((item) => item.id === picked)!;
+      const vault = new CredentialVault(ctx.secrets, ctx.workspaceState, base);
+      const read = vscode.l10n.t("Read structure");
+      if (
+        (await vscode.window.showWarningMessage(
+          vscode.l10n.t(
+            "Connect to {0} at {1} with the stored credential and list table or collection names? No records are read.",
+            picked,
+            `${binding.host}:${binding.port}`,
+          ),
+          { modal: true },
+          read,
+        )) !== read
+      )
+        return;
+      trusted();
+      const credential = await vault.load(picked, binding);
+      if (!credential) throw new Error("credential-invalid");
+      const engine = binding.engine;
+      if (!supportsAuthenticatedReadiness(engine))
+        throw new Error("database-authenticated-health-not-supported");
+      const result = await inspectDatabase(
+        engine,
+        binding,
+        credential,
+        AbortSignal.timeout(30000),
+      );
+      title = `${picked} (${engine})`;
+      ({ names, truncated } = result);
+    }
+    await vscode.window.showTextDocument(
+      await vscode.workspace.openTextDocument({
+        content: [
+          vscode.l10n.t("Structure of {0}", title),
+          "",
+          ...(names.length ? names : [vscode.l10n.t("No objects found")]),
+          ...(truncated ? ["", vscode.l10n.t("The list was shortened.")] : []),
+        ].join("\n"),
+      }),
+      { preview: false },
     );
   });
   command("databaseCredentials", async () => {

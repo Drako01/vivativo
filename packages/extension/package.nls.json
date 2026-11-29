@@ -20,6 +20,7 @@
   "command.serviceReload": "Pause or Resume a Service Reload",
   "command.androidExternalViewer": "Open or Close External scrcpy Viewer",
   "command.composePull": "Download Compose Image",
+  "command.inspectDatabase": "Inspect Database Structure (Read-Only)",
   "command.createAvd": "Create AVD",
   "command.androidSaveScreenshot": "Save Screenshot on Emulator",
   "command.bootAvd": "Boot Installed AVD",

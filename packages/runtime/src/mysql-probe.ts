@@ -1,5 +1,9 @@
 import { createConnection } from "mysql2";
 import type { DatabaseProbe } from "./database-readiness";
+import type {
+  CredentialBinding,
+  DatabaseCredential,
+} from "../../contracts/src/credential";
 import { requireUsername } from "./database-user";
 import { probeAttempt } from "./probe-attempt";
 
@@ -21,6 +25,25 @@ export function mysqlFailure(error: unknown): "retry" {
   return "retry";
 }
 
+/** A connection with the unsafe protocol features switched off. */
+export function mysqlConnection(
+  binding: CredentialBinding,
+  credential: DatabaseCredential,
+) {
+  return createConnection({
+    host: binding.host,
+    port: binding.port,
+    user: credential.username,
+    password: credential.password,
+    database: credential.database || undefined,
+    connectTimeout: 1500,
+    enableCleartextPlugin: false,
+    multipleStatements: false,
+    // A server must not be able to request local files.
+    flags: ["-LOCAL_FILES"],
+  });
+}
+
 /** Authenticates and runs one constant statement on MySQL or MariaDB. */
 export const probeMysql: DatabaseProbe = async (
   binding,
@@ -29,18 +52,7 @@ export const probeMysql: DatabaseProbe = async (
 ) => {
   requireUsername(credential);
   return probeAttempt(signal, 3000, (settle) => {
-    const connection = createConnection({
-      host: binding.host,
-      port: binding.port,
-      user: credential.username,
-      password: credential.password,
-      database: credential.database || undefined,
-      connectTimeout: 1500,
-      enableCleartextPlugin: false,
-      multipleStatements: false,
-      // A server must not be able to request local files.
-      flags: ["-LOCAL_FILES"],
-    });
+    const connection = mysqlConnection(binding, credential);
     const failed = (error: unknown) => settle(() => mysqlFailure(error));
     connection.on("error", failed);
     connection.query({ sql: "SELECT 1", timeout: 1500 }, (error) =>

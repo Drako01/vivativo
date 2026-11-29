@@ -365,6 +365,10 @@ The Control Panel shows each service's state in the reader's language with its d
 
 The emulator suite once found a server file left behind, intermittently, after closing a stream during a rotation. When a normal exit is not observed, the session now confirms on the device that no process carries its random identifier before verifying and removing its own file; otherwise it still reports unconfirmed cleanup. The failure was not reproduced again in isolation, so the exact trigger is not established.
 
+## Read-only database inspection
+
+Inspect Database Structure lists table or collection names, or Redis key counts, with a stored credential after approval, in a read-only transaction where the engine has one, and reads the schema table of a chosen SQLite file through a read-only handle. Records, column values and key names are never read; lists are limited to 200 names. CI verifies it against real PostgreSQL, MySQL, MariaDB, MongoDB, Redis and Valkey with marked data, and SQLite with a real file; SQL Server is unverified. Database items: DB01–DB03 and DB05 implemented with that SQL Server gap; DB04 is covered by the Compose persistence evidence; DB06 has unit evidence for several databases on custom ports and per workspace credential scope.
+
 ## Release blockers
 
 - C04: Windows process tree ownership and safe batch runner.

@@ -149,6 +149,7 @@ export class ControlPanel implements vscode.Disposable {
         androidLogcat: vscode.l10n.t("Capture application logs"),
         androidFollowLogcat: vscode.l10n.t("Start or stop live app log"),
         databaseCredentials: vscode.l10n.t("Manage database credentials"),
+        inspectDatabase: vscode.l10n.t("Inspect database structure"),
         composePull: vscode.l10n.t("Download Compose image"),
       },
     });

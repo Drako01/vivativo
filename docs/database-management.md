@@ -95,3 +95,7 @@ Declare both names in the profile, and make the API depend on `db` with `conditi
 - Never infer credentials from logs or expose environment contents. No automatic database installation, destructive reset, volume removal or schema changes.
 
 PostgreSQL and MySQL/MariaDB retain P0 status under D03/D04. Additional engines extend the existing J05 scope; discovery can advance before full adapters. All actual engine readiness and preservation tests remain pending.
+
+## Inspecting the structure
+
+**Inspect Database Structure (Read-Only)** lists table and collection names, or the number of keys per Redis database, using the stored credential after you approve the connection. It can also list the tables, views and indexes of a SQLite file you choose. It never reads rows, documents, values or key names. A SQLite database in WAL mode may hold recent schema changes that are not yet in the main file.
