@@ -6,8 +6,6 @@ El compañero de desarrollo Android para VS Code. Arrancá tu backend, tu web, t
 
 [English](../README.md) · [Sitio web](https://vivativo.armotusitio.com.ar) · [Reportar un problema](https://github.com/Drako01/vivativo/issues)
 
-> **Versión preliminar.** Vivativo es un proyecto nuevo. La pantalla en vivo es experimental y todavía hay entornos sin verificar: ver [Limitaciones conocidas](#limitaciones-conocidas).
-
 ![El panel de control de Vivativo con un proyecto de ejemplo en marcha](../assets/screenshots/es/running.png)
 
 ## Siempre sabés qué hacer
