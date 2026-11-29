@@ -94,3 +94,5 @@ La vista en vivo interactiva desplaza con la rueda del mouse y escribe letras co
 Si Android rechaza una instalación o la aplicación se cierra al abrir, Vivativo explica el motivo y muestra la traza con los secretos ocultos. Nunca desinstala ni instala una versión anterior para esquivar un rechazo.
 
 **Ejecutar Doctor** revisa las herramientas de Android y explica cada problema. **Iniciar o detener el registro en vivo** muestra el registro de una aplicación en ejecución en un canal propio.
+
+En Windows funcionan `npm`, `pnpm`, `yarn` y los demás lanzadores generados por npm: Vivativo ejecuta `node.exe` con el script al que apuntan, sin usar la consola. Otros archivos `.cmd` o `.bat` no se ejecutan, por seguridad.

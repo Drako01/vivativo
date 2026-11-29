@@ -132,6 +132,7 @@ services:
 <h2>Requisitos</h2>
 <ul class="checks">
 <li>VS Code 1.99 o posterior.</li>
+<li>Compatible con npm, pnpm y yarn, también en Windows.</li>
 <li>Para Android: SDK de Android, un JDK y las herramientas de línea de comandos.</li>
 <li>Para la vista en vivo: el servidor oficial de scrcpy 5.0.1.</li>
 <li>Para servicios en contenedores: Docker local.</li>

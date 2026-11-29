@@ -39,7 +39,7 @@ The complete contract and verified status are tracked in [ROADMAP](ROADMAP.md) a
 
 ## Getting started
 
-Requirements for development: Node.js 22+, pnpm 10.11.0, VS Code 1.99+, and optionally Android SDK/JDK for device work. Existing services must be explicitly authorized. Managed Windows x64 services require the verified native helper and a reviewed native EXE; batch launchers are not supported.
+Requirements for development: Node.js 22+, pnpm 10.11.0, VS Code 1.99+, and optionally Android SDK/JDK for device work. Existing services must be explicitly authorized. Managed Windows x64 services require the verified native helper. Native executables and Node launchers such as `npm` and `pnpm` are supported; other batch files are not.
 
 ```bash
 git clone https://github.com/Drako01/vivativo.git
@@ -128,9 +128,9 @@ Live View displays local Canvas rendering rate and writes aggregate packet/ackno
 
 The workspace toggle serializes managed service restarts and delegates native HMR. Sensitive configuration changes pause reload. Android Smart Reload separately reviews a specific Gradle debug assemble task and existing matching APK metadata, then watches that module's source on POSIX or a Windows x64 development build. It builds before installing with install -r, revalidates the reviewed plan and emulator, and pauses on failure. Windows requires the packaged, hash-verified native supervisor. This is not Android hot-swap; app relaunch and real device acceptance remain pending.
 
-A Windows native Job Object supervisor is under development. Its isolated integration fixture exercises process-tree ownership and argument handling. The Windows x64 development build compiles the supervisor with the installed .NET Framework compiler and binds its SHA-256 to the bundle. Gradle, Android Smart Reload and managed native-executable services use it. Batch launchers remain unsupported. Actual Android acceptance and VSIX release provenance remain pending.
+A Windows native Job Object supervisor is under development. Its isolated integration fixture exercises process-tree ownership and argument handling. The Windows x64 development build compiles the supervisor with the installed .NET Framework compiler and binds its SHA-256 to the bundle. Gradle, Android Smart Reload and managed native-executable services use it. General batch files remain unsupported. Actual Android acceptance and VSIX release provenance remain pending.
 
-For Windows x64 managed services, use a reviewed absolute executable path or a bare executable name resolved from absolute PATH entries. The resolved executable identity is displayed during plan review. No implicit working-directory lookup or batch/shell fallback is used. npm/pnpm batch shims need an explicit reviewed native executable and arguments instead.
+For Windows x64 managed services, use a reviewed absolute executable path or a bare executable name resolved from absolute PATH entries. The resolved executable identity is displayed during plan review. No implicit working-directory lookup or shell fallback is used. For `npm`, `pnpm`, `yarn` and other npm-generated launchers, Vivativo runs `node.exe` with the script the launcher points to; plan review shows both. Other batch files are not run.
 
 Boot Installed AVD now offers explicit managed or external ownership. Managed boot uses the native Windows x64 supervisor or POSIX process group, streams startup diagnostics and closes only its owned emulator on Stop Workspace or deactivation. External boot remains unmanaged. No data wipe or AVD deletion is requested. Real emulator lifecycle acceptance remains pending.
 

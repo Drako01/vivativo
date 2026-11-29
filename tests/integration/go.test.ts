@@ -1,15 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
 import { mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
-import { createServer, type AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { parseManifest } from "../../packages/contracts/src/manifest";
 import { Session } from "../../packages/core/src/session";
 import { review } from "../../packages/core/src/approval";
+import { freePort } from "./free-port";
+import { sessionOptions, supervisorMissing } from "./windows-runtime";
 
 function hasGo() {
   try {
@@ -19,10 +18,7 @@ function hasGo() {
     return false;
   }
 }
-// On Windows this needs the supervisor produced by `pnpm build`.
-const extensionRoot = resolve("packages/extension");
-const helper = join(extensionRoot, "dist/vivativo-job-runner.exe");
-const skip = !hasGo() || (process.platform === "win32" && !existsSync(helper));
+const skip = !hasGo() || supervisorMissing;
 
 const program = (port: number, version: string) => `package main
 
@@ -40,14 +36,6 @@ func main() {
 	}
 }
 `;
-
-async function freePort() {
-  const server = createServer();
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const { port } = server.address() as AddressInfo;
-  await new Promise((resolve) => server.close(resolve));
-  return port;
-}
 
 test(
   "real Go: a broken build keeps the previous binary serving",
@@ -81,19 +69,7 @@ test(
       "dev",
       () => {},
       () => {},
-      process.platform === "win32"
-        ? {
-            windowsRuntime: {
-              helper: {
-                extensionRoot,
-                sha256: createHash("sha256")
-                  .update(readFileSync(helper))
-                  .digest("hex"),
-              },
-              executables: plan.windowsExecutables,
-            },
-          }
-        : {},
+      sessionOptions(plan),
     );
     try {
       await session.start();
