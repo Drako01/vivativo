@@ -6,6 +6,9 @@ export const SITE = {
   company: "ArmoTuSitio",
   companyUrl: "https://armotusitio.com.ar",
   repository: "https://github.com/Drako01/vivativo",
+  marketplace:
+    "https://marketplace.visualstudio.com/items?itemName=armotusitio.vivativo",
+  openVsx: "https://open-vsx.org/extension/armotusitio/vivativo",
   /** Date of the last change to the legal texts. */
   updated: "29 de noviembre de 2026",
 };
@@ -125,3 +128,7 @@ ${content}
 </article>`,
   });
 }
+
+/** The two stores, as the install buttons of every page that offers them. */
+export const INSTALL_BUTTONS = `<a class="button" href="${SITE.marketplace}" rel="noopener">Instalar desde el Marketplace</a>
+<a class="button button-ghost" href="${SITE.openVsx}" rel="noopener">Instalar desde Open VSX</a>`;
