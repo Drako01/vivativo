@@ -93,10 +93,7 @@ test("typed ASCII uses the pinned text message without clipboard", () => {
     parsePreviewInput({ kind: "text", text: "x", paste: true }),
     undefined,
   );
-  assert.equal(
-    parsePreviewInput({ kind: "key", key: "__proto__" }),
-    undefined,
-  );
+  assert.equal(parsePreviewInput({ kind: "key", key: "__proto__" }), undefined);
 });
 
 test("typed characters share the serialized gesture and navigation queue", async () => {
