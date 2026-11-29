@@ -64,7 +64,9 @@ export async function prepareAndroidReload(
   return { project, task, metadataPath, gradle, artifact, sourceModule };
 }
 
-export type AndroidReloadPlan = Awaited<ReturnType<typeof prepareAndroidReload>>;
+export type AndroidReloadPlan = Awaited<
+  ReturnType<typeof prepareAndroidReload>
+>;
 
 export interface ReloadOps {
   prepare: typeof prepareAndroidReload;

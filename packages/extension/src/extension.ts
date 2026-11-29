@@ -1115,7 +1115,9 @@ export function activate(ctx: vscode.ExtensionContext) {
           try {
             reloadVariant(value);
           } catch {
-            return vscode.l10n.t("Enter an explicit module debug assemble task");
+            return vscode.l10n.t(
+              "Enter an explicit module debug assemble task",
+            );
           }
         },
       });
