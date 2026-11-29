@@ -32,6 +32,8 @@ import { parseReloadModules } from "../../adapter-android/src/reload-modules";
 import { suggestReloadModules } from "../../adapter-android/src/module-discovery";
 import { redact } from "../../runtime/src/redact";
 import { ReportPanel } from "./report-panel";
+import { errorHelp, TRUST_COMMAND } from "./error-help";
+import { panelLabels } from "./control-panel-labels";
 import {
   avdsReport,
   detailsReport,
@@ -426,19 +428,13 @@ export function activate(ctx: vscode.ExtensionContext) {
     );
     return picked?.light;
   };
-  const openFromSidebar = () => {
-    panel.show();
-    void vscode.commands
-      .executeCommand("workbench.action.closeSidebar")
-      .then(undefined, () => {});
-  };
   ctx.subscriptions.push(
     panel,
     vscode.commands.registerCommand("vivativo.openControlPanel", () =>
       panel.show(),
     ),
     launcher.onDidChangeVisibility(({ visible }) => {
-      if (visible) openFromSidebar();
+      if (visible) panel.show();
     }),
     vscode.workspace.onDidChangeConfiguration((change) => {
       if (!change.affectsConfiguration("vivativo.language")) return;
@@ -563,13 +559,23 @@ export function activate(ctx: vscode.ExtensionContext) {
           const detail = redact(e instanceof Error ? e.message : String(e));
           output.appendLine(`[${problem.category}] ${problem.code}: ${detail}`);
           const show = t("Show output");
+          const help = errorHelp(problem.code);
+          const fix = !help
+            ? undefined
+            : help === TRUST_COMMAND
+              ? t("Manage workspace trust")
+              : panelLabels().actions[help].name;
           void vscode.window
             .showErrorMessage(
               `Vivativo: ${t(problem.message)} ${t(problem.action)} (${problem.code})`,
-              show,
+              ...(fix ? [fix, show] : [show]),
             )
             .then((picked) => {
               if (picked === show) output.show();
+              else if (fix && picked === fix)
+                return vscode.commands.executeCommand(
+                  help === TRUST_COMMAND ? help : "vivativo." + help,
+                );
             });
         } finally {
           panel.refresh();
@@ -786,7 +792,9 @@ export function activate(ctx: vscode.ExtensionContext) {
     await reloadQueue?.drain();
     await ensureApproved();
     if (!session) return;
-    const id = await vscode.window.showQuickPick([...session.states.keys()]);
+    const id = await vscode.window.showQuickPick([...session.states.keys()], {
+      placeHolder: t("Choose the service to restart"),
+    });
     if (id && session) {
       await ensureApproved();
       await session.restart(id);
@@ -1038,7 +1046,9 @@ export function activate(ctx: vscode.ExtensionContext) {
     if (!abi) return;
     const all = t("Any supported image flavor");
     const play = t("Google Play images only");
-    const flavor = await vscode.window.showQuickPick([all, play]);
+    const flavor = await vscode.window.showQuickPick([all, play], {
+      placeHolder: t("Choose which kind of image to accept"),
+    });
     if (!flavor) return;
     trusted();
     const images = await installedSystemImages(
@@ -1450,6 +1460,15 @@ export function activate(ctx: vscode.ExtensionContext) {
             );
             await gradleRunning;
             output.appendLine(t("Gradle build succeeded"));
+            const install = panelLabels().actions.deployAndroid.name;
+            void vscode.window
+              .showInformationMessage(t("The app was built."), install)
+              .then((picked) => {
+                if (picked === install)
+                  return vscode.commands.executeCommand(
+                    "vivativo.deployAndroid",
+                  );
+              });
           } finally {
             gradleRunning = undefined;
             gradleAbort = undefined;
@@ -1480,14 +1499,19 @@ export function activate(ctx: vscode.ExtensionContext) {
         AbortSignal.timeout(15000),
       );
       const browse = t("Browse for Gradle output metadata");
-      const choice = await vscode.window.showQuickPick([
-        ...candidates.map((candidate) => ({
-          label: candidate.applicationId + " / " + candidate.variant,
-          description: candidate.metadataPath,
-          path: candidate.metadataPath,
-        })),
-        { label: browse, description: "", path: "" },
-      ]);
+      const choice = await vscode.window.showQuickPick(
+        [
+          ...candidates.map((candidate) => ({
+            label: candidate.applicationId + " / " + candidate.variant,
+            description: candidate.metadataPath,
+            path: candidate.metadataPath,
+          })),
+          { label: browse, description: "", path: "" },
+        ],
+        {
+          placeHolder: t("Choose the app to install"),
+        },
+      );
       if (!choice) return;
       let path = choice.path;
       if (!path) {
@@ -2040,11 +2064,15 @@ export function activate(ctx: vscode.ExtensionContext) {
     const urls = Object.values(manifest?.services ?? {}).flatMap((spec) =>
       spec.url ? [spec.url] : [],
     );
-    const url = await vscode.window.showQuickPick(urls);
+    const url = await vscode.window.showQuickPick(urls, {
+      placeHolder: t("Choose which web page to open"),
+    });
     if (!url) return;
     const inside = t("Preview inside VS Code");
     const browser = t("Open in browser");
-    const target = await vscode.window.showQuickPick([inside, browser]);
+    const target = await vscode.window.showQuickPick([inside, browser], {
+      placeHolder: t("Choose where to open it"),
+    });
     if (!target) return;
     await ensureApproved();
     const openBrowser = () => vscode.env.openExternal(vscode.Uri.parse(url));
@@ -2389,7 +2417,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       androidBusy = false;
     }
   });
-  if (launcher.visible) openFromSidebar();
+  if (launcher.visible) panel.show();
 }
 export async function deactivate() {
   await cleanup();

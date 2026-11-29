@@ -493,5 +493,12 @@
   "Run {0} in {1}? Gradle runs your project's code and may download dependencies. Check the details on screen and where the wrapper comes from.": "Executar {0} em {1}? O Gradle executa o código do projeto e pode baixar dependências. Confira os detalhes na tela e a origem do wrapper.",
   "Ready when": "Está pronto quando",
   "{0} answers {1}": "{0} responde {1}",
-  "Port {0} accepts connections": "A porta {0} aceita conexões"
+  "Port {0} accepts connections": "A porta {0} aceita conexões",
+  "Manage workspace trust": "Gerenciar confiança",
+  "Choose the service to restart": "Escolha o serviço a reiniciar",
+  "Choose which kind of image to accept": "Escolha que tipo de imagem aceitar",
+  "Choose which web page to open": "Escolha que página web abrir",
+  "Choose where to open it": "Escolha onde abrir",
+  "Choose the app to install": "Escolha o app a instalar",
+  "The app was built.": "O app foi compilado."
 }
