@@ -165,6 +165,10 @@ The Activity Bar is a launcher, not the working surface. Selecting its view open
 
 The central panel exposes a dedicated floating-window action using the native VS Code Move Editor into New Window command, only when the requesting panel is active. Existing panel reveal preserves its current placement; no independent runtime or second session is created. Native tab drag and context menu remain alternatives. H01/H08/I02 require real host verification of detach, reattach, multi-monitor focus and session continuity; no physical verification is claimed.
 
+## Paired scrcpy control transport
+
+An opt-in transport plan now supports the pinned server's video-then-control socket order. The control socket opens only after the video dummy byte, sends typed touch packets with serialized bounded writes, rejects unexpected inbound data and closes with the video session. The default stays video-only; no Webview input is wired in this increment. Loopback fixture tests verify socket ordering and packet bytes. F03/F05 remain in progress: actual emulator input and protection against hostile local processes remain unverified.
+
 ## Release blockers
 
 - C04: Windows process tree ownership and safe batch runner.

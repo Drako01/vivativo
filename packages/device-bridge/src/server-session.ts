@@ -10,14 +10,14 @@ import {
 import { startProcess, type OwnedProcess } from "../../runtime/src/process";
 import { openVideoTunnel, sessionPlan } from "./adb-tunnel";
 import { assertPinnedServer, SCRCPY_PIN } from "./scrcpy-pin";
-import { readLoopbackVideo } from "./video-reader";
+import { readLoopbackVideo, type ControlSender } from "./video-reader";
 import type { VideoEvent } from "./video-framing";
 
 export function serverLaunchArgs(
   identity: DeviceIdentity,
   plan: ReturnType<typeof sessionPlan>,
 ): string[] {
-  const canonical = sessionPlan(Number.parseInt(plan.id, 16));
+  const canonical = sessionPlan(Number.parseInt(plan.id, 16), plan.control);
   if (
     plan.id !== canonical.id ||
     plan.remoteFile !== canonical.remoteFile ||
@@ -51,6 +51,7 @@ export async function runScrcpyVideo(
   approvedBytes: Uint8Array,
   signal: AbortSignal,
   sink: (event: VideoEvent) => Promise<void>,
+  onControl?: (send: ControlSender) => void,
 ): Promise<void> {
   signal.throwIfAborted();
   const bytes = Buffer.from(approvedBytes);
@@ -74,7 +75,13 @@ export async function runScrcpyVideo(
   try {
     const local = join(staging, "scrcpy-server.jar");
     await writeFile(local, bytes, { mode: 0o600, flag: "wx" });
-    tunnel = await openVideoTunnel(adb, identity, bounded);
+    tunnel = await openVideoTunnel(
+      adb,
+      identity,
+      bounded,
+      undefined,
+      !!onControl,
+    );
     const { plan, port } = tunnel;
     await verifyDevice(adb, identity, bounded);
     await command(["shell", "test", "!", "-e", plan.remoteFile], bounded);
@@ -104,22 +111,38 @@ export async function runScrcpyVideo(
     });
     const startupDeadline = Date.now() + 20000;
     let received = false;
+    let handshake = false;
     while (true) {
       bounded.throwIfAborted();
       if (exited) throw new Error("scrcpy-server-exited");
       try {
-        await readLoopbackVideo(port, bounded, async (event) => {
-          if (!received) {
-            await verifyDevice(adb, identity, bounded);
-            received = true;
-          }
-          await sink(event);
-        });
+        await readLoopbackVideo(
+          port,
+          bounded,
+          async (event) => {
+            if (!received) {
+              await verifyDevice(adb, identity, bounded);
+              received = true;
+            }
+            await sink(event);
+          },
+          {
+            onHandshake: () => {
+              handshake = true;
+            },
+            onControl: onControl
+              ? async (send) => {
+                  await verifyDevice(adb, identity, bounded);
+                  onControl(send);
+                }
+              : undefined,
+          },
+        );
         if (!received) throw new Error("scrcpy-video-not-started");
         break;
       } catch (error) {
         bounded.throwIfAborted();
-        if (received || exited || Date.now() >= startupDeadline) throw error;
+        if (handshake || exited || Date.now() >= startupDeadline) throw error;
         await delay(250, undefined, { signal: bounded });
       }
     }

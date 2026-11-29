@@ -24,13 +24,14 @@ export function parseForwards(text: string): Forward[] {
   return entries;
 }
 
-export function sessionPlan(scid = randomInt(1, 0x80000000)) {
+export function sessionPlan(scid = randomInt(1, 0x80000000), control = false) {
   if (!Number.isInteger(scid) || scid < 1 || scid > 0x7fffffff)
     throw new Error("scrcpy-invalid-session");
   const id = scid.toString(16).padStart(8, "0");
   const remoteFile = "/data/local/tmp/vivativo-" + id + ".jar";
   return {
     id,
+    control,
     remoteFile,
     remote: "localabstract:scrcpy_" + id,
     serverArgs: [
@@ -44,7 +45,7 @@ export function sessionPlan(scid = randomInt(1, 0x80000000)) {
       "video=true",
       "video_codec=h264",
       "audio=false",
-      "control=false",
+      "control=" + String(control),
       "clipboard_autosync=false",
       "power_on=false",
       "stay_awake=false",
@@ -71,12 +72,13 @@ export async function openVideoTunnel(
   identity: DeviceIdentity,
   signal: AbortSignal,
   ops: TunnelOps = { command: adbCommand, verify: verifyDevice },
+  control = false,
 ) {
   if (!/^emulator-\d{4,5}$/.test(identity.serial))
     throw new Error("scrcpy-emulator-required");
   if (process.env.ADB_SERVER_SOCKET || process.env.ANDROID_ADB_SERVER_ADDRESS)
     throw new Error("scrcpy-custom-adb-server-not-supported");
-  const plan = sessionPlan();
+  const plan = sessionPlan(undefined, control);
   const bounded = AbortSignal.any([signal, AbortSignal.timeout(30000)]);
   const command = (args: string[], current: AbortSignal) =>
     ops.command(adb, ["-s", identity.serial, ...args], current);
