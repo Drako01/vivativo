@@ -1,0 +1,75 @@
+// Generates the deployable website. Edit files in site/, then run
+// `pnpm build:landing`; upload the contents of landing/ to the web root.
+import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import prettier from "prettier";
+import home from "./pages/index.mjs";
+import { textPages } from "./pages/legal.mjs";
+import { page, LEGAL, SITE } from "./layout.mjs";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+// Brand assets keep a single source in assets/brand.
+const BRAND = [
+  "vivativo-mark.svg",
+  "vivativo-logo-dark.svg",
+  "vivativo-icon-128.png",
+];
+
+const notFound = {
+  file: "404.html",
+  html: page({
+    file: "404.html",
+    title: "Página no encontrada",
+    description: "La página que buscás no existe.",
+    index: false,
+    body: `<section class="wrap prose center">
+<h1>Esta página no existe</h1>
+<p>El enlace puede estar mal escrito o la página cambió de lugar.</p>
+<p><a class="button" href="/">Volver al inicio</a></p>
+</section>`,
+  }),
+};
+
+export async function buildLanding(output = join(root, "landing")) {
+  const license = await readFile(join(root, "LICENSE"), "utf8");
+  const pages = [home, ...textPages(license), notFound];
+  for (const [file] of LEGAL)
+    if (!pages.some((entry) => entry.file === file))
+      throw new Error("Missing legal page " + file);
+  await mkdir(output, { recursive: true });
+  for (const name of await readdir(output))
+    await rm(join(output, name), { recursive: true, force: true });
+  await cp(join(root, "site", "static"), output, { recursive: true });
+  for (const name of BRAND)
+    await cp(
+      join(root, "assets", "brand", name),
+      join(output, "assets", "img", name),
+    );
+  for (const { file, html } of pages)
+    await writeFile(
+      join(output, file),
+      await prettier.format(html, { parser: "html" }),
+    );
+  const indexed = pages
+    .filter((entry) => entry.file !== "404.html")
+    .map(
+      (entry) =>
+        `  <url><loc>${SITE.url}/${entry.file === "index.html" ? "" : entry.file}</loc></url>`,
+    );
+  await writeFile(
+    join(output, "sitemap.xml"),
+    `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${indexed.join("\n")}
+</urlset>
+`,
+  );
+  await writeFile(
+    join(output, "robots.txt"),
+    `User-agent: *\nAllow: /\n\nSitemap: ${SITE.url}/sitemap.xml\n`,
+  );
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  await buildLanding();

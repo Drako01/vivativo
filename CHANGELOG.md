@@ -43,3 +43,5 @@ Embedded Android video verified on a real emulator; opt-in `pnpm test:android` a
 Live View mouse wheel scrolling and accented typing; AltGr characters are no longer discarded.
 
 Errors show a localized explanation and next step.
+
+Static website with product, privacy, legal, license, security and support pages for vivativo.armotusitio.com.ar. MIT confirmed as the project license.

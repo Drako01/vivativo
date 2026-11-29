@@ -11,7 +11,7 @@ Estos son los 80 entregables del plan maestro de Vivativo. Consultar `ROADMAP.md
 - **A05 — Error taxonomy:** Errores tipados, sin secretos en serialization.
 - **A06 — ADRs iniciales:** Host, bridge, security y scope registrados.
 - **A07 — Setup de lint/format/test:** Scripts rápidos reproducibles.
-- **A08 — Documentación inicial:** README, ROADMAP, AGENTS, SECURITY y licencia provisional.
+- **A08 — Documentación inicial:** README, ROADMAP, AGENTS, SECURITY y licencia MIT (confirmada por el titular).
 
 ## B — Scanner y perfiles
 

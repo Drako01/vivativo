@@ -305,6 +305,10 @@ Interactive Live View sends the mouse wheel as bounded scrcpy scroll events and 
 
 Every thrown error code belongs to one catalog with a category, an explanation and a next step in English, Spanish and Brazilian Portuguese; a test fails when a new code is missing from it. Command failures show the localized explanation, the action and the code, and write the redacted detail to the output channel. Catalog texts contain no runtime values. A05 is implemented.
 
+## Website
+
+Owner-requested addition to the plan. `site/` generates a static website into `landing/` for vivativo.armotusitio.com.ar: presentation, privacy, terms, cookies, legal notice, MIT license, security, support and a 404 page, with an Apache `.htaccess`. It uses no cookies, analytics, forms or third-party resources. Checked in a local browser at desktop and phone widths in light and dark; the Apache rules are not verified on the hosting. The owner confirmed MIT as the license. Legal texts have not been reviewed by a lawyer, and the owner publishes the site.
+
 ## Release blockers
 
 - C04: Windows process tree ownership and safe batch runner.

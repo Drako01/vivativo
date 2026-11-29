@@ -2,6 +2,7 @@
   "name": "vivativo-workspace",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "packageManager": "pnpm@10.11.0",
   "engines": {
     "node": ">=22"
@@ -11,10 +12,11 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
     "test:integration": "tsx --test --test-concurrency=1 tests/integration/*.test.ts",
-    "lint": "eslint packages tests scripts",
+    "lint": "eslint packages tests scripts site",
     "test:databases": "node scripts/test-databases.mjs",
     "test:extension": "node scripts/build.mjs && tsx tests/extension-host/run.ts",
     "test:android": "node scripts/build.mjs && tsx tests/android-emulator/run.ts",
+    "build:landing": "node site/build.mjs",
     "package:vsix": "node scripts/package.mjs",
     "test:vsix": "tsx scripts/smoke-vsix.ts",
     "format": "prettier --write .",
