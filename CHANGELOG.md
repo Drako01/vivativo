@@ -55,3 +55,5 @@ Fixes `npm`, `pnpm` and `yarn` services on Windows, which previously could not s
 Correlated service logs with optional rotating files.
 
 Per service reload pause and timings; failed Android builds no longer stop Smart Reload.
+
+Web preview inside VS Code with browser fallback.

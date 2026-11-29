@@ -273,5 +273,14 @@
   "Pause or resume a service reload": "Pausar o reanudar la recarga de un servicio",
   "Build failed: the emulator still runs the previous version": "La compilación falló: el emulador sigue ejecutando la versión anterior",
   "Smart Reload is not active.": "La recarga inteligente no está activa.",
-  "Start the workspace and enable Smart Reload first.": "Primero iniciá el workspace y activá la recarga inteligente."
+  "Start the workspace and enable Smart Reload first.": "Primero iniciá el workspace y activá la recarga inteligente.",
+  "Preview inside VS Code": "Vista previa dentro de VS Code",
+  "Open in browser": "Abrir en el navegador",
+  "The page does not allow being embedded.": "La página no permite que la incrusten.",
+  "The page did not respond.": "La página no respondió.",
+  "The page redirects to a different address.": "La página redirige a otra dirección.",
+  "Web preview: {0}": "Vista web: {0}",
+  "Reload": "Recargar",
+  "If the page stays blank, open it in the browser. Sign-in and some browser features may not work inside the preview.": "Si la página queda en blanco, abrila en el navegador. El inicio de sesión y algunas funciones del navegador pueden no funcionar en la vista previa.",
+  "Application preview": "Vista previa de la aplicación"
 }

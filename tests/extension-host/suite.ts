@@ -6,6 +6,10 @@ import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { parseManifest } from "../../packages/contracts/src/manifest";
 import { PANEL_ACTIONS } from "../../packages/extension/src/control-panel-html";
+import { webPreviewHtml } from "../../packages/extension/src/web-preview-html";
+import { createServer } from "node:http";
+import { once } from "node:events";
+import type { AddressInfo } from "node:net";
 
 async function until<T>(what: string, read: () => T | undefined): Promise<T> {
   for (let attempt = 0; attempt < 150; attempt++) {
@@ -51,6 +55,46 @@ async function videoDecoderSupport(): Promise<string> {
     return await answer;
   } finally {
     panel.dispose();
+  }
+}
+
+/** Whether the real web preview page runs a loopback application's scripts. */
+async function webPreviewLoads(): Promise<string> {
+  const server = createServer((_, response) => {
+    response.writeHead(200, { "content-type": "text/html" });
+    response.end("<script>parent.postMessage('framed-app','*')</script>");
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
+  const panel = vscode.window.createWebviewPanel(
+    "vivativo.probe",
+    "preview",
+    vscode.ViewColumn.One,
+    { enableScripts: true, localResourceRoots: [] },
+  );
+  try {
+    const answer = new Promise<string>((resolve, reject) => {
+      panel.webview.onDidReceiveMessage((value) => resolve(value.framed));
+      setTimeout(() => reject(new Error("preview-timeout")), 30000).unref();
+    });
+    // A relay added to the product script reports the framed page's message.
+    panel.webview.html = webPreviewHtml("b".repeat(32), url, {
+      reload: "r",
+      browser: "b",
+      hint: "h",
+      frame: "f",
+    }).replace(
+      'const frame = document.getElementById("page");',
+      (line) =>
+        line +
+        `addEventListener("message", event => { if (event.data === "framed-app") vscode.postMessage({framed: event.data}); });`,
+    );
+    return await answer;
+  } finally {
+    panel.dispose();
+    server.close();
+    server.closeAllConnections();
   }
 }
 
@@ -100,6 +144,8 @@ export async function run(): Promise<void> {
     await delay(1000);
     assert.equal(existsSync(join(folder, "executed")), false);
   }
+
+  assert.equal(await webPreviewLoads(), "framed-app");
 
   console.log(
     `Vivativo host checks passed: VS Code ${vscode.version}, trusted=${trusted}, webview decoder=${await videoDecoderSupport()}`,
