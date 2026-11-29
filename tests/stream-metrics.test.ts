@@ -1,6 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { StreamMetrics } from "../packages/device-bridge/src/stream-metrics";
+import {
+  measureHost,
+  StreamMetrics,
+} from "../packages/device-bridge/src/stream-metrics";
 import { canOfferPreviewRetry } from "../packages/device-bridge/src/recovery";
 import type { VideoEvent } from "../packages/device-bridge/src/video-framing";
 
@@ -20,6 +23,7 @@ test("empty metrics distinguish absent latency from zero", () => {
   assert.deepEqual(metrics.snapshot(100), {
     elapsedMs: 0,
     payloadBytes: 0,
+    payloadKbps: 0,
     mediaPackets: 0,
     acknowledgedFrames: 0,
     acknowledgedFramesPerSecond: 0,
@@ -40,6 +44,7 @@ test("metrics separate config bytes, media and acknowledged frames", () => {
   assert.deepEqual(metrics.snapshot(1100), {
     elapsedMs: 1000,
     payloadBytes: 370,
+    payloadKbps: 3,
     mediaPackets: 3,
     acknowledgedFrames: 2,
     acknowledgedFramesPerSecond: 2,
@@ -71,4 +76,13 @@ test("recovery offers fresh approval only for known transport errors", () => {
   ])
     assert.equal(canOfferPreviewRetry(new Error(reason)), false);
   assert.equal(canOfferPreviewRetry("scrcpy-video-ended"), false);
+});
+
+test("host cost is measured between two readings", () => {
+  const readings = [
+    { cpuMicros: 1_000_000, rss: 100 * 1048576, now: 0 },
+    { cpuMicros: 1_500_000, rss: 130 * 1048576, now: 2000 },
+  ];
+  const stop = measureHost(() => readings.shift()!);
+  assert.deepEqual(stop(), { hostCpuPercent: 25, hostMemoryDeltaMb: 30 });
 });

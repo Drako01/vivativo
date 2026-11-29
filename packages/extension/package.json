@@ -138,6 +138,11 @@
         "category": "Vivativo"
       },
       {
+        "command": "vivativo.androidExternalViewer",
+        "title": "%command.androidExternalViewer%",
+        "category": "Vivativo"
+      },
+      {
         "command": "vivativo.buildAndroid",
         "title": "%command.buildAndroid%",
         "category": "Vivativo"

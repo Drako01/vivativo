@@ -3,6 +3,8 @@ import type { VideoEvent } from "./video-framing";
 export interface StreamReport {
   elapsedMs: number;
   payloadBytes: number;
+  /** Average video payload received, in kilobits per second. */
+  payloadKbps: number;
   mediaPackets: number;
   acknowledgedFrames: number;
   acknowledgedFramesPerSecond: number;
@@ -49,6 +51,9 @@ export class StreamMetrics {
     return {
       elapsedMs: Math.round(elapsedMs),
       payloadBytes: this.payloadBytes,
+      payloadKbps: elapsedMs
+        ? Math.round((this.payloadBytes * 8) / elapsedMs)
+        : 0,
       mediaPackets: this.mediaPackets,
       acknowledgedFrames: this.acknowledgements,
       acknowledgedFramesPerSecond: elapsedMs
@@ -61,4 +66,38 @@ export class StreamMetrics {
       firstAckMs: this.firstAckMs === null ? null : Math.round(this.firstAckMs),
     };
   }
+}
+
+export interface HostCost {
+  /** CPU time of the extension host process, as a share of one core. */
+  hostCpuPercent: number;
+  /** Change in the extension host resident memory. */
+  hostMemoryDeltaMb: number;
+}
+
+/**
+ * Cost on the extension host while streaming. It excludes the Webview process
+ * that decodes the video and includes any other work of the extension host.
+ */
+export function measureHost(
+  read: () => { cpuMicros: number; rss: number; now: number } = () => {
+    const cpu = process.cpuUsage();
+    return {
+      cpuMicros: cpu.user + cpu.system,
+      rss: process.memoryUsage.rss(),
+      now: performance.now(),
+    };
+  },
+): () => HostCost {
+  const start = read();
+  return () => {
+    const end = read();
+    const elapsed = end.now - start.now;
+    return {
+      hostCpuPercent: elapsed
+        ? Math.round((end.cpuMicros - start.cpuMicros) / elapsed) / 10
+        : 0,
+      hostMemoryDeltaMb: Math.round((end.rss - start.rss) / 1048576),
+    };
+  };
 }

@@ -12,6 +12,7 @@ export async function startProcess(
   cwd: string,
   signal: AbortSignal,
   log: (line: string) => void,
+  env?: NodeJS.ProcessEnv,
 ): Promise<OwnedProcess> {
   signal.throwIfAborted();
   // No implicit shell; Windows batch wrappers are deliberately not executed until quoting is validated.
@@ -21,6 +22,7 @@ export async function startProcess(
     throw new Error("invalid-command");
   const child = spawn(file, args, {
     cwd,
+    env,
     shell: false,
     detached: process.platform !== "win32",
     windowsHide: true,

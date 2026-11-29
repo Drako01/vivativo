@@ -189,3 +189,5 @@ Service logs carry time, order, service and launch attempt; **Open Service Logs*
 Smart Reload can be paused per service and shows reload times. A failed Android build keeps the previous app on the emulator and keeps watching.
 
 **Open Web Preview** shows a local web app inside VS Code, and offers the browser when the page does not allow being embedded.
+
+If the embedded view does not work for you, **Open or Close External scrcpy Viewer** runs the scrcpy client you installed.

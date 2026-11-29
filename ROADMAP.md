@@ -50,8 +50,8 @@
 | F04 | implemented |
 | F05 | implemented |
 | F06 | implemented |
-| F07 | in-progress |
-| F08 | in-progress |
+| F07 | implemented |
+| F08 | implemented |
 | G01 | implemented |
 | G02 | implemented |
 | G03 | implemented |
@@ -332,6 +332,10 @@ Smart Reload can pause one service; its changes are held and applied once on res
 ## Embedded web preview
 
 Open Web Preview offers a preview inside VS Code or the browser for the loopback URLs of the approved plan. The page is inspected first: framing restrictions, redirects to another origin or no response lead to the browser instead. The Webview policy allows only that origin and accepts a single fixed message. The Extension Host test verifies that a loopback application runs inside the preview on VS Code 1.99.0 on Linux and Windows. G07 is implemented.
+
+## External viewer fallback and stream cost
+
+An explicitly approved external viewer runs a scrcpy client that the developer installed and selected, without clipboard sync, as an owned process closed by the same command or Stop Workspace; it is also offered after Live View failures. The stream report adds payload bitrate and the CPU and memory of the extension host. F07 and F08 are implemented. A real scrcpy desktop client has not been run (PENDING_OWNER_VALIDATION), and device-to-screen latency is not measured.
 
 ## Release blockers
 

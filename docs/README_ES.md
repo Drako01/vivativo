@@ -102,3 +102,5 @@ Los registros muestran hora, orden, servicio e intento. **Abrir registros de ser
 La recarga se puede pausar por servicio y muestra sus tiempos. Si falla una compilación de Android, el emulador conserva la versión anterior y se sigue observando.
 
 **Abrir vista web** muestra tu aplicación local dentro de VS Code y ofrece el navegador si la página no permite incrustarse.
+
+Si la vista integrada no te funciona, **Abrir o cerrar el visor externo scrcpy** ejecuta el cliente scrcpy que tengas instalado.

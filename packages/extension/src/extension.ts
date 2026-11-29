@@ -73,6 +73,11 @@ import {
 } from "../../device-bridge/src/scrcpy-pin";
 import { showLivePreview } from "./live-preview";
 import {
+  resolveViewer,
+  startExternalViewer,
+} from "../../device-bridge/src/external-viewer";
+import type { OwnedProcess } from "../../runtime/src/process";
+import {
   canOfferPreviewRetry,
   canOfferSnapshot,
 } from "../../device-bridge/src/recovery";
@@ -206,6 +211,8 @@ export function activate(ctx: vscode.ExtensionContext) {
       logcatChannel?.dispose();
     },
   });
+  let externalViewer: OwnedProcess | undefined;
+  let externalViewerAbort: AbortController | undefined;
   let liveBusy = false;
   let liveAbort: AbortController | undefined;
   let liveRunning: Promise<void> | undefined;
@@ -334,6 +341,8 @@ export function activate(ctx: vscode.ExtensionContext) {
       throw new Error("plan-changed");
   };
   const stop = async () => {
+    externalViewerAbort?.abort();
+    await externalViewer?.stop();
     logcatAbort?.abort();
     snapshotAbort?.abort();
     snapshotPanel?.dispose();
@@ -1243,6 +1252,63 @@ export function activate(ctx: vscode.ExtensionContext) {
       navigationBusy = false;
     }
   });
+  command("androidExternalViewer", async () => {
+    if (externalViewerAbort) {
+      externalViewerAbort.abort();
+      await externalViewer?.stop();
+      return;
+    }
+    trusted();
+    const folder = await selectRoot();
+    const identity = selectedDevice;
+    const adb = selectedAdb;
+    if (!identity || !adb || deviceRoot !== folder.uri.fsPath)
+      throw new Error("android-device-not-selected");
+    const selected = await vscode.window.showOpenDialog({
+      canSelectMany: false,
+      openLabel: vscode.l10n.t("Select your installed scrcpy program"),
+    });
+    if (!selected?.[0] || selected[0].scheme !== "file") return;
+    const viewer = await resolveViewer(selected[0].fsPath);
+    const open = vscode.l10n.t("Open external viewer");
+    if (
+      (await vscode.window.showWarningMessage(
+        vscode.l10n.t(
+          "Run {0} to view and control {1}? It is your program with its own features and permissions. Run this command again to close it.",
+          viewer,
+          identity.avd,
+        ),
+        { modal: true },
+        open,
+      )) !== open
+    )
+      return;
+    trusted();
+    if (selectedDevice !== identity || selectedAdb !== adb)
+      throw new Error("android-selection-changed");
+    if (externalViewerAbort) return;
+    const controller = new AbortController();
+    externalViewerAbort = controller;
+    try {
+      const owned = await startExternalViewer(
+        viewer,
+        adb,
+        identity,
+        controller.signal,
+        (line) => output.append(line),
+        windowsHelper,
+      );
+      externalViewer = owned;
+      void owned.exit.then(() => {
+        if (externalViewer !== owned) return;
+        externalViewer = undefined;
+        externalViewerAbort = undefined;
+      });
+    } catch (error) {
+      externalViewerAbort = undefined;
+      throw error;
+    }
+  });
   command("androidLiveView", async () => {
     trusted();
     if (liveBusy || snapshotAbort) throw new Error("live-preview-in-progress");
@@ -1250,6 +1316,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     liveBusy = true;
     let retry = false;
     let fallback = false;
+    let external = false;
     try {
       const folder = await selectRoot();
       const identity = selectedDevice;
@@ -1347,12 +1414,16 @@ export function activate(ctx: vscode.ExtensionContext) {
       const again = vscode.l10n.t("Retry Live View");
       const capture = vscode.l10n.t("Capture read-only snapshot");
       output.appendLine(redact(String(error)));
+      const viewer = vscode.l10n.t("Open external viewer");
       const choice = await vscode.window.showWarningMessage(
         vscode.l10n.t("Live View ended. Choose a new session or snapshot."),
-        ...(canOfferPreviewRetry(error) ? [again, capture] : [capture]),
+        ...(canOfferPreviewRetry(error)
+          ? [again, viewer, capture]
+          : [viewer, capture]),
       );
       retry = choice === again;
       fallback = choice === capture;
+      external = choice === viewer;
     } finally {
       liveRunning = undefined;
       liveAbort = undefined;
@@ -1361,6 +1432,8 @@ export function activate(ctx: vscode.ExtensionContext) {
     if (retry) await vscode.commands.executeCommand("vivativo.androidLiveView");
     if (fallback)
       await vscode.commands.executeCommand("vivativo.androidSnapshot");
+    if (external && !externalViewerAbort)
+      await vscode.commands.executeCommand("vivativo.androidExternalViewer");
   });
   command("androidSaveScreenshot", async () => {
     trusted();

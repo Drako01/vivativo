@@ -18,6 +18,7 @@
   "command.serviceLogs": "Open Service Logs",
   "setting.logs.writeToFile": "Also write service logs to rotating files in the VS Code log folder (up to 5 files of 1 MB). Logs may contain sensitive data; redaction is best effort.",
   "command.serviceReload": "Pause or Resume a Service Reload",
+  "command.androidExternalViewer": "Open or Close External scrcpy Viewer",
   "command.createAvd": "Create AVD",
   "command.androidSaveScreenshot": "Save Screenshot on Emulator",
   "command.bootAvd": "Boot Installed AVD",
