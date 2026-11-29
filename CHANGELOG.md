@@ -81,3 +81,5 @@ Documentation rewritten to describe the current behavior.
 Vivativo can be shown in Spanish, English or Brazilian Portuguese through its own language selector.
 
 The Control Panel was redesigned: a recommended next step with progress, tabs by goal, plain names with icons, reasons for unavailable actions, and Stop available while another action runs.
+
+Website redesigned to match the new Control Panel: product drawing, areas by goal, three stages and frequent questions.

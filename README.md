@@ -22,7 +22,7 @@ Vivativo turns a VS Code workspace into a running Android development environmen
 ### Workspace
 
 - Scans without executing anything: Node, Next.js and React with their package manager, Android application modules with candidate variants, Compose databases and SQLite files. Every folder of a multi-root window is scanned.
-- Drafts `vivativo.yaml` for you to review, with editor validation.
+- Drafts `vivativo.yaml` for you to review. The bundled schema validates `vivativo.json`, and `vivativo.yaml` with the Red Hat YAML extension.
 - Starts services in dependency order, up to four at a time, waits for real readiness (HTTP, TCP, command or authenticated database), restarts crashed services within a limit and stops only what it started.
 - `npm`, `pnpm` and `yarn` work on Windows without a command shell. Go services keep the previous binary when a rebuild fails.
 - Migration jobs always ask for their own confirmation.

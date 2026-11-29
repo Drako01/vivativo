@@ -13,7 +13,7 @@ El compañero de desarrollo Android para VS Code. Vivativo convierte tu workspac
 ### Workspace
 
 - Analiza el proyecto sin ejecutar nada: Node, Next.js y React, módulos de aplicaciones Android con sus variantes, bases de Compose y archivos SQLite. Con varias carpetas abiertas, analiza cada una.
-- Genera un borrador de `vivativo.yaml` para que lo revises, con validación en el editor.
+- Genera un borrador de `vivativo.yaml` para que lo revises. El esquema incluido valida `vivativo.json` en el editor, y `vivativo.yaml` con la extensión YAML de Red Hat.
 - Arranca los servicios según sus dependencias, espera que estén realmente listos, reinicia con límite los que se caen y detiene solo lo que inició.
 - En Windows funcionan `npm`, `pnpm` y `yarn` sin usar la consola. En Go, si falla la compilación sigue corriendo la versión anterior.
 - Las migraciones piden su propia confirmación.
