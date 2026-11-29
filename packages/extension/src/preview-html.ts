@@ -11,6 +11,7 @@ export interface PreviewLabels {
   enter?: string;
   delete?: string;
   keyboardHint?: string;
+  renderedFps?: string;
 }
 
 const client = String.raw`
@@ -20,6 +21,18 @@ const status = document.getElementById("status");
 const ctx = canvas.getContext("2d");
 let decoder, generation = 0, busy = false, failed = false;
 let rendered = false, pointer, lastMove = 0;
+let frameCount = 0, sampledAt = performance.now();
+const fps = document.getElementById("fps");
+const fpsTimer = setInterval(() => {
+  const now = performance.now();
+  const elapsed = now - sampledAt;
+  if (elapsed > 0 && labels.renderedFps) {
+    fps.textContent = labels.renderedFps + ": " + (frameCount * 1000 / elapsed).toFixed(1);
+  }
+  frameCount = 0;
+  sampledAt = now;
+}, 1000);
+window.addEventListener("pagehide", () => clearInterval(fpsTimer), {once:true});
 function cancelTouch() {
   if (pointer === undefined) return;
   const id = pointer;
@@ -104,6 +117,8 @@ if (labels.interactive) {
 function fail(message) {
   if (failed) return;
   failed = true;
+  clearInterval(fpsTimer);
+  fps.textContent = "";
   updateNavigation();
   cancelTouch();
   status.textContent = message;
@@ -157,6 +172,7 @@ if (!ctx || typeof VideoDecoder !== "function" ||
                 if (!failed && decoder === next && generation === currentGeneration) {
                   ctx.drawImage(frame, 0, 0, canvas.width, canvas.height);
                   rendered = true;
+                  frameCount++;
                   updateNavigation();
                   status.textContent = labels.live;
                 }
@@ -195,7 +211,7 @@ const template = `<!doctype html>
 <style nonce="__NONCE__">
 html,body { height:100%; margin:0; }
 body { display:flex; flex-direction:column; color:var(--vscode-foreground); background:var(--vscode-editor-background); }
-#status,#keyboardHint { margin:8px; overflow-wrap:anywhere; }
+#status,#keyboardHint,#fps { margin:8px; overflow-wrap:anywhere; }
 #navigation:not([hidden]) { display:flex; flex-wrap:wrap; gap:8px; padding:8px; }
 button { min-height:40px; padding:6px 12px; font:inherit; color:var(--vscode-button-foreground); background:var(--vscode-button-background); border:1px solid var(--vscode-button-border,transparent); }
 button:disabled { opacity:.5; }
@@ -204,7 +220,7 @@ main { flex:1; min-height:0; display:flex; justify-content:center; align-items:c
 canvas { width:100%; height:100%; object-fit:contain; background:#000; }
 </style>
 </head>
-<body><p id="status" role="status"></p><div id="navigation" hidden></div><p id="keyboardHint"></p><main><canvas id="screen"></canvas></main>
+<body><p id="status" role="status"></p><div id="navigation" hidden></div><p id="keyboardHint"></p><p id="fps"></p><main><canvas id="screen"></canvas></main>
 <script nonce="__NONCE__">
 const labels = __LABELS__;
 document.getElementById("status").textContent = labels.waiting;

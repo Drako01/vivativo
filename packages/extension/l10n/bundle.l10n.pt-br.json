@@ -84,5 +84,8 @@
   "Enter": "Enter",
   "Backspace": "Backspace",
   "Focus the Android display to use Escape, Enter or Backspace.": "Foque a tela Android para usar Escape, Enter ou Backspace.",
-  "Mirror and control {0} for up to two minutes? Touch gestures and navigation keys will act on this emulator. The display may contain sensitive data; no recording or clipboard is enabled.": "Espelhar e controlar {0} por até dois minutos? Os gestos e teclas de navegação atuarão neste emulador. A tela pode conter dados sensíveis; gravação e área de transferência não são ativadas."
+  "Mirror and control {0} for up to two minutes? Touch gestures and navigation keys will act on this emulator. The display may contain sensitive data; no recording or clipboard is enabled.": "Espelhar e controlar {0} por até dois minutos? Os gestos e teclas de navegação atuarão neste emulador. A tela pode conter dados sensíveis; gravação e área de transferência não são ativadas.",
+  "Rendered frames/s": "Quadros renderizados/s",
+  "Retry Live View": "Tentar Live View novamente",
+  "Android Live View ended. Start a new session with fresh approval?": "Android Live View terminou. Iniciar uma nova sessão com nova autorização?"
 }

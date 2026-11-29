@@ -44,3 +44,5 @@ Al seleccionar el icono de Vivativo en la Activity Bar se abre una pestaña de p
 El botón Abrir ventana flotante utiliza las ventanas auxiliares nativas de VS Code. También se puede arrastrar la pestaña fuera del editor o usar su menú Mover a una nueva ventana. El lanzador vuelve a mostrar el mismo panel. La validación real de desacople y continuidad de estado sigue pendiente.
 
 Live View interactivo incluye Atrás, Inicio, Aplicaciones recientes, Enter y Retroceso. Con el Canvas enfocado se pueden usar Escape, Enter y Retroceso. No se transmite texto arbitrario ni portapapeles; falta la validación física.
+
+Live View muestra la tasa local de renderizado y registra métricas agregadas de paquetes y confirmaciones en el canal de salida Vivativo. Los cierres de transporte conocidos permiten reintentar con nueva autorización; no se reintenta ante limpieza incierta o fallos de integridad. No son mediciones de latencia extremo a extremo.

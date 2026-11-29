@@ -1,5 +1,10 @@
 import * as vscode from "vscode";
 import { randomBytes } from "node:crypto";
+import { performance } from "node:perf_hooks";
+import {
+  StreamMetrics,
+  type StreamReport,
+} from "../../device-bridge/src/stream-metrics";
 import {
   verifyDevice,
   type DeviceIdentity,
@@ -22,6 +27,7 @@ export async function showLivePreview(
   bytes: Uint8Array,
   controller: AbortController,
   approveInput?: () => void,
+  report?: (metrics: StreamReport) => void,
 ): Promise<void> {
   const signal = controller.signal;
   signal.throwIfAborted();
@@ -33,6 +39,7 @@ export async function showLivePreview(
   );
   let pending: { seq: number; resolve: () => void } | undefined;
   let sequence = 0;
+  const metrics = new StreamMetrics(performance.now());
   let decoderFailed = false;
   let inputFailed = false;
   let sender: ControlSender | undefined;
@@ -121,6 +128,7 @@ export async function showLivePreview(
         ? vscode.l10n.t("Live video — touch enabled")
         : vscode.l10n.t("Live video — read only"),
       interactive: !!approveInput,
+      renderedFps: vscode.l10n.t("Rendered frames/s"),
       back: vscode.l10n.t("Back"),
       home: vscode.l10n.t("Home"),
       overview: vscode.l10n.t("Recent apps"),
@@ -142,6 +150,7 @@ export async function showLivePreview(
       signal,
       async (event) => {
         signal.throwIfAborted();
+        metrics.receive(event);
         if (approveInput) {
           approveInput();
           if (event.kind === "session") queue.setFrame(event);
@@ -149,12 +158,15 @@ export async function showLivePreview(
         const message = wire.accept(event);
         if (!message) return;
         const seq = ++sequence;
+        const sent = performance.now();
         await Promise.all([
           wait(seq),
           panel.webview.postMessage({ ...message, seq }).then((sent) => {
             if (!sent) throw new Error("preview-delivery-failed");
           }),
         ]);
+        if (message.kind === "frame")
+          metrics.acknowledge(sent, performance.now());
       },
       approveInput
         ? (send) => {
@@ -162,6 +174,7 @@ export async function showLivePreview(
           }
         : undefined,
     );
+    if (!signal.aborted) throw new Error("scrcpy-video-ended");
   } catch (error) {
     if (
       error instanceof Error &&
@@ -178,5 +191,6 @@ export async function showLivePreview(
     disposed.dispose();
     hidden.dispose();
     panel.dispose();
+    report?.(metrics.snapshot(performance.now()));
   }
 }
