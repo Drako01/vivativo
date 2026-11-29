@@ -3,7 +3,11 @@ import { realpath } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { directory } from "../../runtime/src/paths";
 import { readBoundedFile } from "../../runtime/src/bounded-file";
-import { healthCommands, type Manifest } from "../../contracts/src/manifest";
+import {
+  healthCommands,
+  serviceCommand,
+  type Manifest,
+} from "../../contracts/src/manifest";
 import { dependencyOrder } from "./dag";
 import {
   resolveWindowsExecutable,
@@ -88,19 +92,19 @@ export async function review(
       await fingerprint(join(relative(base, cwd), ".env"), false);
     }
     const checks = healthCommands(spec.health);
-    if (!spec.exec && !spec.compose && !checks.length) continue;
+    const main = serviceCommand(spec);
+    if (!main && !spec.compose && !checks.length) continue;
     if (process.platform === "win32")
       for (const check of checks)
         add(JSON.stringify(await resolveWindowsExecutable(check.file)));
-    if (spec.exec && process.platform === "win32" && spec.mode === "managed") {
-      const executable = await resolveWindowsExecutable(spec.exec.file);
+    if (main && process.platform === "win32" && spec.mode === "managed") {
+      const executable = await resolveWindowsExecutable(main.file);
       windowsExecutables.set(id, executable);
       add(JSON.stringify(executable));
     }
-    const argumentsToTrack = [
-      ...(spec.exec ? [spec.exec] : []),
-      ...checks,
-    ].flatMap((command) => [command.file, ...command.args]);
+    const argumentsToTrack = [...(main ? [main] : []), ...checks].flatMap(
+      (command) => [command.file, ...command.args],
+    );
     for (const arg of argumentsToTrack) {
       if (arg.startsWith("./") || arg.startsWith(".\\"))
         await fingerprint(join(relative(base, cwd), arg), true);

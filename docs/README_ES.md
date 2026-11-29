@@ -76,3 +76,5 @@ Los servicios de **Docker Compose** declarados se inician con `up --wait`; al de
 Un servicio administrado puede declarar `restart: { maxRetries: 3, backoffMs: 1000 }` para reiniciarse tras una caída, con espera exponencial y límite de intentos. Está desactivado por defecto.
 
 Los servicios administrados pueden comprobar su disponibilidad con `health: { type: command, ... }`. Solo se usa el código de salida y el comando forma parte del plan aprobado.
+
+Los servicios Go pueden declarar `go: { package: ./cmd/server }`: se compila un binario nuevo y solo reemplaza al anterior si la compilación funciona. `timeoutMs` también limita cada compilación.

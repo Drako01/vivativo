@@ -1,6 +1,9 @@
 import type { Manifest, ServiceSpec } from "../../contracts/src/manifest";
 import type { ServicePhase } from "../../contracts/src/events";
 import { dependencyOrder } from "./dag";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { schedule, serialQueue } from "./scheduler";
 import { RestartBudget } from "./restart-budget";
 import { setTimeout as delay } from "node:timers/promises";
@@ -31,6 +34,8 @@ type Entry = {
   ownership: "managed" | "external";
   process?: OwnedProcess;
   compose?: ComposeResource;
+  /** Binary built by this session for a go service. */
+  binary?: string;
   error?: string;
 };
 export class Session {
@@ -42,6 +47,8 @@ export class Session {
   private pendingStop?: Promise<void>;
   private activeOperation?: Promise<void>;
   private readonly budgets = new Map<string, RestartBudget>();
+  private buildFolder?: Promise<string>;
+  private builds = 0;
   // Compose ownership compares running services, so its starts cannot overlap.
   private readonly composeQueue = serialQueue();
   private readonly order: string[];
@@ -80,7 +87,59 @@ export class Session {
     await entry.compose?.stop();
     entry.compose = undefined;
   }
-  private async launch(id: string, spec: ServiceSpec) {
+  /** Starts a process this session owns, without a shell. */
+  private async spawnOwned(
+    file: string,
+    args: string[],
+    cwd: string,
+    log: (line: string) => void,
+    reviewed: WindowsExecutable | undefined,
+  ): Promise<OwnedProcess> {
+    const signal = this.aborter.signal;
+    if (process.platform !== "win32")
+      return startProcess(file, args, cwd, signal, log);
+    const runtime = this.windowsRuntime;
+    if (!runtime || !reviewed)
+      throw new Error("windows-job-helper-unavailable");
+    const helper = await verifyWindowsHelper(runtime.helper);
+    const target = await resolveWindowsExecutable(file);
+    if (JSON.stringify(target) !== JSON.stringify(reviewed))
+      throw new Error("windows-executable-changed");
+    signal.throwIfAborted();
+    return startWindowsJob(helper, target.path, args, cwd, signal, log);
+  }
+  /** Exit status, or null when the process outlives the limit. */
+  private exitWithin(owned: OwnedProcess, timeoutMs: number) {
+    return Promise.race([
+      owned.exit,
+      new Promise<null>((resolve) => {
+        setTimeout(() => resolve(null), timeoutMs).unref();
+      }),
+    ]);
+  }
+  /** Compiles to a new file so a running previous binary is never touched. */
+  private async build(id: string, spec: ServiceSpec, cwd: string) {
+    this.buildFolder ??= mkdtemp(join(tmpdir(), "vivativo-build-"));
+    const suffix = process.platform === "win32" ? ".exe" : "";
+    const output = join(
+      await this.buildFolder,
+      `${id}-${++this.builds}${suffix}`,
+    );
+    await this.assertApproved?.();
+    const compiler = await this.spawnOwned(
+      "go",
+      ["build", "-o", output, spec.go!.package],
+      cwd,
+      (line) => this.record(id, line),
+      this.windowsRuntime?.executables.get(id),
+    );
+    const code = await this.exitWithin(compiler, spec.timeoutMs);
+    await compiler.stop();
+    this.aborter.signal.throwIfAborted();
+    if (code !== 0) throw new Error("build-failed");
+    return output;
+  }
+  private async launch(id: string, spec: ServiceSpec, prebuilt?: string) {
     const entry = this.states.get(id)!;
     const signal = this.aborter.signal;
     await this.assertApproved?.();
@@ -104,7 +163,7 @@ export class Session {
       );
       if (entry.compose.owned) entry.ownership = "managed";
     } else if (spec.mode === "managed") {
-      if (!spec.exec) throw new Error("missing-command");
+      if (!spec.exec && !spec.go) throw new Error("missing-command");
       // An occupied port is a conflict even when HTTP readiness fails.
       if (spec.kind !== "job" && spec.health)
         await assertPortsAvailable(spec.health, signal);
@@ -112,31 +171,25 @@ export class Session {
       await this.assertApproved?.();
       signal.throwIfAborted();
       const log = (line: string) => this.record(id, line);
-      if (process.platform === "win32") {
-        const runtime = this.windowsRuntime;
-        const expected = runtime?.executables.get(id);
-        if (!runtime || !expected)
-          throw new Error("windows-job-helper-unavailable");
-        const helper = await verifyWindowsHelper(runtime.helper);
-        const target = await resolveWindowsExecutable(spec.exec.file);
-        if (JSON.stringify(target) !== JSON.stringify(expected))
-          throw new Error("windows-executable-changed");
-        signal.throwIfAborted();
-        entry.process = await startWindowsJob(
-          helper,
-          target.path,
-          spec.exec.args,
+      if (spec.go) {
+        const binary = prebuilt ?? (await this.build(id, spec, cwd));
+        entry.binary = binary;
+        entry.process = await this.spawnOwned(
+          binary,
+          spec.go.args,
           cwd,
-          signal,
           log,
+          process.platform === "win32"
+            ? await resolveWindowsExecutable(binary)
+            : undefined,
         );
       } else {
-        entry.process = await startProcess(
-          spec.exec.file,
-          spec.exec.args,
+        entry.process = await this.spawnOwned(
+          spec.exec!.file,
+          spec.exec!.args,
           cwd,
-          signal,
           log,
+          this.windowsRuntime?.executables.get(id),
         );
       }
       entry.ownership = "managed";
@@ -145,7 +198,7 @@ export class Session {
         if (
           entry.process === owned &&
           !this.stopping &&
-          entry.phase === "ready" &&
+          (entry.phase === "ready" || entry.phase === "degraded") &&
           spec.kind !== "job"
         )
           void this.recover(id, spec, entry, owned, "process-exit: " + code);
@@ -153,13 +206,7 @@ export class Session {
     }
     if (spec.kind === "job") {
       if (!entry.process) throw new Error("job-requires-process");
-      const code = await Promise.race([
-        entry.process.exit,
-        new Promise<null>((resolve) => {
-          const t = setTimeout(() => resolve(null), spec.timeoutMs);
-          t.unref();
-        }),
-      ]);
+      const code = await this.exitWithin(entry.process, spec.timeoutMs);
       if (code !== 0) {
         await entry.process.stop();
         throw new Error("job-failed");
@@ -306,9 +353,32 @@ export class Session {
       throw error;
     }
     try {
+      let prebuilt: string | undefined;
+      if (spec.go) {
+        this.update(id, "reloading");
+        try {
+          prebuilt = await this.build(
+            id,
+            spec,
+            await directory(this.root, spec.cwd),
+          );
+        } catch (error) {
+          const previous = entry.process;
+          if (
+            !previous ||
+            !(error instanceof Error) ||
+            error.message !== "build-failed" ||
+            previous.child.exitCode !== null
+          )
+            throw error;
+          // Keep serving the last good binary; watching can continue.
+          this.update(id, "degraded", "build-failed-previous-version-running");
+          return;
+        }
+      }
       this.update(id, "stopping");
       await this.release(entry);
-      await this.launch(id, spec);
+      await this.launch(id, spec, prebuilt);
     } catch (e) {
       await this.release(entry);
       this.update(
@@ -344,6 +414,10 @@ export class Session {
         );
       }
     }
+    const folder = await this.buildFolder?.catch(() => undefined);
+    // Best effort: temporary binaries are not user data.
+    if (folder)
+      await rm(folder, { recursive: true, force: true }).catch(() => undefined);
   }
   get profileId() {
     return this.profile;

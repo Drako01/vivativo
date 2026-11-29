@@ -57,6 +57,15 @@ export function healthCommands(
   );
 }
 
+/** The external program a managed service runs, as shown for approval. */
+export function serviceCommand(spec: {
+  exec?: CommandSpec;
+  go?: { package: string };
+}): CommandSpec | undefined {
+  if (spec.go) return { file: "go", args: ["build", spec.go.package] };
+  return spec.exec;
+}
+
 export const serviceSchema = z
   .object({
     kind: z.enum(["service", "job", "device"]).default("service"),
@@ -74,6 +83,17 @@ export const serviceSchema = z
     cwd: z.string().default("."),
     exec: command.optional(),
     compose: composeTarget.optional(),
+    go: z
+      .object({
+        // A relative package directory; never an option or a wildcard.
+        package: z
+          .string()
+          .max(256)
+          .regex(/^\.(?:\/(?!\.{1,3}(?:\/|$))[A-Za-z0-9_.-]+)*$/),
+        args: z.array(z.string().max(4096)).max(128).default([]),
+      })
+      .strict()
+      .optional(),
     restart: z
       .object({
         maxRetries: z.number().int().min(1).max(10),
@@ -117,7 +137,7 @@ export const serviceSchema = z
   .superRefine((s, ctx) => {
     if (
       s.mode === "managed" &&
-      !s.exec &&
+      !serviceCommand(s) &&
       !["android-native", "docker-compose"].includes(s.adapter)
     )
       ctx.addIssue({
@@ -137,7 +157,21 @@ export const serviceSchema = z
         message: "Compose target requires the docker-compose adapter",
       });
     }
-    if (s.restart && (s.mode !== "managed" || s.kind !== "service" || !s.exec))
+    if (
+      s.go &&
+      (s.adapter !== "go" ||
+        s.exec ||
+        s.mode !== "managed" ||
+        s.kind !== "service")
+    )
+      ctx.addIssue({
+        code: "custom",
+        message: "The go block requires a managed go service without exec",
+      });
+    if (
+      s.restart &&
+      (s.mode !== "managed" || s.kind !== "service" || !serviceCommand(s))
+    )
       ctx.addIssue({
         code: "custom",
         message: "Restart policy requires a managed command service",

@@ -33,7 +33,7 @@
 | D03 | in-progress |
 | D04 | in-progress |
 | D05 | planned     |
-| D06 | planned     |
+| D06 | implemented |
 | D07 | planned     |
 | D08 | in-progress |
 | E01 | in-progress |
@@ -264,6 +264,10 @@ Managed services can use `health: { type: command, exec: { file, args } }`, alon
 ## Parallel dependency scheduler
 
 Workspace start now runs independent services concurrently, at most four at a time, and starts each one only after its dependencies settle; a failed dependency still blocks its dependents while unrelated services continue. Compose starts remain serialized because ownership is derived from the running service set. Stop keeps the reverse dependency order. C02 is implemented.
+
+## Go build-then-swap
+
+A `go` service may declare `go: { package, args }` instead of `exec`. Vivativo builds to a new temporary binary and replaces the running process only after a successful build; a failed rebuild leaves the previous binary serving, marks the service `degraded` and keeps Smart Reload watching. Windows approval binds the `go` executable identity. D06 is implemented; a real Go test runs on Linux CI and passed locally on Windows through the supervisor; pilot evidence is pending. G06 remains in progress for Android.
 
 ## Release blockers
 
