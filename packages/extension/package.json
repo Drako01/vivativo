@@ -137,6 +137,11 @@
         "category": "Vivativo"
       },
       {
+        "command": "vivativo.exportDiagnostics",
+        "title": "%command.exportDiagnostics%",
+        "category": "Vivativo"
+      },
+      {
         "command": "vivativo.databaseCredentials",
         "title": "%command.databaseCredentials%",
         "category": "Vivativo"

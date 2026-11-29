@@ -102,6 +102,22 @@ export class CredentialVault {
     return parsed.data.credential;
   }
 
+  /** Stored passwords, for removing them from exported text. Never log these. */
+  async passwords(): Promise<string[]> {
+    const values: string[] = [];
+    for (const service of this.list()) {
+      const raw = await this.secrets.get(this.key(service));
+      if (raw === undefined) continue;
+      try {
+        const parsed = record.safeParse(JSON.parse(raw));
+        if (parsed.success) values.push(parsed.data.credential.password);
+      } catch {
+        // A corrupt entry holds no usable password.
+      }
+    }
+    return values;
+  }
+
   async remove(service: string): Promise<void> {
     await this.secrets.delete(this.key(service));
     await this.index.update(

@@ -4,6 +4,7 @@ import {
   controlPanelHtml,
   isDetachRequest,
   panelAction,
+  READ_ONLY_ACTIONS,
   type PanelState,
 } from "./control-panel-html";
 
@@ -59,9 +60,7 @@ export class ControlPanel implements vscode.Disposable {
         if (!action || this.busy) return;
         if (
           !vscode.workspace.isTrusted &&
-          !["scan", "generateManifest", "review", "doctor", "stop"].includes(
-            action,
-          )
+          !READ_ONLY_ACTIONS.includes(action)
         ) {
           void panel.webview.postMessage({ kind: "done" });
           return;
@@ -118,6 +117,7 @@ export class ControlPanel implements vscode.Disposable {
         androidSmartReload: vscode.l10n.t("Toggle Android Smart Reload"),
         web: vscode.l10n.t("Open web preview"),
         doctor: vscode.l10n.t("Run Doctor"),
+        exportDiagnostics: vscode.l10n.t("Export diagnostics"),
         android: vscode.l10n.t("Select emulator"),
         androidImages: vscode.l10n.t("Review installed images"),
         listAvds: vscode.l10n.t("List installed AVDs"),
