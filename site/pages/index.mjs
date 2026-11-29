@@ -6,7 +6,7 @@ import { page, SITE } from "../layout.mjs";
  */
 export default function home({ ACTION_ICONS, TAB_ICONS }) {
   const icon = (path) =>
-    `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${path}"/></svg>`;
+    `<svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" focusable="false"><path d="${path}"/></svg>`;
   const chip = (path) => `<span class="chip">${icon(path)}</span>`;
 
   const AREAS = [

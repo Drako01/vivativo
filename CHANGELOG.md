@@ -87,3 +87,5 @@ Website redesigned to match the new Control Panel: product drawing, areas by goa
 Commands, notices, errors and guides use the same names as the Control Panel in the three languages.
 
 A manual publishing workflow for the Visual Studio Marketplace and Open VSX was added; nothing is published.
+
+Website styles and script are addressed by content hash, so a cached copy cannot style a newer page.
