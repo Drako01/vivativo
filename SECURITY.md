@@ -5,3 +5,5 @@ Use private vulnerability reporting via repository security settings if availabl
 The experimental Windows supervisor uses atomic Job Object membership and a restricted inherited handle list. Its adapter requires a trusted absolute helper path; no workspace binary discovery or shell fallback is permitted. Packaging provenance and production integration remain release gates.
 
 The Windows x64 build binds the native helper SHA-256 to the bundled extension. Gradle and Android Smart Reload resolve only the fixed installation-relative helper and verify it before each invocation. This is an integrity check within a trusted installation, not code signing, a sandbox, or protection against a malicious replacement of the entire extension or same-user filesystem races. Generic managed Windows services and batch execution remain gated.
+
+Managed Windows services and jobs now require the verified helper and an executable identity bound to the plan. The resolution excludes implicit working-directory search and batch launchers. Canonical path, size and modification time are not cryptographic executable attestation and do not eliminate filesystem races.

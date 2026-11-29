@@ -5,6 +5,10 @@ import { directory } from "../../runtime/src/paths";
 import { readBoundedFile } from "../../runtime/src/bounded-file";
 import type { Manifest } from "../../contracts/src/manifest";
 import { dependencyOrder } from "./dag";
+import {
+  resolveWindowsExecutable,
+  type WindowsExecutable,
+} from "../../runtime/src/windows-command";
 
 const metadata = [
   "package.json",
@@ -53,6 +57,7 @@ export async function review(
   add(profile);
   add(source);
   add(process.platform);
+  const windowsExecutables = new Map<string, WindowsExecutable>();
   const seen = new Set<string>();
   let bytes = 0;
   const fingerprint = async (path: string, required: boolean) => {
@@ -78,6 +83,11 @@ export async function review(
     add(cwd);
     add(JSON.stringify(spec));
     if (!spec.exec) continue;
+    if (process.platform === "win32" && spec.mode === "managed") {
+      const executable = await resolveWindowsExecutable(spec.exec.file);
+      windowsExecutables.set(id, executable);
+      add(JSON.stringify(executable));
+    }
     for (const arg of [spec.exec.file, ...spec.exec.args]) {
       if (arg.startsWith("./") || arg.startsWith(".\\"))
         await fingerprint(join(relative(base, cwd), arg), true);
@@ -94,5 +104,5 @@ export async function review(
       current = parent;
     }
   }
-  return { order, digest: hash.digest("hex") };
+  return { order, digest: hash.digest("hex"), windowsExecutables };
 }

@@ -9,6 +9,10 @@ import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
 import { startWindowsJob } from "../../packages/runtime/src/windows-job";
 import { verifyWindowsHelper } from "../../packages/runtime/src/windows-helper";
+import { resolveWindowsExecutable } from "../../packages/runtime/src/windows-command";
+import { parseManifest } from "../../packages/contracts/src/manifest";
+import { review } from "../../packages/core/src/approval";
+import { Session } from "../../packages/core/src/session";
 
 test(
   "Windows job owns descendants and preserves unrelated processes and argv",
@@ -140,5 +144,87 @@ test(
     } finally {
       await owned.stop();
     }
+
+    const source = JSON.stringify({
+      version: 1,
+      workspace: { name: "Windows service", defaultProfile: "dev" },
+      profiles: { dev: { services: ["api"] } },
+      services: {
+        api: {
+          adapter: "command",
+          exec: {
+            file: process.execPath,
+            args: ["-e", "setInterval(()=>{},1000)"],
+          },
+        },
+      },
+    });
+    const manifest = parseManifest(source);
+    const plan = await review(extensionRoot, manifest, "dev", source);
+    const session = new Session(
+      extensionRoot,
+      manifest,
+      "dev",
+      () => {},
+      () => {},
+      undefined,
+      {
+        helper: { extensionRoot, sha256: digest },
+        executables: plan.windowsExecutables,
+      },
+    );
+    try {
+      await session.start();
+      assert.equal(session.states.get("api")?.phase, "ready");
+      const first = session.states.get("api")?.process;
+      assert.ok(first);
+      await session.restart("api");
+      assert.equal(await first.exit, 130);
+      assert.notEqual(session.states.get("api")?.process, first);
+      assert.equal(session.states.get("api")?.phase, "ready");
+      const second = session.states.get("api")?.process;
+      assert.ok(second);
+      await session.stop();
+      assert.equal(await second.exit, 130);
+      assert.equal(session.states.get("api")?.phase, "stopped");
+    } finally {
+      await session.stop();
+    }
+
+    const missing = new Session(
+      extensionRoot,
+      manifest,
+      "dev",
+      () => {},
+      () => {},
+    );
+    await missing.start();
+    assert.equal(missing.states.get("api")?.ownership, "external");
+    assert.equal(
+      missing.states.get("api")?.error,
+      "windows-job-helper-unavailable",
+    );
+    await missing.stop();
+  },
+);
+
+test(
+  "Windows executable resolution excludes implicit cwd and batch launchers",
+  { skip: process.platform !== "win32" },
+  async () => {
+    const target = await resolveWindowsExecutable(process.execPath);
+    assert.equal(target.path.toLowerCase(), process.execPath.toLowerCase());
+    await assert.rejects(
+      resolveWindowsExecutable("pnpm.cmd"),
+      /windows-batch-runner-not-supported/,
+    );
+    await assert.rejects(
+      resolveWindowsExecutable("node", { PATH: "." }),
+      /windows-executable-not-found/,
+    );
+    await assert.rejects(
+      resolveWindowsExecutable("C:node.exe"),
+      /windows-job-executable-required/,
+    );
   },
 );

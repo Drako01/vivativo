@@ -6,6 +6,20 @@ import { directory } from "../../runtime/src/paths";
 import { waitHealthy } from "../../runtime/src/health";
 import { assertPortsAvailable } from "../../runtime/src/ports";
 import { LogBuffer } from "../../runtime/src/redact";
+import { startWindowsJob } from "../../runtime/src/windows-job";
+import {
+  verifyWindowsHelper,
+  type WindowsHelper,
+} from "../../runtime/src/windows-helper";
+import {
+  resolveWindowsExecutable,
+  type WindowsExecutable,
+} from "../../runtime/src/windows-command";
+
+export interface WindowsSessionRuntime {
+  helper: WindowsHelper;
+  executables: ReadonlyMap<string, WindowsExecutable>;
+}
 type Entry = {
   phase: ServicePhase;
   ownership: "managed" | "external";
@@ -28,6 +42,7 @@ export class Session {
     private change: () => void,
     private output: (id: string, line: string) => void,
     private assertApproved?: () => Promise<void>,
+    private windowsRuntime?: WindowsSessionRuntime,
   ) {
     this.order = dependencyOrder(manifest, profile);
     for (const id of this.order) {
@@ -57,16 +72,37 @@ export class Session {
       const cwd = await directory(this.root, spec.cwd);
       await this.assertApproved?.();
       signal.throwIfAborted();
-      entry.process = await startProcess(
-        spec.exec.file,
-        spec.exec.args,
-        cwd,
-        signal,
-        (line) => {
-          this.logs.get(id)?.append(line);
-          this.output(id, line);
-        },
-      );
+      const log = (line: string) => {
+        this.logs.get(id)?.append(line);
+        this.output(id, line);
+      };
+      if (process.platform === "win32") {
+        const runtime = this.windowsRuntime;
+        const expected = runtime?.executables.get(id);
+        if (!runtime || !expected)
+          throw new Error("windows-job-helper-unavailable");
+        const helper = await verifyWindowsHelper(runtime.helper);
+        const target = await resolveWindowsExecutable(spec.exec.file);
+        if (JSON.stringify(target) !== JSON.stringify(expected))
+          throw new Error("windows-executable-changed");
+        signal.throwIfAborted();
+        entry.process = await startWindowsJob(
+          helper,
+          target.path,
+          spec.exec.args,
+          cwd,
+          signal,
+          log,
+        );
+      } else {
+        entry.process = await startProcess(
+          spec.exec.file,
+          spec.exec.args,
+          cwd,
+          signal,
+          log,
+        );
+      }
       entry.ownership = "managed";
       const owned = entry.process;
       void owned.exit.then((code) => {
