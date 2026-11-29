@@ -4,10 +4,10 @@ import {
   controlPanelHtml,
   isDetachRequest,
   languageRequest,
-  PANEL_ACTIONS,
   panelAction,
   type PanelLabels,
 } from "../packages/extension/src/control-panel-html";
+import { PANEL_ACTIONS } from "../packages/extension/src/control-panel-model";
 
 test("control panel dispatches only named actions without arguments", () => {
   for (const action of PANEL_ACTIONS)
@@ -25,18 +25,25 @@ test("control panel dispatches only named actions without arguments", () => {
 
 test("control panel has a restrictive CSP and escaped labels", () => {
   const labels = {
-    title: "</script><script>unexpected()</script>",
-    groups: [],
-    actions: {},
+    brand: "</script><script>unexpected()</script>",
   } as unknown as PanelLabels;
   const nonce = "a".repeat(32);
   const html = controlPanelHtml(nonce, labels);
   assert.ok(html.includes("default-src 'none'"));
   assert.ok(html.includes("script-src 'nonce-" + nonce + "'"));
-  assert.ok(!html.includes(labels.title));
+  assert.ok(!html.includes(labels.brand));
   assert.ok(html.includes("textContent"));
-  assert.ok(html.includes("minmax(min(100%,240px),1fr)"));
+  assert.ok(!html.includes("innerHTML"));
+  // Inline style attributes would be blocked by the policy.
+  assert.ok(!/<[^>]+\sstyle=/.test(html));
+  assert.ok(html.includes("minmax(min(100%,270px),1fr)"));
   assert.throws(() => controlPanelHtml("invalid", labels), /nonce-invalid/);
+});
+
+test("the page script is valid JavaScript", () => {
+  const html = controlPanelHtml("a".repeat(32), {} as PanelLabels);
+  const script = /<script[^>]*>([\s\S]*?)<\/script>/.exec(html)![1]!;
+  assert.doesNotThrow(() => new Function(script));
 });
 
 test("detach accepts only its fixed layout request", () => {

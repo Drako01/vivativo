@@ -25,9 +25,7 @@ const png = Buffer.from(
 
 const pages = {
   panel: controlPanelHtml(nonce, {
-    title: hostile,
-    groups: [],
-    actions: {},
+    brand: hostile,
   } as unknown as PanelLabels),
   liveView: previewHtml(nonce, {
     waiting: hostile,
