@@ -243,5 +243,21 @@
   "The package is not signed.": "O pacote não está assinado.",
   "Build a debug variant, which Gradle signs automatically.": "Compile uma variante de depuração, que o Gradle assina automaticamente.",
   "The application crashed when it started.": "O aplicativo falhou ao iniciar.",
-  "Read the stack trace in the Vivativo output channel and fix the first cause.": "Leia o stack trace no canal de saída do Vivativo e corrija a primeira causa."
+  "Read the stack trace in the Vivativo output channel and fix the first cause.": "Leia o stack trace no canal de saída do Vivativo e corrija a primeira causa.",
+  "Hardware acceleration for the emulator is not available.": "A aceleração de hardware do emulador não está disponível.",
+  "Enable virtualization in the BIOS and install the hypervisor that the emulator documentation lists for your system.": "Ative a virtualização no BIOS e instale o hipervisor indicado na documentação do emulador para o seu sistema.",
+  "Android SDK": "SDK do Android",
+  "Emulator tool": "Ferramenta do emulador",
+  "Command-line tools": "Ferramentas de linha de comando",
+  "JDK": "JDK",
+  "System images": "Imagens de sistema",
+  "Virtual devices": "Dispositivos virtuais",
+  "Connected devices": "Dispositivos conectados",
+  "Hardware acceleration": "Aceleração de hardware",
+  "Follow app logs": "Acompanhar logs do app",
+  "Show the live log of {0} on {1} until you run this command again? Logs may contain sensitive data; redaction is best effort.": "Mostrar o log ao vivo de {0} em {1} até você executar este comando novamente? Os logs podem conter dados sensíveis; a ocultação não é infalível.",
+  "The application process ended. Use Deploy APK or capture the logs to look for a crash.": "O processo do aplicativo terminou. Use Implantar APK ou capture os logs para procurar uma falha.",
+  "The log connection closed.": "A conexão do log foi encerrada.",
+  "Live log stopped.": "Log ao vivo interrompido.",
+  "Start or stop live app log": "Iniciar ou parar o log ao vivo"
 }

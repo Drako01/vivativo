@@ -14,6 +14,7 @@
   "command.deployAndroid": "Deploy Android APK",
   "command.generateManifest": "Generate Manifest Draft",
   "command.listAvds": "List Installed AVDs",
+  "command.androidFollowLogcat": "Start or Stop Live Android App Log",
   "command.createAvd": "Create AVD",
   "command.androidSaveScreenshot": "Save Screenshot on Emulator",
   "command.bootAvd": "Boot Installed AVD",

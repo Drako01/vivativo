@@ -47,3 +47,5 @@ Errors show a localized explanation and next step.
 Static website with product, privacy, legal, license, security and support pages for vivativo.armotusitio.com.ar. MIT confirmed as the project license.
 
 Explains Android installation rejections and detects crashes at launch.
+
+Android Doctor with explained checks and a live application log.

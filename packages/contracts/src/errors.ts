@@ -204,6 +204,12 @@ export const PROBLEMS = [
   ),
   problem(
     "boot",
+    "Hardware acceleration for the emulator is not available.",
+    "Enable virtualization in the BIOS and install the hypervisor that the emulator documentation lists for your system.",
+    ["emulator-acceleration-missing"],
+  ),
+  problem(
+    "boot",
     "That emulator, serial or port is already in use.",
     "Choose another console port or use the emulator that is running.",
     [
