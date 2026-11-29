@@ -47,7 +47,7 @@ const pages = {
     summary: hostile,
     sections: [{ title: hostile, items: [{ title: hostile }] }],
   }),
-  snapshot: snapshotHtml(png, hostile),
+  snapshot: snapshotHtml(nonce, png, hostile),
 };
 
 test("every Webview denies by default and allows no remote script", () => {

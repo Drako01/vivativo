@@ -1,3 +1,6 @@
+import { escapeHtml } from "./report-html";
+import { BRAND_MARK, STAGE_STYLE } from "./webview-theme";
+
 export interface WebPreviewLabels {
   reload: string;
   browser: string;
@@ -20,13 +23,6 @@ export function webPreviewMessage(
     return "open-browser";
 }
 
-const escape = (value: string) =>
-  value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-
 /** Frames one loopback origin; nothing else may load. */
 export function webPreviewHtml(
   nonce: string,
@@ -37,21 +33,16 @@ export function webPreviewHtml(
   const origin = new URL(url).origin;
   return `<!doctype html>
 <html><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src ${escape(origin)}; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}';">
-<style nonce="${nonce}">
-html,body { height:100%; margin:0; }
-body { display:flex; flex-direction:column; color:var(--vscode-foreground); background:var(--vscode-editor-background); font-family:var(--vscode-font-family); }
-header { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px; }
-header span { overflow-wrap:anywhere; flex:1; }
-button { min-height:32px; padding:4px 12px; font:inherit; color:var(--vscode-button-foreground); background:var(--vscode-button-background); border:1px solid var(--vscode-button-border,transparent); }
-button:focus-visible { outline:2px solid var(--vscode-focusBorder); outline-offset:2px; }
-p { margin:0 8px 8px; color:var(--vscode-descriptionForeground); }
-iframe { flex:1; width:100%; border:0; background:#fff; }
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src ${escapeHtml(origin)}; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}';">
+<style nonce="${nonce}">${STAGE_STYLE}
+.address { padding:4px 12px; font-family:var(--vscode-editor-font-family,monospace); font-size:.93em; background:var(--card); border:1px solid var(--line); border-radius:999px; }
+.hint { padding-bottom:8px; }
+iframe { flex:1; width:100%; border:0; border-top:1px solid var(--line); background:#fff; }
 </style></head>
 <body>
-<header><span>${escape(url)}</span><button id="reload" type="button">${escape(labels.reload)}</button><button id="browser" type="button">${escape(labels.browser)}</button></header>
-<p>${escape(labels.hint)}</p>
-<iframe id="page" title="${escape(labels.frame)}" src="${escape(url)}" sandbox="allow-scripts allow-same-origin allow-forms" referrerpolicy="no-referrer"></iframe>
+<header class="bar">${BRAND_MARK}<span class="grow"><span class="address">${escapeHtml(url)}</span></span><button class="secondary" id="reload" type="button">${escapeHtml(labels.reload)}</button><button class="secondary" id="browser" type="button">${escapeHtml(labels.browser)}</button></header>
+<p class="hint">${escapeHtml(labels.hint)}</p>
+<iframe id="page" title="${escapeHtml(labels.frame)}" src="${escapeHtml(url)}" sandbox="allow-scripts allow-same-origin allow-forms" referrerpolicy="no-referrer"></iframe>
 <script nonce="${nonce}">
 const vscode = acquireVsCodeApi();
 const frame = document.getElementById("page");

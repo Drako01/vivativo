@@ -54,3 +54,16 @@ ul { margin:0; padding:0; list-style:none; }
 .off { --state:var(--muted); }
 @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
 `;
+
+/** A toolbar above one large picture: live screen, web page or snapshot. */
+export const STAGE_STYLE = `${THEME_STYLE}
+html,body { height:100%; }
+body { display:flex; flex-direction:column; padding:0; }
+.bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; padding:10px 16px; border-bottom:1px solid var(--line); }
+.bar .logo { width:28px; height:28px; border-radius:8px; }
+.bar .logo svg { width:19px; height:19px; }
+.bar h1 { font-size:15px; font-weight:650; }
+.grow { flex:1; min-width:0; overflow-wrap:anywhere; }
+.hint { padding:8px 16px 0; color:var(--muted); font-size:.93em; }
+.hint:empty { display:none; }
+`;

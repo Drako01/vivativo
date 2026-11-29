@@ -1886,7 +1886,11 @@ export function activate(ctx: vscode.ExtensionContext) {
       panel.onDidDispose(() => {
         if (snapshotPanel === panel) snapshotPanel = undefined;
       });
-      panel.webview.html = snapshotHtml(bytes, t("Android snapshot"));
+      panel.webview.html = snapshotHtml(
+        randomBytes(16).toString("hex"),
+        bytes,
+        t("Android snapshot"),
+      );
     } finally {
       snapshotAbort = undefined;
     }

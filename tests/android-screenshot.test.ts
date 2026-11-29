@@ -28,7 +28,8 @@ test("snapshot validation rejects malformed and oversized images", () => {
 });
 
 test("snapshot uses a restricted CSP and escapes accessible labels", () => {
-  const html = snapshotHtml(png, '<img src="bad">');
+  const html = snapshotHtml("a".repeat(32), png, '<img src="bad">');
+  assert.throws(() => snapshotHtml("short", png, "x"), /nonce-invalid/);
   assert.ok(html.includes("default-src 'none'; img-src data:;"));
   assert.ok(html.includes("&lt;img src=&quot;bad&quot;&gt;"));
   assert.ok(html.includes("data:image/png;base64,"));
