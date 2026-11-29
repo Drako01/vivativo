@@ -14,29 +14,26 @@ La prueba con emulador real (`pnpm test:android`) no corre en este flujo: hay qu
 
 ## Preparación, una sola vez
 
-### Decidir el editor
+### Editor
 
-El identificador de la extensión es `publisher.name` y **no se puede cambiar después de publicar**. Hoy `packages/extension/package.json` dice `"publisher": "drako01"`, mientras que otras extensiones del titular se publican como `armotusitio`. Hay que decidirlo antes de la primera publicación. Si cambia, también hay que actualizar el identificador `drako01.vivativo` en las pruebas y en `scripts/smoke-vsix.ts`.
+La extensión se publica como `armotusitio.vivativo`, con el mismo editor que las demás extensiones del titular. El identificador **no se puede cambiar después de publicar**.
 
 ### GitHub
 
-En **Settings → Environments** crear `marketplace` y `open-vsx`. En cada uno:
+Los entornos son propios de cada repositorio: los de otros proyectos no se heredan. En **Settings → Environments** del repositorio `vivativo` crear `marketplace` y `open-vsx`, y limitar en cada uno las ramas de despliegue a `main`.
 
-- limitar las ramas de despliegue a `main`;
-- agregarte como **revisor obligatorio**, para que cada publicación espere tu aprobación.
-
-Sin ese revisor, cualquier persona con permiso de escritura podría lanzar el flujo escribiendo la confirmación.
+Opcionalmente se puede agregar un revisor obligatorio, para que cada publicación espere una aprobación. Sin revisor, cualquier persona con permiso de escritura puede lanzar el flujo escribiendo la confirmación.
 
 ### Visual Studio Marketplace
 
-1. Comprobar que el editor existe en la [página de administración](https://marketplace.visualstudio.com/manage) y que el nombre de la extensión está disponible.
+1. En la [página de administración](https://marketplace.visualstudio.com/manage), con el editor `armotusitio`, comprobar que el nombre de la extensión está disponible.
 2. Configurar la publicación de confianza (Trusted Publishing) para el propietario `Drako01`, el repositorio `vivativo`, el flujo `publish.yml` y el entorno `marketplace`.
 
 Si la tienda exige que la extensión ya exista para configurar esa confianza, la primera versión se sube desde la página de administración con el VSIX verificado.
 
 ### Open VSX
 
-1. Crear la cuenta, aceptar el acuerdo de publicación y comprobar que el espacio de nombres del editor existe y te pertenece. Conviene pedir su verificación.
+1. El espacio de nombres `armotusitio` ya existe y está verificado.
 2. Configurar un publicador de confianza para el propietario `Drako01`, el repositorio `vivativo`, el flujo `publish.yml` y el entorno `open-vsx`.
 
 Las pantallas de ambas tiendas cambian: ante una diferencia, manda su documentación vigente.
@@ -51,7 +48,7 @@ Las pantallas de ambas tiendas cambian: ante una diferencia, manda su documentac
    - actualizar el estado en los README y en el sitio, que hoy dicen que no está publicada.
 3. Integrar el PR. **Todavía no se publica nada.**
 4. En GitHub: **Actions → publish → Run workflow**, sobre `main`, con `PUBLISH_VIVATIVO`, la versión y `both`.
-5. Aprobar los entornos cuando GitHub lo pida.
+5. Si los entornos tienen revisor, aprobarlos cuando GitHub lo pida.
 6. Comprobar la ficha en las dos tiendas e instalar desde cada una.
 
 ## Si algo falla
