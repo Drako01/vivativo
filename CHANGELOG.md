@@ -19,3 +19,5 @@ Generate Manifest Draft proposes Compose database services and, when the publish
 MongoDB attachments support authenticated readiness with `ping`.
 
 SQL Server attachments support authenticated readiness with SQL authentication.
+
+Export Diagnostics opens a redacted, allowlisted report; log redaction covers more credential formats.

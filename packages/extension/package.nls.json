@@ -1,4 +1,5 @@
 {
+  "command.exportDiagnostics": "Export Diagnostics",
   "command.databaseCredentials": "Manage Database Credentials",
   "command.scan": "Scan Workspace",
   "command.review": "Review Execution Plan",

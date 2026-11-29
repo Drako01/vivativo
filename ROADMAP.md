@@ -64,7 +64,7 @@
 | H02 | in-progress |
 | H03 | implemented |
 | H04 | in-progress |
-| H05 | in-progress |
+| H05 | implemented |
 | H06 | in-progress |
 | H07 | planned     |
 | H08 | in-progress |
@@ -248,6 +248,10 @@ MongoDB attachments with a stored credential become ready after the pinned `mong
 ## Authenticated SQL Server readiness
 
 SQL Server attachments with a stored credential use SQL authentication through the pinned `tedious` driver and run `SELECT 1` over an encrypted loopback connection. Login, missing database and permission error numbers fail immediately. Unit tests cover error mapping, retry and cancellation only: **the check has not been run against a real SQL Server**, because the container requires accepting Microsoft's licence terms (PENDING_OWNER_VALIDATION, opt-in fixture). DB03 remains in progress.
+
+## Diagnostics export and redaction
+
+Export Diagnostics opens an unsaved JSON report built from an allowlist of fields: versions, platform, trust, Android toolchain presence, service states and the last 200 log lines each, and the names of stored credentials. Stored passwords are removed by exact value, and pattern redaction now also covers quoted JSON keys, connection-string passwords, any URL user information, Basic and Bearer headers, common access key formats and multi-line private keys. Nothing is written to disk or sent. H05 is implemented pending Extension Host acceptance; D08 remains in progress.
 
 ## Release blockers
 

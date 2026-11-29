@@ -20,9 +20,20 @@ export const PANEL_ACTIONS = [
   "androidNavigate",
   "androidLogcat",
   "databaseCredentials",
+  "exportDiagnostics",
 ] as const;
 
 export type PanelAction = (typeof PANEL_ACTIONS)[number];
+
+/** Actions that stay available in Restricted Mode. */
+export const READ_ONLY_ACTIONS: readonly PanelAction[] = [
+  "scan",
+  "generateManifest",
+  "review",
+  "doctor",
+  "stop",
+  "exportDiagnostics",
+];
 
 export function panelAction(value: unknown): PanelAction | undefined {
   if (
@@ -113,7 +124,7 @@ const api = acquireVsCodeApi();
 const el = id => document.getElementById(id);
 const groups = [
   ["scan","generateManifest","review","start","stop","restart"],
-  ["toggleReload","androidSmartReload","web","doctor"],
+  ["toggleReload","androidSmartReload","web","doctor","exportDiagnostics"],
   ["android","androidImages","listAvds","bootAvd","buildAndroid","deployAndroid"],
   ["androidLiveView","androidSnapshot","androidNavigate","androidLogcat"],
   ["databaseCredentials"]
@@ -148,7 +159,7 @@ for (const [index, actions] of groups.entries()) {
   }
   el("groups").append(section);
 }
-const readOnly = new Set(["scan","generateManifest","review","doctor","stop"]);
+const readOnly = new Set(__READ_ONLY__);
 function updateButtons() {
   for (const {button,action} of buttons) {
     button.disabled = busy || !state || (!state.trusted && !readOnly.has(action));
@@ -198,5 +209,6 @@ export function controlPanelHtml(nonce: string, labels: PanelLabels): string {
   const safe = JSON.stringify(labels).replace(/</g, "\\u003c");
   return template
     .replaceAll("__NONCE__", nonce)
+    .replace("__READ_ONLY__", JSON.stringify(READ_ONLY_ACTIONS))
     .replace("__LABELS__", () => safe);
 }

@@ -72,6 +72,7 @@ import {
   databaseCheck,
 } from "../../runtime/src/database-readiness";
 import { manageDatabaseCredentials } from "./credential-commands";
+import { buildDiagnostics } from "../../core/src/diagnostics";
 
 declare const __VIVATIVO_WINDOWS_HELPER_SHA256__: string;
 
@@ -168,6 +169,8 @@ export function activate(ctx: vscode.ExtensionContext) {
   let androidStopping: Promise<void> | undefined;
   let auto = false,
     busy = false;
+  // Kept after Stop so its logs can still be exported.
+  let lastSession: { run: Session; manifest: Manifest } | undefined;
   const panel = new ControlPanel(() => ({
     trusted: vscode.workspace.isTrusted,
     workspace: root ?? vscode.workspace.name ?? "",
@@ -406,6 +409,7 @@ export function activate(ctx: vscode.ExtensionContext) {
           : undefined,
         databaseCheck(vault),
       );
+      lastSession = { run: session, manifest };
       await session.start();
       refresh();
     } finally {
@@ -435,6 +439,53 @@ export function activate(ctx: vscode.ExtensionContext) {
       manifest: async () => (await load(base)).manifest,
       trusted,
     });
+  });
+  command("exportDiagnostics", async () => {
+    const folder = await selectRoot();
+    const base = await realpath(folder.uri.fsPath);
+    const vault = new CredentialVault(ctx.secrets, ctx.workspaceState, base);
+    const sameWorkspace = root === folder.uri.fsPath ? lastSession : undefined;
+    const report = buildDiagnostics(
+      {
+        extensionVersion: String(ctx.extension.packageJSON.version),
+        editorVersion: vscode.version,
+        platform: process.platform,
+        arch: process.arch,
+        remote: !!vscode.env.remoteName,
+        trusted: vscode.workspace.isTrusted,
+        android: {
+          sdkFound: !!(await discoverSdk(base)),
+          jdkFound: !!(await discoverJdk(base)),
+        },
+        profile: sameWorkspace?.run.profileId,
+        services: [...(sameWorkspace?.run.states ?? [])].map(
+          ([name, state]) => ({
+            name,
+            adapter: sameWorkspace!.manifest.services[name]!.adapter,
+            phase: state.phase,
+            ownership: state.ownership,
+            error: state.error,
+            logs: sameWorkspace!.run.logs.get(name)?.snapshot() ?? [],
+          }),
+        ),
+        storedCredentials: vault.list(),
+      },
+      await vault.passwords(),
+      new Date(),
+    );
+    // An unsaved document: the user reviews it and decides where it goes.
+    await vscode.window.showTextDocument(
+      await vscode.workspace.openTextDocument({
+        language: "json",
+        content: report,
+      }),
+      { preview: false },
+    );
+    void vscode.window.showInformationMessage(
+      vscode.l10n.t(
+        "Review the report before sharing it; redaction is best effort.",
+      ),
+    );
   });
   command("doctor", async () => {
     const folder = await selectRoot();

@@ -31,3 +31,5 @@ Approving a plan with Docker Compose services is equivalent to approving code ex
 MongoDB readiness connects directly to the approved loopback endpoint without TLS and sends only `ping` after authentication. The connection string never contains credentials. The driver's SCRAM exchange does not send the password in clear text.
 
 SQL Server readiness encrypts the loopback connection but accepts any certificate, so it does not authenticate the server. Only SQL authentication is used; no cloud or Windows identity is requested.
+
+Export Diagnostics produces a local unsaved document from allowlisted fields and removes stored database passwords by exact value (values shorter than four characters are left to pattern redaction). Pattern redaction cannot recognize every secret: review the report before sharing it. The report excludes the manifest, environment values and workspace paths as fields, but application logs may contain paths or personal data.

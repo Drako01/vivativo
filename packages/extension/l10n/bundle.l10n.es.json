@@ -139,5 +139,7 @@
   "Save or replace a credential": "Guardar o reemplazar una credencial",
   "Remove one credential": "Eliminar una credencial",
   "Remove all workspace credentials": "Eliminar todas las credenciales del workspace",
-  "Stored database credentials will be sent to: {0}": "Las credenciales guardadas se enviarán a: {0}"
+  "Stored database credentials will be sent to: {0}": "Las credenciales guardadas se enviarán a: {0}",
+  "Export diagnostics": "Exportar diagnóstico",
+  "Review the report before sharing it; redaction is best effort.": "Revisá el informe antes de compartirlo; la redacción de datos sensibles no es infalible."
 }
