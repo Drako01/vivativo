@@ -21,5 +21,14 @@
   "No installed image matches the selected requirements": "Nenhuma imagem instalada atende aos requisitos selecionados",
   "Android API {0}": "API Android {0}",
   "Review an installed system image": "Revisar uma imagem de sistema instalada",
-  "Reviewed image: {0}. No AVD was created.": "Imagem revisada: {0}. Nenhum AVD foi criado."
+  "Reviewed image: {0}. No AVD was created.": "Imagem revisada: {0}. Nenhum AVD foi criado.",
+  "Android Live View: {0}": "Live View Android: {0}",
+  "Waiting for Android video": "Aguardando vídeo Android",
+  "Live video — read only": "Vídeo ao vivo — somente leitura",
+  "WebCodecs is unavailable": "WebCodecs não está disponível",
+  "Android video decoding failed": "Falha na decodificação de vídeo Android",
+  "Android emulator display": "Tela do emulador Android",
+  "Select pinned scrcpy 5.0.1 server": "Selecionar servidor scrcpy 5.0.1 fixado",
+  "Start read-only Live View": "Iniciar Live View somente leitura",
+  "Mirror {0} for up to two minutes? The verified scrcpy server will be staged on this emulator. The display may contain sensitive data; no recording or control is enabled.": "Espelhar {0} por até dois minutos? O servidor scrcpy verificado será copiado temporariamente neste emulador. A tela pode conter dados sensíveis; gravação e controle não são ativados."
 }

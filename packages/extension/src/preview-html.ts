@@ -1,0 +1,122 @@
+export interface PreviewLabels {
+  waiting: string;
+  live: string;
+  unsupported: string;
+  failed: string;
+  screen: string;
+}
+
+const client = String.raw`
+const vscode = acquireVsCodeApi();
+const canvas = document.getElementById("screen");
+const status = document.getElementById("status");
+const ctx = canvas.getContext("2d");
+let decoder, generation = 0, busy = false, failed = false;
+function fail(message) {
+  if (failed) return;
+  failed = true;
+  status.textContent = message;
+  try { decoder?.close(); } catch {}
+  vscode.postMessage({kind:"error"});
+}
+if (!ctx || typeof VideoDecoder !== "function" ||
+    typeof EncodedVideoChunk !== "function") {
+  fail(labels.unsupported);
+} else {
+  window.addEventListener("message", async ({data:m}) => {
+    if (failed) return;
+    if (!m || typeof m !== "object" || busy ||
+        !Number.isSafeInteger(m.seq) || m.seq < 1) {
+      fail(labels.failed); return;
+    }
+    busy = true;
+    try {
+      if (m.kind === "session") {
+        if (!Number.isSafeInteger(m.generation) || m.generation <= generation ||
+            !Number.isInteger(m.width) || !Number.isInteger(m.height) ||
+            m.width < 1 || m.height < 1 ||
+            m.width > 4096 || m.height > 4096 ||
+            m.width * m.height > 4194304) throw Error();
+        decoder?.close();
+        decoder = undefined;
+        generation = m.generation;
+        canvas.width = m.width;
+        canvas.height = m.height;
+        status.textContent = labels.waiting;
+      } else if (m.kind === "frame") {
+        if (m.generation !== generation ||
+            typeof m.codec !== "string" || !/^avc1\.[a-f0-9]{6}$/.test(m.codec) ||
+            typeof m.data !== "string" || m.data.length > 6000000 ||
+            !Number.isSafeInteger(m.timestamp) ||
+            typeof m.keyFrame !== "boolean" || typeof m.reset !== "boolean")
+          throw Error();
+        if (!decoder || m.reset) {
+          if (!m.keyFrame) throw Error();
+          decoder?.close();
+          const config = {codec:m.codec,optimizeForLatency:true};
+          const supported = await VideoDecoder.isConfigSupported(config);
+          if (!supported.supported) throw Error();
+          const currentGeneration = generation;
+          const next = new VideoDecoder({
+            output(frame) {
+              try {
+                if (!failed && decoder === next && generation === currentGeneration) {
+                  ctx.drawImage(frame, 0, 0, canvas.width, canvas.height);
+                  status.textContent = labels.live;
+                }
+              } catch { fail(labels.failed); }
+              finally { frame.close(); }
+            },
+            error() { fail(labels.failed); }
+          });
+          decoder = next;
+          decoder.configure(config);
+        }
+        const bytes = Uint8Array.from(atob(m.data), c => c.charCodeAt(0));
+        decoder.decode(new EncodedVideoChunk({
+          type:m.keyFrame?"key":"delta", timestamp:m.timestamp, data:bytes
+        }));
+        const deadline = performance.now() + 2000;
+        while (!failed && decoder.decodeQueueSize > 3) {
+          if (performance.now() > deadline) throw Error();
+          await new Promise(resolve => setTimeout(resolve, 10));
+        }
+      } else { throw Error(); }
+      if (!failed) vscode.postMessage({kind:"ack",seq:m.seq});
+    } catch { fail(labels.failed); }
+    finally { busy = false; }
+  });
+  vscode.postMessage({kind:"ready"});
+}
+`;
+
+const template = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-__NONCE__'; style-src 'nonce-__NONCE__';">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style nonce="__NONCE__">
+html,body { height:100%; margin:0; }
+body { display:flex; flex-direction:column; color:var(--vscode-foreground); background:var(--vscode-editor-background); }
+#status { margin:8px; overflow-wrap:anywhere; }
+main { flex:1; min-height:0; display:flex; justify-content:center; align-items:center; }
+canvas { max-width:100%; max-height:100%; object-fit:contain; background:#000; }
+</style>
+</head>
+<body><p id="status" role="status"></p><main><canvas id="screen"></canvas></main>
+<script nonce="__NONCE__">
+const labels = __LABELS__;
+document.getElementById("status").textContent = labels.waiting;
+document.getElementById("screen").setAttribute("aria-label", labels.screen);
+__CLIENT__
+</script></body></html>`;
+
+export function previewHtml(nonce: string, labels: PreviewLabels): string {
+  if (!/^[a-f0-9]{32}$/.test(nonce)) throw new Error("preview-nonce-invalid");
+  const safe = JSON.stringify(labels).replace(/</g, "\\u003c");
+  return template
+    .replaceAll("__NONCE__", nonce)
+    .replace("__CLIENT__", () => client)
+    .replace("__LABELS__", () => safe);
+}

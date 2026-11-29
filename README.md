@@ -30,6 +30,7 @@ The intended workflow is: open a project, review its execution plan, start autho
 - Explicit selection of a running Android emulator and installation of an existing single APK using Gradle metadata.
 - Read-only inventory and compatibility filtering of installed Android system images.
 - Selective restart, bounded logs and reload coalescing.
+- Experimental read-only Android Live View using an explicitly supplied, hash-verified scrcpy 5.0.1 server; actual host decoding remains unverified.
 - Explicit Gradle assemble plan review on local hosts and cancellable wrapper execution on POSIX; Windows execution remains gated.
 - Explicit, bounded Android application Logcat snapshots for a selected running emulator and application PID.
 - Detection of PostgreSQL, MySQL, MariaDB, MongoDB, Redis, Valkey, SQL Server and SQLite evidence. External database TCP attachment is deliberately not authenticated readiness.
