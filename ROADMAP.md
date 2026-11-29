@@ -8,7 +8,7 @@
 | A02 | verified    |
 | A03 | implemented |
 | A04 | in-progress |
-| A05 | in-progress |
+| A05 | implemented |
 | A06 | in-progress |
 | A07 | verified    |
 | A08 | implemented |
@@ -300,6 +300,10 @@ Owner-requested addition to the plan. Save Screenshot on Emulator captures the s
 ## Wheel scrolling and accented typing
 
 Interactive Live View sends the mouse wheel as bounded scrcpy scroll events and types the accented letters the pinned server can compose, including `ñ`. Characters it cannot compose, such as `ç`, `¿` and `¡`, are not sent. AltGr combinations are no longer discarded, so layouts that need AltGr for `@` can type it. The emulator suite verifies accented text and wheel scrolling on API 35; the keyboard handling inside the Webview, including dead keys and AltGr, needs manual acceptance. F05 is implemented; F06 is implemented with that limitation.
+
+## Error catalog
+
+Every thrown error code belongs to one catalog with a category, an explanation and a next step in English, Spanish and Brazilian Portuguese; a test fails when a new code is missing from it. Command failures show the localized explanation, the action and the code, and write the redacted detail to the output channel. Catalog texts contain no runtime values. A05 is implemented.
 
 ## Release blockers
 
