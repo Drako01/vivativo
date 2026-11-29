@@ -237,6 +237,10 @@ MySQL and MariaDB attachments with a stored credential become ready after the pi
 
 The `docker-compose` adapter starts one declared service with `up --wait` in Compose's usual project, so existing volumes are reused. It refuses non-local engines and never builds, pulls, recreates or removes containers or volumes. Stop acts only on services that were not running before the start; already running services remain external. The Compose file and adjacent `.env` digest are part of the plan approval. CI verifies ownership, external-service preservation and volume data across stop and restart against a real engine. D02 remains in progress: included or extended files are not fingerprinted, and service discovery in the UI, health detail, logs, Windows pilot evidence and image acquisition with approval are pending.
 
+## Compose manifest proposals
+
+The manifest draft now proposes a `docker-compose` service for each database found in a Compose file and, when exactly one literal loopback-reachable TCP port is published for the engine's standard port, a `database` attachment that depends on it. Variables, ranges and ambiguous mappings produce no attachment. No dependency between application services and databases is invented. B05 and B07 stay at their previous states pending Extension Host acceptance.
+
 ## Release blockers
 
 - C04: Windows process tree ownership and safe batch runner.

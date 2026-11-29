@@ -13,3 +13,5 @@ Redis and Valkey attachments support authenticated readiness with `AUTH` and `PI
 MySQL and MariaDB attachments support authenticated readiness with an authenticated `SELECT 1`.
 
 The `docker-compose` adapter starts declared services on a local engine and stops only what it started, keeping containers and volumes. It requires a `compose` block with `file` and `service`.
+
+Generate Manifest Draft proposes Compose database services and, when the published port is unambiguous, their readiness attachments.

@@ -74,6 +74,8 @@ services:
       port: 5432
 ```
 
+**Generate Manifest Draft** proposes this pair for databases it finds in Compose files; the attachment is included only when the published port is a single literal value reachable on `127.0.0.1`. Add the application dependencies yourself.
+
 Declare both names in the profile, and make the API depend on `db` with `condition: healthy`. `compose.file` is relative to the service `cwd` and must stay inside it.
 
 - Vivativo runs `docker compose up --detach --wait --no-build --no-recreate --pull never <service>`. Build or pull images yourself first. Compose also starts that service's own `depends_on`.
