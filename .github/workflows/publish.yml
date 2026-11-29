@@ -1,0 +1,214 @@
+# Publishes Vivativo to the Visual Studio Marketplace and Open VSX.
+# It only runs by hand: nothing is published by a push, a merge, a tag or a
+# schedule. Setup and checklist: docs/RELEASE.md.
+#
+# One VSIX is built on Windows (it contains the Windows process supervisor, which
+# only compiles there), verified, identified by SHA-256 and that same file is
+# published everywhere with short-lived OIDC identities. No tokens are stored.
+name: publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type PUBLISH_VIVATIVO to confirm the owner authorizes publishing this commit
+        type: string
+        required: true
+      version:
+        description: Version to publish; it must match packages/extension/package.json
+        type: string
+        required: true
+      registries:
+        description: Where to publish. Choose a single one only to finish a partial release
+        type: choice
+        options: [both, marketplace, open-vsx]
+        default: both
+
+permissions: {}
+
+# One release at a time, never cancelled half-way.
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  authorize:
+    name: Authorize release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Require the main branch and the typed confirmation
+        env:
+          REF: ${{ github.ref }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          [ "$REF" = refs/heads/main ] || { echo "::error::Releases run from main only."; exit 1; }
+          [ "$CONFIRMATION" = PUBLISH_VIVATIVO ] || { echo "::error::The confirmation text does not match."; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Require a prepared release
+        env:
+          VERSION: ${{ inputs.version }}
+        run: node scripts/release-check.mjs "$VERSION"
+
+  databases:
+    name: Database fixtures
+    needs: authorize
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm audit --prod
+      - run: pnpm test:databases
+
+  package:
+    name: Verify and package on Windows
+    needs: authorize
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write # Sigstore signing of the build provenance attestation
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm verify:fast
+      - run: pnpm audit:release
+      - run: pnpm test:integration
+      - run: pnpm test:extension
+      - run: pnpm package:vsix
+      - run: pnpm test:vsix
+      - name: Name the release file and record its checksum
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: node scripts/vsix-checksum.mjs write "vivativo-$VERSION.vsix"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: vivativo-${{ inputs.version }}.vsix
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: |
+            vivativo-${{ inputs.version }}.vsix
+            vivativo-${{ inputs.version }}.vsix.sha256
+            reports/sbom.cdx.json
+          if-no-files-found: error
+          retention-days: 90
+
+  marketplace:
+    name: Publish to the Visual Studio Marketplace
+    needs: [databases, package]
+    if: inputs.registries != 'open-vsx'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: marketplace
+    permissions:
+      contents: read
+      id-token: write # Marketplace Trusted Publishing
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+      - name: Verify it is the packaged VSIX
+        env:
+          VERSION: ${{ inputs.version }}
+        run: node scripts/vsix-checksum.mjs check "vivativo-$VERSION.vsix"
+      - name: Publish
+        env:
+          VERSION: ${{ inputs.version }}
+        run: pnpm exec vsce publish --oidc --packagePath "vivativo-$VERSION.vsix" --skip-duplicate
+
+  open-vsx:
+    name: Publish to Open VSX
+    needs: [databases, package]
+    if: inputs.registries != 'marketplace'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: open-vsx
+    permissions:
+      contents: read
+      id-token: write # Open VSX trusted publishing
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+      - name: Verify it is the packaged VSIX
+        env:
+          VERSION: ${{ inputs.version }}
+        run: node scripts/vsix-checksum.mjs check "vivativo-$VERSION.vsix"
+      - name: Publish and wait for it to become active
+        env:
+          VERSION: ${{ inputs.version }}
+        run: node scripts/open-vsx-publish.mjs "vivativo-$VERSION.vsix" "$VERSION"
+
+  release:
+    # Only when every requested registry succeeded.
+    name: GitHub release
+    needs: [marketplace, open-vsx]
+    if: ${{ !cancelled() && !failure() && (needs.marketplace.result == 'success' || needs.open-vsx.result == 'success') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+      - name: Create the release once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          node scripts/vsix-checksum.mjs check "vivativo-$VERSION.vsix"
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            echo "Release v$VERSION already exists; not modifying it."
+            exit 0
+          fi
+          gh release create "v$VERSION" "vivativo-$VERSION.vsix" "vivativo-$VERSION.vsix.sha256" reports/sbom.cdx.json \
+            --target "$GITHUB_SHA" --title "Vivativo $VERSION" --generate-notes

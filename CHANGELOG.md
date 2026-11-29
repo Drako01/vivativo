@@ -85,3 +85,5 @@ The Control Panel was redesigned: a recommended next step with progress, tabs by
 Website redesigned to match the new Control Panel: product drawing, areas by goal, three stages and frequent questions.
 
 Commands, notices, errors and guides use the same names as the Control Panel in the three languages.
+
+A manual publishing workflow for the Visual Studio Marketplace and Open VSX was added; nothing is published.
