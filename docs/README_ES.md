@@ -56,3 +56,5 @@ Se incorpora un supervisor nativo Windows basado en Job Objects y una prueba de 
 La compilación de desarrollo Windows x64 ahora genera y verifica el supervisor nativo antes de ejecutar Gradle o Android Smart Reload. Si falta el binario o su hash no coincide, se rechaza la ejecución. El runtime general de servicios y la validación física siguen pendientes.
 
 Los servicios y jobs administrados en Windows x64 utilizan ahora el supervisor nativo verificado. Se revisa la identidad del EXE y se conserva el ciclo de inicio, reinicio y detención. Los launchers batch y la aceptación física siguen pendientes.
+
+El inicio de AVD permite elegir gestión administrada o externa. La instancia administrada utiliza el supervisor Windows x64 o el grupo de procesos POSIX y se detiene con el workspace sin solicitar borrado de datos. El modo externo conserva su ciclo independiente. La validación física está pendiente.

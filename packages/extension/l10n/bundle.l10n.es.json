@@ -102,5 +102,11 @@
   "Reload failed; review Android state": "Falló la recarga; revisar estado Android",
   "Watching Android source": "Observando código Android",
   "Android Smart Reload": "Recarga inteligente Android",
-  "Toggle Android Smart Reload": "Alternar recarga inteligente Android"
+  "Toggle Android Smart Reload": "Alternar recarga inteligente Android",
+  "Managed emulator": "Emulador administrado",
+  "External emulator": "Emulador externo",
+  "Choose emulator ownership": "Elegir gestión del emulador",
+  "Boot {0} on port {1} as a managed emulator? Stop Workspace closes this instance without wiping its data.": "¿Iniciar {0} en el puerto {1} como emulador administrado? Detener workspace cierra esta instancia sin borrar sus datos.",
+  "Boot {0} on port {1}? It remains an external emulator; cancellation only stops waiting.": "¿Iniciar {0} en el puerto {1}? Sigue siendo externo; cancelar solo interrumpe la espera.",
+  "Boot AVD": "Iniciar AVD"
 }

@@ -197,6 +197,10 @@ The Windows x64 development build now compiles the native supervisor from versio
 
 Windows x64 sessions now use the verified packaged Job Object supervisor for reviewed native executables, including jobs and selective restart. The review digest and output include the canonical executable path, size and modification time; execution rechecks the reviewed identity. Only absolute drive-qualified EXEs or bare executable names resolved through absolute PATH entries are accepted, without implicit cwd or shell fallback. A Windows fixture exercises managed start, restart, stop and missing-helper rejection. C04/C06/D01 remain in progress: batch launchers, content attestation, port ownership races, physical pilots and release provenance are pending.
 
+## Managed Android emulator boot
+
+An explicit ownership selector offers the existing external AVD launch or a managed launch through the POSIX process group or verified Windows Job Object supervisor. Both paths reject active AVD identities and occupied console/ADB ports. Managed startup failures close only the owned process; a successful startup is not tied to a lifetime timeout. Stop Workspace and extension deactivation close the owned emulator after stopping its Live View and reload operations; no AVD wipe or deletion is requested. The Control Panel distinguishes managed and external selections. E04/C06/H02 remain in progress pending real emulator lifecycle validation, AVD creation and physical pilot evidence.
+
 ## Release blockers
 
 - C04: Windows process tree ownership and safe batch runner.
