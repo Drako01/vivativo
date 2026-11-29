@@ -128,4 +128,4 @@ Estos son los 80 entregables del plan maestro de Vivativo. Consultar `ROADMAP.md
 - **DB05:** Migration jobs and read-only inspection with SecretStorage and redaction.
 - **DB06:** Multiple databases per Android workspace, non-default ports and no cross-workspace interference.
 
-DB01–DB02 are being implemented; DB03–DB06 remain pending. D03/D04 and J05 remain the original roadmap traceability IDs.
+DB01–DB02 are being implemented; DB03 has an initial PostgreSQL implementation and DB05 an initial SecretStorage lifecycle; the rest remains pending. D03/D04 and J05 remain the original roadmap traceability IDs.

@@ -1,4 +1,5 @@
 import type { Manifest } from "../../contracts/src/manifest";
+import { supportsAuthenticatedReadiness } from "../../contracts/src/database";
 export function dependencyOrder(manifest: Manifest, profile: string): string[] {
   const selected = manifest.profiles[profile];
   if (!selected) throw new Error("unknown-profile");
@@ -19,7 +20,11 @@ export function dependencyOrder(manifest: Manifest, profile: string): string[] {
       const target = manifest.services[dep.service];
       if (dep.condition === "completed" && target?.kind !== "job")
         throw new Error("completed-requires-job");
-      if (dep.condition === "healthy" && target?.adapter === "database")
+      if (
+        dep.condition === "healthy" &&
+        target?.adapter === "database" &&
+        !supportsAuthenticatedReadiness(target.databaseEngine)
+      )
         throw new Error("database-authenticated-health-not-supported");
       if (dep.condition === "healthy" && !target?.health && !target?.url)
         throw new Error("healthy-requires-probe");

@@ -138,5 +138,6 @@
   "Remove every stored credential for this workspace?": "¿Eliminar todas las credenciales guardadas de este workspace?",
   "Save or replace a credential": "Guardar o reemplazar una credencial",
   "Remove one credential": "Eliminar una credencial",
-  "Remove all workspace credentials": "Eliminar todas las credenciales del workspace"
+  "Remove all workspace credentials": "Eliminar todas las credenciales del workspace",
+  "Stored database credentials will be sent to: {0}": "Las credenciales guardadas se enviarán a: {0}"
 }

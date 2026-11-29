@@ -21,6 +21,8 @@ jobs:
           node-version: 22
       - run: pnpm install --frozen-lockfile
       - run: pnpm verify:fast
+      - name: Test against a disposable PostgreSQL server
+        run: pnpm test:postgres
       - name: Show formatting diagnostics on failure
         if: failure()
         run: |
