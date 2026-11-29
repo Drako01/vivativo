@@ -24,7 +24,11 @@ import { discoverJdk, discoverSdk } from "../../adapter-android/src/discovery";
 import { listInstalledAvds } from "../../adapter-android/src/avds";
 import { installedSystemImages } from "../../adapter-android/src/installed-images";
 import { selectImages } from "../../adapter-android/src/images";
-import { bootExistingAvd } from "../../adapter-android/src/boot";
+import {
+  bootExistingAvd,
+  bootManagedAvd,
+  type ManagedEmulator,
+} from "../../adapter-android/src/boot";
 import {
   inventory,
   verifyDevice,
@@ -129,6 +133,9 @@ export function activate(ctx: vscode.ExtensionContext) {
     deviceRoot: string | undefined,
     selectedAdb: string | undefined;
   let bootBusy = false;
+  let bootAbort: AbortController | undefined;
+  let bootRunning: Promise<void> | undefined;
+  let managedEmulator: ManagedEmulator | undefined;
   let liveBusy = false;
   let liveAbort: AbortController | undefined;
   let liveRunning: Promise<void> | undefined;
@@ -150,7 +157,13 @@ export function activate(ctx: vscode.ExtensionContext) {
     trusted: vscode.workspace.isTrusted,
     workspace: root ?? vscode.workspace.name ?? "",
     device: selectedDevice
-      ? selectedDevice.avd + " (" + selectedDevice.serial + ")"
+      ? selectedDevice.avd +
+        " (" +
+        selectedDevice.serial +
+        ") · " +
+        (managedEmulator?.identity === selectedDevice
+          ? vscode.l10n.t("Managed emulator")
+          : vscode.l10n.t("External emulator"))
       : "",
     profile: session ? (profile ?? "") : "",
     reload: auto,
@@ -223,8 +236,17 @@ export function activate(ctx: vscode.ExtensionContext) {
       throw new Error("Plan changed: stop and approve again");
   };
   const stop = async () => {
+    bootAbort?.abort();
+    await bootRunning?.catch(() => undefined);
     clearWatch();
     await stopAndroidReload();
+    if (managedEmulator) {
+      liveAbort?.abort();
+      await liveRunning?.catch(() => undefined);
+      gradleAbort?.abort();
+      await gradleRunning?.catch(() => undefined);
+      await managedEmulator.process.stop();
+    }
     await session?.stop();
     await reloadQueue?.drain();
     reloadQueue = undefined;
@@ -461,10 +483,13 @@ export function activate(ctx: vscode.ExtensionContext) {
   });
   command("bootAvd", async () => {
     trusted();
-    if (androidQueue || androidBusy || deployBusy || gradleBusy)
+    if (androidQueue || androidBusy || deployBusy || gradleBusy || liveBusy)
       throw new Error("android-operation-in-progress");
     if (bootBusy) throw new Error("avd-boot-in-progress");
+    if (managedEmulator) throw new Error("managed-emulator-already-active");
     bootBusy = true;
+    const controller = new AbortController();
+    bootAbort = controller;
     try {
       const folder = await selectRoot();
       const sdk = await discoverSdk(folder.uri.fsPath);
@@ -497,20 +522,40 @@ export function activate(ctx: vscode.ExtensionContext) {
             : vscode.l10n.t("Choose a valid even console port"),
       });
       if (!portText) return;
+      const managed = vscode.l10n.t("Managed emulator");
+      const external = vscode.l10n.t("External emulator");
+      const mode = await vscode.window.showQuickPick([managed, external], {
+        placeHolder: vscode.l10n.t("Choose emulator ownership"),
+      });
+      if (!mode) return;
+      if (mode === managed) await checkGradleHost();
       const launch = vscode.l10n.t("Boot AVD");
+      const message =
+        mode === managed
+          ? vscode.l10n.t(
+              "Boot {0} on port {1} as a managed emulator? Stop Workspace closes this instance without wiping its data.",
+              avd,
+              portText,
+            )
+          : vscode.l10n.t(
+              "Boot {0} on port {1}? It remains an external emulator; cancellation only stops waiting.",
+              avd,
+              portText,
+            );
       if (
         (await vscode.window.showWarningMessage(
-          vscode.l10n.t(
-            "Boot {0} on port {1}? It remains an external emulator; cancellation only stops waiting.",
-            avd,
-            portText,
-          ),
+          message,
           { modal: true },
           launch,
         )) !== launch
       )
         return;
       trusted();
+      controller.signal.throwIfAborted();
+      const current = await discoverSdk(folder.uri.fsPath);
+      if (current?.emulator !== emulator || current?.adb !== sdk.adb)
+        throw new Error("Android SDK changed: select the device again");
+      controller.signal.throwIfAborted();
       await vscode.window.withProgress(
         {
           location: vscode.ProgressLocation.Notification,
@@ -518,33 +563,70 @@ export function activate(ctx: vscode.ExtensionContext) {
           cancellable: true,
         },
         async (_, token) => {
-          const controller = new AbortController();
           const subscription = token.onCancellationRequested(() =>
             controller.abort(),
           );
           if (token.isCancellationRequested) controller.abort();
           try {
-            const identity = await bootExistingAvd(
-              emulator,
-              sdk.adb,
-              avd,
-              Number(portText),
-              controller.signal,
-            );
-            selectedDevice = identity;
-            deviceRoot = folder.uri.fsPath;
-            selectedAdb = await realpath(sdk.adb);
-            output.appendLine(
-              JSON.stringify({ ...identity, ownership: "external" }),
-            );
-            output.show();
+            bootRunning = (async () => {
+              const adb = await realpath(sdk.adb);
+              let identity: DeviceIdentity;
+              if (mode === managed) {
+                const resource = await bootManagedAvd(
+                  emulator,
+                  adb,
+                  avd,
+                  Number(portText),
+                  controller.signal,
+                  (line) => output.append(line),
+                  windowsHelper,
+                );
+                managedEmulator = resource;
+                identity = resource.identity;
+                void resource.process.exit.then(() => {
+                  if (managedEmulator !== resource) return;
+                  managedEmulator = undefined;
+                  if (selectedDevice === identity) {
+                    selectedDevice = undefined;
+                    selectedAdb = undefined;
+                    deviceRoot = undefined;
+                  }
+                  panel.refresh();
+                });
+                if (controller.signal.aborted) {
+                  await resource.process.stop();
+                  controller.signal.throwIfAborted();
+                }
+              } else {
+                identity = await bootExistingAvd(
+                  emulator,
+                  adb,
+                  avd,
+                  Number(portText),
+                  controller.signal,
+                );
+              }
+              selectedDevice = identity;
+              deviceRoot = folder.uri.fsPath;
+              selectedAdb = adb;
+              output.appendLine(
+                JSON.stringify({
+                  ...identity,
+                  ownership: mode === managed ? "managed" : "external",
+                }),
+              );
+              output.show();
+            })();
+            await bootRunning;
           } finally {
             subscription.dispose();
+            bootRunning = undefined;
           }
         },
       );
     } finally {
       bootBusy = false;
+      bootAbort = undefined;
     }
   });
   command("android", async () => {

@@ -1,7 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import type { OwnedProcess } from "../packages/runtime/src/process";
 import {
   assertBootTarget,
+  awaitManagedBoot,
   emulatorPorts,
   waitForEmulator,
 } from "../packages/adapter-android/src/boot";
@@ -75,4 +78,56 @@ test("boot identifies the selected online emulator", async () => {
     ),
     /emulator-exited-before-boot/,
   );
+});
+
+function ownedFixture() {
+  const child = spawn(process.execPath, ["-e", "process.exit(0)"]);
+  let finish!: (code: number) => void;
+  let stops = 0;
+  const owned: OwnedProcess = {
+    child,
+    exit: new Promise((resolve) => {
+      finish = resolve;
+    }),
+    stop: async () => {
+      stops++;
+      finish(130);
+    },
+  };
+  return { owned, finish, stops: () => stops };
+}
+
+test("managed boot does not stop a healthy emulator at startup completion", async () => {
+  const fixture = ownedFixture();
+  const signal = new AbortController().signal;
+  await awaitManagedBoot(fixture.owned, async () => {}, signal);
+  assert.equal(fixture.stops(), 0);
+  fixture.finish(0);
+});
+
+test("managed boot stops only its owned process after a failed readiness check", async () => {
+  const fixture = ownedFixture();
+  await assert.rejects(
+    awaitManagedBoot(
+      fixture.owned,
+      async () => {
+        throw new Error("boot-failed");
+      },
+      new AbortController().signal,
+    ),
+    /boot-failed/,
+  );
+  assert.equal(fixture.stops(), 1);
+});
+
+test("managed boot reports early owned process exit", async () => {
+  const fixture = ownedFixture();
+  const pending = awaitManagedBoot(
+    fixture.owned,
+    () => new Promise<void>(() => {}),
+    new AbortController().signal,
+  );
+  fixture.finish(1);
+  await assert.rejects(pending, /emulator-exited-before-boot/);
+  assert.equal(fixture.stops(), 1);
 });
