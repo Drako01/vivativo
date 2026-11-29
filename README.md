@@ -6,8 +6,6 @@ The Android development companion for VS Code. Start your backend, website, cont
 
 [Español](docs/README_ES.md) · [Website](https://vivativo.armotusitio.com.ar) · [Report a problem](https://github.com/Drako01/vivativo/issues)
 
-> **Preview release.** Vivativo is young. The live screen is experimental and some setups are not verified yet: see [Known limitations](#known-limitations).
-
 ![The Vivativo Control Panel with a sample project running](assets/screenshots/en/running.png)
 
 ## Always know what to do next

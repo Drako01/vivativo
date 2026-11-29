@@ -375,7 +375,7 @@ Inspect Database Structure lists table or collection names, or Redis key counts,
 
 ## Release 0.1.0
 
-The owner uploaded the 0.1.0 preview to both stores on 2026-11-29. From the next version on, merging a pull request that changes the version publishes it; that path is implemented and has not run for a real release yet. The items below are the ones still open and are listed as limitations or owner tasks.
+The owner uploaded the 0.1.0 preview to both stores on 2026-11-29 and asked for 0.1.1, without the preview label, as the first release through the workflow. From the next version on, merging a pull request that changes the version publishes it; that path is implemented and has not run for a real release yet. The items below are the ones still open and are listed as limitations or owner tasks.
 
 ## Release blockers
 

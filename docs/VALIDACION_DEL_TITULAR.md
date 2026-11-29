@@ -4,7 +4,7 @@ Para la persona titular del proyecto. Reúne lo que las pruebas automáticas **n
 
 ## 0. Preparación
 
-- [ ] Instalar el VSIX. Se descarga como artefacto `vivativo-vsix` de la última ejecución de CI en Windows, y se instala con `code --install-extension vivativo-0.1.0.vsix`.
+- [ ] Instalar el VSIX. Se descarga como artefacto `vivativo-vsix` de la última ejecución de CI en Windows, y se instala con `code --install-extension <archivo>.vsix`.
 - [ ] Usar primero un proyecto de prueba o una copia, no uno con datos importantes.
 - [ ] Descargar el servidor `scrcpy-server-v5.0.1` de la [publicación oficial](https://github.com/Genymobile/scrcpy/releases/tag/v5.0.1) para la vista en vivo.
 

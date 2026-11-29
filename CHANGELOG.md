@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 — 2026-11-29
+
+- Vivativo is no longer marked as a preview in the stores. Features are the same as in 0.1.0; the live screen is still experimental and the known limitations still apply.
+
 ## 0.1.0 — 2026-11-29
 
 First preview release.
