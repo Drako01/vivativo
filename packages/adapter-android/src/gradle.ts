@@ -5,6 +5,11 @@ import { discoverJdk } from "./discovery";
 import { directory } from "../../runtime/src/paths";
 import { readBoundedFile } from "../../runtime/src/bounded-file";
 import { startProcess } from "../../runtime/src/process";
+import { startWindowsJob } from "../../runtime/src/windows-job";
+import {
+  verifyWindowsHelper,
+  type WindowsHelper,
+} from "../../runtime/src/windows-helper";
 
 export function validAssembleTask(task: string): boolean {
   return (
@@ -98,21 +103,26 @@ export async function runGradleBuild(
   signal: AbortSignal,
   log: (line: string) => void,
   env: NodeJS.ProcessEnv = process.env,
+  windowsHelper?: WindowsHelper,
 ) {
-  if (process.platform === "win32")
+  if (process.platform === "win32" && !windowsHelper)
     throw new Error("gradle-windows-process-ownership-pending");
   const bounded = AbortSignal.any([signal, AbortSignal.timeout(600000)]);
   bounded.throwIfAborted();
   const plan = await prepareGradleBuild(root, project, task, env);
   if (plan.digest !== digest) throw new Error("gradle-plan-changed");
   bounded.throwIfAborted();
-  const owned = await startProcess(
-    plan.file,
-    plan.args,
-    plan.cwd,
-    bounded,
-    log,
-  );
+  const owned =
+    process.platform === "win32" && windowsHelper
+      ? await startWindowsJob(
+          await verifyWindowsHelper(windowsHelper),
+          plan.file,
+          plan.args,
+          plan.cwd,
+          bounded,
+          log,
+        )
+      : await startProcess(plan.file, plan.args, plan.cwd, bounded, log);
   let abort: (() => void) | undefined;
   try {
     const cancelled = new Promise<never>((_, reject) => {

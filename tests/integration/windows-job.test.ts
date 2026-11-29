@@ -1,12 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
 import { startWindowsJob } from "../../packages/runtime/src/windows-job";
+import { verifyWindowsHelper } from "../../packages/runtime/src/windows-helper";
 
 test(
   "Windows job owns descendants and preserves unrelated processes and argv",
@@ -102,6 +104,41 @@ test(
         await ended;
       }
       await rm(root, { recursive: true, force: true });
+    }
+  },
+);
+
+test(
+  "Windows build embeds and verifies the shipped native helper",
+  { skip: process.platform !== "win32" || process.arch !== "x64" },
+  async () => {
+    execFileSync(process.execPath, ["scripts/build.mjs"], { timeout: 60000 });
+    const extensionRoot = resolve("packages/extension");
+    const helper = join(extensionRoot, "dist", "vivativo-job-runner.exe");
+    const digest = createHash("sha256")
+      .update(await readFile(helper))
+      .digest("hex");
+    const bundle = await readFile(
+      join(extensionRoot, "dist/extension.js"),
+      "utf8",
+    );
+    assert.ok(bundle.includes(digest));
+    const verified = await verifyWindowsHelper({
+      extensionRoot,
+      sha256: digest,
+    });
+    const owned = await startWindowsJob(
+      verified,
+      process.execPath,
+      ["-e", "process.exit(0)"],
+      extensionRoot,
+      new AbortController().signal,
+      () => {},
+    );
+    try {
+      assert.equal(await owned.exit, 0);
+    } finally {
+      await owned.stop();
     }
   },
 );

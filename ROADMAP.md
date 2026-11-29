@@ -189,6 +189,10 @@ Sensitive configuration changes pause reload even when excluded by user patterns
 
 A Windows 10+ Job Object supervisor and isolated Node adapter are implemented. Process membership is atomic at creation; explicit handle inheritance, kill-on-close, parent-pipe cancellation and bounded job drain avoid image-name and stale-PID termination. A Windows integration fixture compiles the supervisor and checks descendants, independent processes, exit codes and argument quoting. C04/C06 remain in progress; production helper packaging, trusted provenance, Gradle integration, batch execution and real pilot acceptance remain gated.
 
+## Windows Gradle integration
+
+The Windows x64 development build now compiles the native supervisor from versioned source and embeds its SHA-256 in the extension bundle. Gradle and Android Smart Reload verify the fixed extension-installation helper before execution and use the owned Job Object runner without invoking a shell. Missing or altered helpers fail closed; unsupported architectures do not receive a helper. CI exercises the packaged helper and integrity rejection. C04, C06, E06 and G05 remain in progress: actual Gradle/Android pilot acceptance, generic Windows service lifecycle, batch execution and release provenance are pending.
+
 ## Release blockers
 
 - C04: Windows process tree ownership and safe batch runner.

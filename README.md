@@ -31,7 +31,7 @@ The intended workflow is: open a project, review its execution plan, start autho
 - Read-only inventory and compatibility filtering of installed Android system images.
 - Selective restart, bounded logs and reload coalescing.
 - Experimental Android Live View with read-only and explicitly approved touch modes using an explicitly supplied, hash-verified scrcpy 5.0.1 server; actual host decoding remains unverified.
-- Explicit Gradle assemble plan review on local hosts and cancellable wrapper execution on POSIX; Windows execution remains gated.
+- Explicit Gradle assemble plan review and cancellable wrapper execution on POSIX and Windows x64 with the verified native supervisor.
 - Explicit, bounded Android application Logcat snapshots for a selected running emulator and application PID.
 - Detection of PostgreSQL, MySQL, MariaDB, MongoDB, Redis, Valkey, SQL Server and SQLite evidence. External database TCP attachment is deliberately not authenticated readiness.
 
@@ -55,7 +55,7 @@ Open the repository in VS Code and press F5. In the development host, open a dis
 3. Review Execution Plan and explicitly approve Start Workspace.
 4. Inspect the service state and stop only owned resources.
 
-Use Select Device / Android Doctor to select an existing emulator. Deploy Android APK accepts an explicitly chosen Gradle `output-metadata.json`. Use Build Android with Gradle to review a separate assemble plan (POSIX execution only). Interactive streaming remains pending; the scrcpy protocol is pinned and its H.264 framing is implemented with synthetic tests.
+Use Select Device / Android Doctor to select an existing emulator. Deploy Android APK accepts an explicitly chosen Gradle `output-metadata.json`. Use Build Android with Gradle to review a separate assemble plan (POSIX or a Windows x64 development build with the native supervisor). Interactive streaming remains pending; the scrcpy protocol is pinned and its H.264 framing is implemented with synthetic tests.
 
 ## Example manifest
 
@@ -126,6 +126,6 @@ Live View displays local Canvas rendering rate and writes aggregate packet/ackno
 
 ## Smart Reload
 
-The workspace toggle serializes managed service restarts and delegates native HMR. Sensitive configuration changes pause reload. Android Smart Reload separately reviews a specific Gradle debug assemble task and existing matching APK metadata, then watches that module's source on POSIX. It builds before installing with install -r, revalidates the reviewed plan and emulator, and pauses on failure. Windows is review-only pending process-tree ownership validation. This is not Android hot-swap; app relaunch and real device acceptance remain pending.
+The workspace toggle serializes managed service restarts and delegates native HMR. Sensitive configuration changes pause reload. Android Smart Reload separately reviews a specific Gradle debug assemble task and existing matching APK metadata, then watches that module's source on POSIX or a Windows x64 development build. It builds before installing with install -r, revalidates the reviewed plan and emulator, and pauses on failure. Windows requires the packaged, hash-verified native supervisor. This is not Android hot-swap; app relaunch and real device acceptance remain pending.
 
-A Windows native Job Object supervisor is under development. Its isolated integration fixture exercises process-tree ownership and argument handling. It is not yet used by the production Gradle or service runner; Windows managed execution remains gated.
+A Windows native Job Object supervisor is under development. Its isolated integration fixture exercises process-tree ownership and argument handling. The Windows x64 development build compiles the supervisor with the installed .NET Framework compiler and binds its SHA-256 to the bundle. Gradle and Android Smart Reload use it; generic managed Windows services remain gated. Actual Android acceptance and VSIX release provenance remain pending.
