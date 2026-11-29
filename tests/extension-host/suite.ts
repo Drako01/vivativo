@@ -107,7 +107,11 @@ export async function run(): Promise<void> {
   const folder = vscode.workspace.workspaceFolders![0]!.uri.fsPath;
   const extension = vscode.extensions.getExtension("drako01.vivativo");
   assert.ok(extension, "extension not found");
+  const activationStart = performance.now();
   await extension.activate();
+  const activationMs = Math.round(performance.now() - activationStart);
+  // Generous for shared runners; the extension may already be active.
+  assert.ok(activationMs < 3000, `activation took ${activationMs} ms`);
 
   const contributed: string[] = extension.packageJSON.contributes.commands.map(
     (item: { command: string }) => item.command,
@@ -159,6 +163,6 @@ export async function run(): Promise<void> {
   assert.equal(await webPreviewLoads(), "framed-app");
 
   console.log(
-    `Vivativo host checks passed: VS Code ${vscode.version}, trusted=${trusted}, webview decoder=${await videoDecoderSupport()}`,
+    `Vivativo host checks passed: VS Code ${vscode.version}, trusted=${trusted}, activation=${activationMs}ms, webview decoder=${await videoDecoderSupport()}`,
   );
 }
