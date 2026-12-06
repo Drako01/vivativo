@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 — 2026-12-06
 
 - MCP server for AI agents: Lola in the ArmotuSitio IDE, Claude Code, Codex and any MCP client can check the Android setup (`vivativo_check_android_setup`) and list devices and installed emulators (`vivativo_list_devices`). Both tools only read. Start it with `node dist/mcp.mjs mcp` from the extension folder.
 
