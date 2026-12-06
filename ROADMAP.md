@@ -371,7 +371,7 @@ Inspect Database Structure lists table or collection names, or Redis key counts,
 
 ## Release audit, benchmarks and Webview security
 
-`pnpm audit:release` fails on a bundled licence outside a permissive allowlist and writes a CycloneDX inventory, which is also packaged in the VSIX and kept by CI. `pnpm benchmark` enforces budgets for bundle size, manifest planning, workspace scanning, log processing and video framing, and the Extension Host test bounds activation time. A production advisory in `minimatch` was fixed by updating to 11.0.8. The threat model is in `docs/security/threat-model.md`. One test checks every Webview policy and feeds malformed and privileged messages to every parser. H06 is verified; I06 is implemented, and the independent security and legal licence reviews remain release gates.
+`pnpm audit:release` fails on a bundled licence outside a permissive allowlist and writes a CycloneDX inventory, which is also packaged in the VSIX and kept by CI. `pnpm benchmark` enforces budgets for bundle size, manifest planning, workspace scanning, log processing and video framing, and the Extension Host test bounds activation time. A production advisory in `minimatch` was fixed by updating to 11.0.8, and a later one by 11.0.10. The threat model is in `docs/security/threat-model.md`. One test checks every Webview policy and feeds malformed and privileged messages to every parser. H06 is verified; I06 is implemented, and the independent security and legal licence reviews remain release gates.
 
 ## Release 0.1.0
 
