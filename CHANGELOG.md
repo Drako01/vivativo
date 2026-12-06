@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- MCP server for AI agents: Lola in the ArmotuSitio IDE, Claude Code, Codex and any MCP client can check the Android setup (`vivativo_check_android_setup`) and list devices and installed emulators (`vivativo_list_devices`). Both tools only read. Start it with `node dist/mcp.mjs mcp` from the extension folder.
+
 ## 0.1.1 — 2026-11-29
 
 - Vivativo is no longer marked as a preview in the stores. Features are the same as in 0.1.0; the live screen is still experimental and the known limitations still apply.

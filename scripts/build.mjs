@@ -59,3 +59,30 @@ await build({
     __VIVATIVO_WINDOWS_HELPER_SHA256__: JSON.stringify(digest),
   },
 });
+// MCP server for Lola (ArmotuSitio IDE) and other MCP clients: ESM, so its default export is the server definition.
+await build({
+  entryPoints: ["packages/extension/src/mcp.ts"],
+  bundle: true,
+  platform: "node",
+  target: "node20",
+  format: "esm",
+  outfile: "packages/extension/dist/mcp.mjs",
+  define: {
+    __VIVATIVO_VERSION__: JSON.stringify(
+      JSON.parse(readFileSync("packages/extension/package.json", "utf8"))
+        .version,
+    ),
+  },
+  banner: {
+    js: "import { createRequire as __createRequire } from 'node:module'; const require = __createRequire(import.meta.url);",
+  },
+});
+execFileSync(
+  process.execPath,
+  [
+    resolve("node_modules/@armotusitio/mcp-kit/dist/manifest-cli.js"),
+    "packages/extension/dist/mcp.mjs",
+    "packages/extension/dist/mcp-tools.json",
+  ],
+  { stdio: "inherit" },
+);

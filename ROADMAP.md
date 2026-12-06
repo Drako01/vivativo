@@ -377,6 +377,10 @@ Inspect Database Structure lists table or collection names, or Redis key counts,
 
 The owner uploaded the 0.1.0 preview to both stores on 2026-11-29. The same day 0.1.1, without the preview label, was published to both stores through the workflow with a GitHub release. Its automatic run failed on the Windows line endings and a manual run completed it after the fix, so a merge-to-store run without intervention is still unproven. The website announces both stores. The items below are the ones still open and are listed as limitations or owner tasks.
 
+## MCP tools for AI agents
+
+A read-only MCP server (`dist/mcp.mjs`, built with `@armotusitio/mcp-kit`) offers `vivativo_check_android_setup` (the Android doctor) and `vivativo_list_devices` (ADB inventory and installed AVDs) to Lola in the ArmotuSitio IDE and to other MCP clients. Both were called over real stdio against the Rumbelia project on the owner's computer. Starting emulators, installing APKs and reading Logcat through MCP are planned and will ask the user before any effect.
+
 ## Release blockers
 
 - I03–I05: the project pilots on the owner's computer.

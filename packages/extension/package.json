@@ -271,5 +271,16 @@
   "bugs": {
     "url": "https://github.com/Drako01/vivativo/issues"
   },
-  "homepage": "https://armotusitio.com.ar"
+  "homepage": "https://armotusitio.com.ar",
+  "armotusitio": {
+    "mcp": {
+      "protocol": 1,
+      "command": "node",
+      "args": [
+        "dist/mcp.mjs",
+        "mcp"
+      ],
+      "tools": "dist/mcp-tools.json"
+    }
+  }
 }
