@@ -57,6 +57,8 @@ try {
   const required = [
     "package.json",
     "dist/extension.js",
+    "dist/mcp.mjs",
+    "dist/mcp-tools.json",
     "LICENSE",
     "README.md",
     generated,
